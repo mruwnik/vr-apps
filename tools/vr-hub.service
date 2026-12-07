@@ -1,0 +1,11 @@
+[Unit]
+Description=VR launcher hub
+
+[Service]
+WorkingDirectory=%h/vr
+ExecStart=/usr/bin/python3 %h/vr/tools/hub.py
+Restart=on-failure
+KillMode=process
+
+[Install]
+WantedBy=default.target

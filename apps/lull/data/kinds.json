@@ -1,0 +1,8 @@
+{
+	"solid": {"blocks": ["move", "shots", "sight"], "look": {"style": "block", "color": "#c9b79c"}},
+	"fence": {"blocks": ["move"], "look": {"style": "slats", "color": "#5b4a3a"}},
+	"hedge": {"blocks": ["move", "sight"], "look": {"style": "foliage", "color": "#5f8f5a"}},
+	"ward": {"blocks": ["shots"], "look": {"style": "field", "color": "#7fd6e8"}},
+	"crate": {"blocks": ["move", "shots", "sight"], "hp": 3, "shield": 2.0, "look": {"style": "crate", "color": "#a8743f"}},
+	"glass": {"blocks": ["move", "shots"], "hp": 1, "shield": 0.5, "pierce": true, "look": {"style": "glass", "color": "#bfe3ee"}}
+}

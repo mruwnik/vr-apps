@@ -1,0 +1,7 @@
+[
+ {"id": "cliff_side", "title": "layered cliff", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.83, 1.83]},
+ {"id": "aerial_rocks_02", "title": "crags from afar", "albedo": "Diffuse", "resolution": "2k", "size_m": [50.0, 50.0]},
+ {"id": "withered_grass", "title": "dry puna grass", "albedo": "Diffuse", "resolution": "2k", "size_m": [2.0, 2.0]},
+ {"id": "aerial_grass_rock", "title": "grassland from afar", "albedo": "Diffuse", "resolution": "2k", "size_m": [15.0, 15.0]},
+ {"id": "snow_field_aerial", "title": "snowfield", "albedo": "Diffuse", "resolution": "2k", "size_m": [80.0, 80.0]}
+]

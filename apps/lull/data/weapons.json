@@ -1,0 +1,39 @@
+{
+	"club": {
+		"mass": 1.0,
+		"volumes": [
+			{"a": [0, 0, 0.08], "b": [0, 0, -0.6], "r": 0.035, "hit": "blunt", "look": "wood"}
+		]
+	},
+	"blade": {
+		"mass": 0.9,
+		"volumes": [
+			{"a": [0, 0, 0.1], "b": [0, 0, -0.04], "r": 0.02, "hit": "blunt", "look": "grip", "damage": 0.5},
+			{"a": [0, 0, -0.08], "b": [0, 0, -0.72], "r": 0.014, "hit": "edge", "look": "steel", "damage": 1.5}
+		]
+	},
+	"spear": {
+		"mass": 1.6,
+		"grip": [0, 0, 0.19],
+		"flight": {"weathervane": 30.0},
+		"volumes": [
+			{"a": [0, 0, 0.72], "b": [0, 0, -0.58], "r": 0.018, "hit": "blunt", "look": "wood", "damage": 0.7},
+			{"a": [0, 0, -0.58], "b": [0, 0, -0.78], "r": 0.022, "hit": "point", "look": "steel", "damage": 2.0}
+		]
+	},
+	"pistol": {
+		"mass": 0.9,
+		"hold": "pistol",
+		"volumes": [
+			{"a": [0, 0, 0.02], "b": [0, 0, -0.18], "r": 0.022, "hit": "blunt", "look": "metal"},
+			{"a": [0, -0.023, -0.039], "b": [0, -0.128, -0.005], "r": 0.02, "hit": "blunt", "look": "grip"}
+		],
+		"gun": {"muzzle": [0, 0, -0.19], "rounds": 6, "speed": 18.0, "r": 0.025, "round_mass": 0.05, "damage": 1.5}
+	},
+	"brick": {
+		"mass": 1.5,
+		"volumes": [
+			{"a": [0, 0, 0.05], "b": [0, 0, -0.05], "r": 0.045, "hit": "blunt", "look": "clay"}
+		]
+	}
+}

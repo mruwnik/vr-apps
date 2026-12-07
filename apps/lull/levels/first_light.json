@@ -1,0 +1,41 @@
+{
+	"format": "lull-level/1",
+	"name": "First Light",
+	"floor": {"size": [30, 30]},
+	"player": {"at": [0, 0], "yaw": 0},
+	"obstacles": [
+		{"kind": "solid", "at": [0, 0, -0.75], "size": [1.4, 0.8, 0.5], "id": "table"},
+		{"kind": "solid", "at": [-3.2, 0, -5.5], "size": [0.8, 3.2, 0.8]},
+		{"kind": "solid", "at": [4.2, 0, -4.0], "size": [0.8, 3.2, 0.8]},
+		{"kind": "fence", "at": [2.6, 0, -3.0], "size": [3.6, 1.1, 0.08], "yaw": 10},
+		{"kind": "hedge", "at": [-3.2, 0, -2.4], "size": [2.6, 1.5, 0.9], "yaw": -20},
+		{"kind": "ward", "at": [2.4, 0, -6.5], "size": [3.0, 2.4, 0.05]},
+		{"kind": "crate", "at": [1.6, 0, -1.9], "size": [0.7, 0.7, 0.7], "yaw": 15},
+		{"kind": "crate", "at": [1.6, 0.7, -1.9], "size": [0.6, 0.6, 0.6], "yaw": 40},
+		{"kind": "glass", "at": [-1.0, 0, -4.4], "size": [2.6, 2.2, 0.04]}
+	],
+	"items": [
+		{"weapon": "pistol", "at": [0.45, 0.83, -0.68], "yaw": 80},
+		{"weapon": "blade", "at": [0.12, 0.82, -0.62], "yaw": 95},
+		{"weapon": "club", "at": [-0.25, 0.84, -0.86], "yaw": 70},
+		{"weapon": "spear", "at": [-0.1, 0.82, -0.98], "yaw": 85},
+		{"weapon": "brick", "at": [-0.55, 0.85, -0.65], "yaw": 0}
+	],
+	"waves": [
+		{"id": "first", "trigger": {"on": "start"}, "delay": 2.0, "spawns": [
+			{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-1.2, -9.0], "yaw": 0},
+			{"body": "human", "ai": "brawler", "weapon": "blade", "at": [4.5, -7.5], "yaw": 30}
+		]},
+		{"id": "second", "trigger": {"on": "cleared", "wave": "first"}, "delay": 1.5, "spawns": [
+			{"body": "human", "ai": "brawler", "weapon": "club", "at": [-6.0, -3.5], "yaw": -60},
+			{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [3.0, -11.0], "yaw": 10, "keep": 6.0}
+		]},
+		{"id": "last", "trigger": {"on": "any", "of": [
+			{"on": "zone", "at": [0.0, 0.0, 0.55], "size": [1.6, 2.5, 0.5]},
+			{"on": "cleared", "wave": "second"}
+		]}, "delay": 1.0, "spawns": [
+			{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-5.0, -8.0], "yaw": -30},
+			{"body": "human", "ai": "brawler", "weapon": "spear", "at": [6.0, -2.0], "yaw": 70}
+		]}
+	]
+}

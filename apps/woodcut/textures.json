@@ -1,0 +1,4 @@
+[
+ {"id": "bark_brown_02", "title": "trunk bark", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.0, 1.0]},
+ {"id": "leaves_forest_ground", "title": "forest floor", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.26, 1.26]}
+]

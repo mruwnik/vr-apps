@@ -1,0 +1,34 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://room/room.gd" id="1"]
+[ext_resource type="Script" path="res://common/http.gd" id="2"]
+[ext_resource type="PackedScene" path="res://common/rig.tscn" id="3"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.08, 0.1, 0.16, 1)
+sky_horizon_color = Color(0.2, 0.22, 0.28, 1)
+ground_bottom_color = Color(0.05, 0.05, 0.06, 1)
+ground_horizon_color = Color(0.2, 0.22, 0.28, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.5
+adjustment_enabled = true
+
+[node name="Room" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rig" parent="." instance=ExtResource("3")]
+environment = SubResource("env")
+
+[node name="Http" type="Node" parent="." node_paths=PackedStringArray("rig")]
+script = ExtResource("2")
+rig = NodePath("../Rig")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")

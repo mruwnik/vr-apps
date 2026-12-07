@@ -1,0 +1,227 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vr</title>
+<style>
+body{font:18px system-ui;background:#111;color:#eee;margin:0;padding:16px;max-width:760px}
+h1{font-size:20px;margin:0 0 12px}
+h2{font-size:17px;margin:20px 0 0;color:#ccc}
+.readout{font-family:monospace;color:#9c9;white-space:pre-line;margin:8px 0}
+.row{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+button{font:inherit;padding:14px 18px;background:#333;color:#eee;border:0;border-radius:8px;min-width:96px;flex:1}
+button:active,button.on{background:#1d4d2b}
+button.warn{background:#6b4a00}
+#tabs{position:sticky;top:0;background:#111;padding:6px 0;z-index:1;margin:0}
+#tabs button{flex:0 1 auto;min-width:0;padding:10px 14px}
+.list button{display:block;width:100%;margin:8px 0;text-align:left}
+.panes{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:12px;align-items:start}
+.side{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto}
+.side button{display:block;width:100%;margin:0 0 6px;padding:10px 12px;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main h2:first-child,.main label:first-child{margin-top:0}
+label{display:flex;justify-content:space-between;margin:12px 0 4px;font-family:monospace}
+input[type=range]{display:block;width:100%;margin:0;accent-color:#9c9}
+input[type=number]{font:inherit;width:5em;background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:8px}
+#view{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;margin:12px 0}
+p{color:#888;font-size:15px}
+</style></head><body>
+<h1 id="title"></h1>
+<div id="state" class="readout">…</div>
+<img id="view" alt="live view">
+<details><summary class="readout">status</summary><div id="appstate" class="readout"></div></details>
+<div id="tabs" class="row"></div>
+<div id="tab"></div>
+<template id="general">
+<div class="row"><button data-q="/recenter">recenter</button><button data-q="/home">home</button></div>
+<label for="bright">brightness <output></output></label><input id="bright" type="range" min="0.05" max="1" step="0.01">
+<h2>room</h2>
+<p id="roomline">…</p>
+<p>Floor, centre, forward and boundary come from the room file, set up in the headset with the room setup app.</p>
+<div id="body"><h2>body</h2>
+<p>Arms from your shoulders to the wands. Calibrate: press, then stand in a T-pose (arms out level) through the countdown and 3 s hold.</p>
+<div class="row"><button id="calbody">calibrate body</button></div>
+<div id="bodymsg" class="readout"></div>
+<div id="bodybox"></div></div>
+</template>
+<!--APP-->
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const get = async path => (await fetch(path)).json();
+const num = v => typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(2)) : Array.isArray(v) ? v.map(num).join(' ') : v;
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+$('#title').textContent = document.title;
+
+let held;  // the slider being dragged keeps its own value
+const slide = (el, send) => {
+  let timer;
+  el.onpointerdown = () => { held = el; };
+  el.onpointerup = el.onchange = () => { held = null; };
+  el.oninput = () => { held = el; el.labels[0].querySelector('output').textContent = el.value; clearTimeout(timer); timer = setTimeout(() => send(el.value), 80); };
+};
+const setv = (el, v) => { if (el !== held) el.value = v; el.labels[0].querySelector('output').textContent = num(+v); };
+
+let state = {};
+const show = s => {
+  // Another app took the port (switched from the HUD, the hub or restart.sh): load its page instead.
+  if (state.name && s.name && s.name !== state.name) location.href = location.pathname === '/' ? '/' : '/' + s.name;
+  state = s;
+  $('#state').textContent = `head ${num(s.head)}  ${num(s.fps)} fps  origin ${num(s.x)} ${num(s.y)} ${num(s.z)} ${num(s.yaw)}°`;
+  if ($('#bright')) setv($('#bright'), s.bright);
+  if (s.app) $('#appstate').textContent = Object.entries(s.app).map(([k, v]) => `${k} ${num(v)}`).join('\n');
+};
+setInterval(() => get('/state').then(show).catch(() => {}), 1000);
+
+const view = $('#view');
+const watch = () => { view.src = document.hidden ? '' : '/stream?' + Date.now(); };
+view.onerror = () => setTimeout(watch, 2000);
+document.addEventListener('visibilitychange', watch);
+watch();
+
+// Tabs: "apps" and "general", then the app's, from /settings's tabs (Settings.layout, the HUD shows the same).
+// The open tab and group live in the URL hash: #tab or #tab/group-index. A tab that lists its groups (picker) shows
+// them beside the selected group's settings and remembers its selection.
+let layout = {tabs: [], values: {}};
+let controls = {};
+const chosen = {};
+const where = () => {
+  const [t, g] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const tab = t || layout.tabs[0]?.name || 'general';
+  if (g !== undefined) chosen[tab] = +g;
+  return {t: tab, g: chosen[tab] ?? 0};
+};
+const go = (t, g = -1) => { location.hash = encodeURIComponent(t) + (g >= 0 ? '/' + g : ''); };
+addEventListener('hashchange', () => draw());
+
+const draw = () => {
+  const {t, g} = where();
+  const names = ['apps', 'general', ...layout.tabs.map(x => x.name)];
+  $('#tabs').innerHTML = names.map(n => `<button class="${n === t ? 'on' : ''}">${esc(n)}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach((b, i) => b.onclick = () => go(names[i]));
+  const box = $('#tab');
+  box.innerHTML = '';
+  controls = {};
+  if (t === 'apps') return apps(box);
+  if (t === 'general') return general(box);
+  const tab = layout.tabs.find(x => x.name === t);
+  if (!tab) return;
+  let main = box;
+  box.className = '';
+  if (tab.picker) {
+    box.className = 'panes';
+    const side = document.createElement('div');
+    side.className = 'side';
+    tab.groups.forEach((gr, i) => {
+      const b = document.createElement('button');
+      b.textContent = gr.name || tab.name;
+      b.className = i === g ? 'on' : '';
+      b.onclick = () => go(t, i);
+      side.append(b);
+    });
+    main = document.createElement('div');
+    main.className = 'main';
+    box.append(side, main);
+  }
+  tab.groups.forEach((gr, i) => {
+    if (tab.picker && i !== g) return;
+    if (gr.name && !tab.picker) main.insertAdjacentHTML('beforeend', `<h2>${esc(gr.name)}</h2>`);
+    gr.entries.forEach(e => control(main, e));
+  });
+  values(layout.values);
+};
+
+const values = v => { for (const [k, x] of Object.entries(v)) controls[k]?.(x); };
+const take = l => { const fresh = JSON.stringify(l.tabs) !== JSON.stringify(layout.tabs); layout = l; fresh ? draw() : values(l.values); };
+const change = (k, v) => get(`/settings?${encodeURIComponent(k)}=${encodeURIComponent(v)}`).then(take);
+const control = (box, e, send = change) => {
+  const label = e.label || e.key.replace(/_/g, ' ');
+  if (e.type === 'float' || e.type === 'int') {
+    const id = 's-' + e.key;
+    box.insertAdjacentHTML('beforeend', `<label for="${id}">${esc(label)} <output></output></label>` +
+      `<input id="${id}" type="range" min="${e.min}" max="${e.max}" step="${e.step || (e.type === 'int' ? 1 : 0.01)}">`);
+    const el = document.getElementById(id);
+    slide(el, v => send(e.key, v));
+    controls[e.key] = v => setv(el, v);
+    return;
+  }
+  if (e.type === 'action' || e.type === 'choice') box.insertAdjacentHTML('beforeend', `<label>${esc(label)}</label>`);
+  const row = document.createElement('div');
+  row.className = 'row';
+  const options = e.type === 'bool' ? [true, false] : e.options;
+  const buttons = options.map(o => {
+    const b = document.createElement('button');
+    b.textContent = e.type === 'bool' ? `${label} ${o ? 'on' : 'off'}` : o;
+    b.onclick = () => e.type === 'action' ? get(`/act?key=${encodeURIComponent(e.key)}&v=${encodeURIComponent(o)}`).then(show) : send(e.key, o);
+    row.append(b);
+    return [o, b];
+  });
+  box.append(row);
+  controls[e.key] = v => buttons.forEach(([o, b]) => b.classList.toggle('on', o === v));
+};
+
+// The hub (:8080, which serves this page as /<app>) lists the apps with their app.json and screenshot; opening /<app>
+// there switches, restarting the XR runtime. The selection lives in the hash like a group: #apps/<index>.
+const apps = async box => {
+  const r = await fetch('/apps.json').catch(() => null);
+  if (!r?.ok) { box.innerHTML = '<p>no app list: open this page through the hub on :8080</p>'; return; }
+  const {apps, current} = await r.json();
+  const at = where();
+  const pick = apps[chosen.apps !== undefined ? at.g : Math.max(0, apps.findIndex(a => a.id === current))] || apps[0];
+  box.className = 'panes';
+  const side = document.createElement('div');
+  side.className = 'side';
+  apps.forEach((a, i) => {
+    const b = document.createElement('button');
+    b.textContent = a.name + (a.id === current ? ' ▸' : '');
+    b.className = a === pick ? 'on' : '';
+    b.onclick = () => go('apps', i);
+    side.append(b);
+  });
+  const main = document.createElement('div');
+  main.className = 'main';
+  if (pick) {
+    main.innerHTML = `<h2>${esc(pick.name)}</h2><p>${esc(pick.summary)}</p>` +
+      (pick.screenshot ? `<img src="${pick.screenshot}" alt="" style="width:100%;border-radius:8px">` : '') +
+      `<p>${esc(pick.description)}</p><div class="row"><button class="on">${pick.id === current ? 'running' : 'Start'}</button></div>`;
+    main.querySelector('button').onclick = () => { if (pick.id !== current) location.href = '/' + pick.id; };
+  }
+  box.append(side, main);
+};
+
+const general = box => {
+  box.className = '';
+  box.append($('#general').content.cloneNode(true));
+  box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => get(b.dataset.q).then(show));
+  slide($('#bright'), v => get('/bright?v=' + v).then(show));
+  if (state.bright !== undefined) setv($('#bright'), state.bright);
+  get('/room').then(r => $('#roomline').textContent = r.summary + ' · ' + r.path);
+  bodySection();
+};
+
+// The wearer's arms (common/body.gd), the same in every app.
+const bodyChange = (k, v) => get(`/body?${encodeURIComponent(k)}=${encodeURIComponent(v)}`).then(b => values(b.values));
+const bodySection = async () => {
+  const r = await fetch('/body').catch(() => null);
+  if (!r?.ok) { $('#body').remove(); return; }
+  const b = await r.json();
+  b.tabs.flatMap(t => t.groups.flatMap(g => g.entries)).forEach(e => control($('#bodybox'), e, bodyChange));
+  values(b.values);
+  $('#calbody').onclick = async () => {
+    let s = await get('/body/calibrate');
+    while (s.calibrating) {
+      $('#bodymsg').textContent = s.calibrating === 'countdown' ? 'get ready: T-pose' : 'hold the T-pose';
+      await new Promise(ok => setTimeout(ok, 400));
+      s = await get('/body');
+    }
+    $('#bodymsg').textContent = 'measured';
+    values(s.values);
+  };
+};
+
+// Values also change from the HUD and the wands, so keep polling them.
+const sync = () => {
+  get('/settings').then(l => { if (l.tabs) take(l); }).catch(() => {});
+  if ($('#bodybox')) get('/body').then(b => values(b.values)).catch(() => {});
+};
+get('/state').then(show).catch(() => {}).then(sync).then(() => { if (!layout.tabs.length) draw(); });
+setInterval(sync, 2000);
+})();
+</script></body></html>

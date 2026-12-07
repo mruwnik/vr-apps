@@ -1,0 +1,20 @@
+diff --git a/src/xrt/ipc/server/ipc_server_process.c b/src/xrt/ipc/server/ipc_server_process.c
+index 7d4cd4b..bdbebd9 100644
+--- a/src/xrt/ipc/server/ipc_server_process.c
++++ b/src/xrt/ipc/server/ipc_server_process.c
+@@ -1069,7 +1069,15 @@ ipc_server_handle_client_connected(struct ipc_server *vs, xrt_ipc_handle_t ipc_h
+ 	}
+ 
+ 	if (it->state != IPC_THREAD_READY) {
++		/*
++		 * The previous client's thread frees its slot at the start of
++		 * common_shutdown() but takes the global lock again before it
++		 * returns, so it must not be joined with the lock held. Only this
++		 * thread hands out slots, so the slot stays ours while unlocked.
++		 */
++		os_mutex_unlock(&vs->global_state.lock);
+ 		os_thread_join(&it->thread);
++		os_mutex_lock(&vs->global_state.lock);
+ 		os_thread_destroy(&it->thread);
+ 		it->state = IPC_THREAD_READY;
+ 	}

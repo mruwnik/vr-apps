@@ -1,0 +1,99 @@
+[
+ {
+  "id": "alps_field",
+  "title": "alpine meadow",
+  "source": "https://polyhaven.com/a/alps_field",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.6,
+   0.266
+  ],
+  "yaw": 108
+ },
+ {
+  "id": "immenstadter_horn",
+  "title": "hilltop pasture",
+  "source": "https://polyhaven.com/a/immenstadter_horn",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.601,
+   0.303
+  ]
+ },
+ {
+  "id": "qwantani_sunset",
+  "title": "lake view at sunset",
+  "source": "https://polyhaven.com/a/qwantani_sunset",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.6,
+   0.467
+  ],
+  "exposure": 0.6
+ },
+ {
+  "id": "je_gray_02",
+  "title": "forest clearing",
+  "source": "https://polyhaven.com/a/je_gray_02",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.601,
+   0.381
+  ],
+  "exposure": 1.3
+ },
+ {
+  "id": "misty_pines",
+  "title": "misty pine forest",
+  "source": "https://polyhaven.com/a/misty_pines",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k"
+ },
+ {
+  "id": "spiaggia_di_mondello",
+  "title": "beach",
+  "source": "https://polyhaven.com/a/spiaggia_di_mondello",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.601,
+   0.359
+  ],
+  "exposure": 0.85
+ },
+ {
+  "id": "goegap",
+  "title": "desert",
+  "source": "https://polyhaven.com/a/goegap",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.608,
+   0.24
+  ]
+ },
+ {
+  "id": "snowy_field",
+  "title": "snowy field",
+  "source": "https://polyhaven.com/a/snowy_field",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "sun": [
+   0.6,
+   0.377
+  ],
+  "exposure": 0.85
+ },
+ {
+  "id": "rogland_clear_night",
+  "title": "milky way night",
+  "source": "https://polyhaven.com/a/rogland_clear_night",
+  "license": "CC0 (polyhaven.com/license)",
+  "resolution": "8k",
+  "exposure": 0.3
+ }
+]

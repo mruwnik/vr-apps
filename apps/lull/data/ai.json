@@ -1,0 +1,6 @@
+{
+	"gunner": {"attack": "shoot", "walk": 1.0, "keep": 5.0, "aim_s": 1.0, "cooldown_s": 1.8,
+		"health": 10.0, "shield": {"blunt": 3.0, "edge": 2.0, "point": 2.0, "bullet": 2.0}},
+	"brawler": {"attack": "swing", "walk": 1.4, "keep": 0.7, "aim_s": 0.6, "swing_s": 0.35, "cooldown_s": 1.2,
+		"health": 12.0, "shield": {"blunt": 3.0, "edge": 2.0, "point": 2.0, "bullet": 2.0}}
+}

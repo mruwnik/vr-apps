@@ -1,0 +1,477 @@
+{
+  "units": "metres",
+  "frame": "x=0 B-pillar line = start of the Mercedes '130.6 in' cargo-length dimension (front edge of the cargo floor behind the cab seats), +x rearward; y=0 top of raw floor rib crest; z=0 centreline; +z toward the right (passenger/sliding-door side)",
+  "status": "PARTIALLY MEASURED from official Mercedes 2D upfitter drawings (cargo-2500-1, 29.03.2023): sheets 001-011 are ONLY general-arrangement sheets (side/top/front/rear views); NONE contains an interior cross-section, pillar plan or roof-bow plan. Measured (labelled dimensions): cargo floor length, max width 70.4 in, width between arches 53.1, arch length 36.2 / height 12.7, arch x positions (68.3 in from B-pillar line), sliding-door clear 49.6 x 59.8 (std roof) / 71.6 (high roof), rear door clear 61.2 x 61.0 (std) / 72.7 (HR), rear load floor 26.6 in. Scaled from the drawn views (approx, +/-3%): C pillar, D pillar, roof-rail feet. Still guessed: the cross-section shape, rib widths, wall ribs between pillars, floor ribbing.",
+  "measured": {
+    "floor_length": false,
+    "roof_height_centre": false,
+    "cross_section": false,
+    "rib_depth": false,
+    "ribs": false,
+    "roof_bows": false,
+    "horizontal_rails": false,
+    "wheel_arches": false,
+    "sliding_door": false,
+    "rear_doors": false,
+    "floor_ribs": false,
+    "cab": false
+  },
+  "measured_note": "true = tape-measured in the van being fitted out. false = from Mercedes drawings or estimated; see sources.*.confidence and the guessed list. Flip to true as you measure; the README lists everything still false.",
+  "floor_length": 3.317,
+  "floor_length_note": "Sheet 001 (IR4 std roof, 144 in WB): top view 'on the floor 138.4 in' (3.515 m) starts under the cab seats, about 7.8 in (0.198 m) ahead of the B-pillar line, and ends at the rear door sill. The side-view 'cargo length 130.6 in' (3.317 m) starts at the B-pillar line and ends at the same rear point (138.4-130.6=7.8 in matches the offset seen in the top view). So with x=0 at the B-pillar line, floor_length=3.317 m to the rear sill; the extra 0.198 m lies at x=-0.198..0 under the seats. The 144 in sheets and the 170 in sheets use the same B-pillar line (IR6: 179.1 on the floor, 171.3 cargo length).",
+  "roof_height_centre": 1.94,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.865,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.15,
+      "half_width": 0.88,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.4,
+      "half_width": 0.892,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.7,
+      "half_width": 0.894,
+      "src": "max width 70.4 in measured (sheet 001/006); height of the widest point not shown"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.89,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.878,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.55,
+      "half_width": 0.858,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.7,
+      "half_width": 0.825,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.8,
+      "half_width": 0.775,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.86,
+      "half_width": 0.7,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.9,
+      "half_width": 0.55,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.925,
+      "half_width": 0.35,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.94,
+      "half_width": 0.0,
+      "src": "interpolated"
+    }
+  ],
+  "cross_section_note": "No sheet shows a body cross-section; half widths are still interpolated. Confirmed: max interior width 70.4 in => half 0.894. Exterior silhouette from the IR6_D03 rear/front views (sheet 006, approx): outer half width about 0.71 m at the roof top (2.5 m above ground), about 0.78 m at 2.35 m, 0.88 m at 1.8 m, 0.95 m at 1.35 m above ground (rear view, rear body tapers so mid-body is wider), max body width 79.5 in (2.019 m) without mirrors. Wall thickness (79.5-70.4)/2 = 4.5 in per side includes pillars and lining.",
+  "rib_depth": 0.04,
+  "rib_depth_note": "Roof bows in BEG p.126 are hat sections with H 30-60 mm and 20 mm flanges; wall pillars assumed similar. Not shown in the drawings.",
+  "exterior": {
+    "body_width": 2.019,
+    "roof_above_floor": 1.986,
+    "end_thickness": 0.05,
+    "note": "body_width: 79.5 in without mirrors (cross_section_note). roof_above_floor: overall height 104.8 in minus load-floor height 26.6 in (roof_height_centre_note). end_thickness: rear door frame and windscreen header depth, guessed."
+  },
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.1,
+      "kind": "B",
+      "side": "both",
+      "src": "sheet 001 side view: door front edge / start of 130.6 dim at x=0, +/-0.05"
+    },
+    {
+      "x": 0.81,
+      "width": 0.06,
+      "kind": "intermediate",
+      "side": "both",
+      "src": "guessed"
+    },
+    {
+      "x": 1.46,
+      "width": 0.1,
+      "kind": "C",
+      "side": "both",
+      "src": "sheet 001 side view: sliding-door rear edge 57.6 in by scaling, +/-0.05 (door cutout outline ends 1.375)"
+    },
+    {
+      "x": 2.15,
+      "width": 0.06,
+      "kind": "intermediate",
+      "side": "both",
+      "src": "guessed"
+    },
+    {
+      "x": 2.75,
+      "width": 0.06,
+      "kind": "intermediate",
+      "side": "both",
+      "src": "guessed"
+    },
+    {
+      "x": 3.15,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both",
+      "src": "sheet 001 side view: rear-door edge scales to 3.11 m, label scale 3.2, take 3.15 +/-0.05"
+    }
+  ],
+  "roof_bows": [
+    {
+      "x": 0.0
+    },
+    {
+      "x": 0.5
+    },
+    {
+      "x": 1.06
+    },
+    {
+      "x": 1.48
+    },
+    {
+      "x": 2.09
+    },
+    {
+      "x": 2.7
+    }
+  ],
+  "roof_bows_note": "Roof-rail feet seen on the roofline of the side view (sheet 001), scaled with the 144.3 in wheelbase: 0, 19.6, 41.6, 58.3, 82.2, 106.2 in from the B-pillar line. Probably coincide with roof bows (about 60% confident); the drawing does not say. 5-6 bows agrees with BEG p.79/125. Previous guesses 0.81 and 2.15/2.75 were off by 0.2-0.3 m. BEG p.79 table: bow 1 behind the front doors (B-pillar, x=0), bow 2 at the centre of the sliding door (about 0.6 m, so 0.5 fits and 1.06 may not be a bow), bow 3 behind the sliding door at the C-pillar (about 1.46 m, fits 1.48), bows 4-6 between C-pillar and rear (144 needs at least 5 bows in total). So 1.06 is doubtful, 60%.",
+  "horizontal_rails": [
+    {
+      "name": "belt rail (load rail centre)",
+      "y": 0.729,
+      "note": "BEG p.166: 729 mm above the vehicle floor upper ribbing (718 mm above 12 mm plywood floor)"
+    },
+    {
+      "name": "roof-frame load rail centre",
+      "y": 1.563,
+      "note": "BEG p.166: 1563 mm above upper ribbing (1552 mm above plywood floor)"
+    }
+  ],
+  "wheel_arches": {
+    "x_front": 1.735,
+    "x_rear": 2.654,
+    "height": 0.323,
+    "intrusion": 0.22,
+    "top_radius_or_shape_note": "Sheet 001/006 side and top views. Arch front 68.3 in from the B-pillar line (side view dim 68.3 ends exactly at the arch front), length 36.2 in, height 12.7 in above the floor line. Intrusion = (70.4-53.1)/2 = 8.65 in = 0.22 m (top view confirms about 8.6 in). Left and right arches sit at the same x (top view symmetric). Top view shows rounded shoulders, radius about 0.13-0.15 m; side view shows a rounded bump about 0.1 m radius at the top. Same on 144 in and 170 in sheets (arch is 36.2 x 12.7 on both); on the 170 in the arch is further back. Arch rear to rear-door edge about 0.45 m; sliding-door rear edge to arch front about 0.36 m."
+  },
+  "sliding_door": {
+    "x_front": 0.0,
+    "x_rear": 1.26,
+    "outline_x_rear": 1.375,
+    "sill_height": 0.0,
+    "head_height": 1.519,
+    "head_height_high_roof": 1.819,
+    "side": "right"
+  },
+  "sliding_door_note": "Clear width 49.6 in, clear height 59.8 in (std roof, sheet 001) / 71.6 in (high roof, sheet 006), both measured from the load-floor line, so sill is level with the floor line. Opening scales to about 51.9 in on the drawn view, so the 49.6 label is the clear opening inside the seals; the door cutout outline reaches 1.375 m. Front edge at the B-pillar line (+/-0.03).",
+  "rear_doors": {
+    "opening_width": 1.554,
+    "opening_height": 1.847,
+    "opening_height_std_roof": 1.549,
+    "sill_height": 0.0,
+    "load_floor_above_ground": 0.676
+  },
+  "floor_ribs": "Raw floor has raised longitudinal ribbing. The BEG implies the ribbing crest sits 11 mm below the top of a 12 mm plywood floor, so plywood top is about 0.011 m above y=0 if y=0 is the rib crest. Rib pitch and valley depth not found; assume 0.010-0.015 m deep, guessed.",
+  "floor_level_notes": "Seat-side floor width at the front is about 61 in (1.55 m) in the older plan, narrowing at the 9 in partition depth. Fully flat otherwise except wheel arches.",
+  "sources": {
+    "floor_length": {
+      "src": "sheet 001_ZU8_FKA_IR4_IT9_V43_us: 'on the floor 138.4' and cargo length 130.6; sheet 006_ZU8_FKA_IR6_D03_IT9_V43_us: 179.1 / 171.3",
+      "confidence": 0.8
+    },
+    "roof_height_centre": {
+      "src": "lead brief 1940 mm RWD HR; dealer/Vanometry 79 in (2.006 m) is a different measure",
+      "confidence": 0.7
+    },
+    "max_width": {
+      "src": "sheet 001/006: 70.4 in (inside, top view)",
+      "confidence": 0.95
+    },
+    "width_between_arches": {
+      "src": "sheet 001/006 rear view: 53.1 in",
+      "confidence": 0.95
+    },
+    "wheel_arch_size": {
+      "src": "sheet 001 (IR4) and 006 (IR6_D03) side views: 36.2 x 12.7 in; x from 68.3 in dim; intrusion from 70.4-53.1",
+      "confidence": 0.85
+    },
+    "sliding_door": {
+      "src": "sheet 001 (59.8 std) / 006 (71.6 HR) / 49.6 clear width",
+      "confidence": 0.85
+    },
+    "rear_doors": {
+      "src": "sheet 001 (61.2 x 61.0 std) / 006 (61.2 x 72.7 HR)",
+      "confidence": 0.9
+    },
+    "roof_bows_count_and_positions": {
+      "src": "sheet 001 side view roof-rail feet scaled (approx)",
+      "confidence": 0.5,
+      "positions_x_confidence": 0.5
+    },
+    "rails_heights": {
+      "src": "BEG 2026-9 p.166",
+      "confidence": 0.9
+    },
+    "rib_depth": {
+      "src": "BEG p.126 hat-section chart",
+      "confidence": 0.5
+    },
+    "external_width": {
+      "src": "BEG p.61: 2019 mm without mirrors, 2776 mm with FS2 mirrors",
+      "confidence": 0.95
+    },
+    "ribs_C_D": {
+      "src": "sheet 001 side view door/rear-door edge scaling (+/-0.05 m)",
+      "confidence": 0.6
+    },
+    "rear_load_floor_height": {
+      "src": "sheet 001/006: 26.6 / 26.3 in",
+      "confidence": 0.8
+    },
+    "sheet_index": "001-005 IR4 144in std roof (001/002/004 RWD, 003/005 4x4; same views); 006,007,009 IR6_D03 170in high roof RWD, 008,010 IR6_D03 4x4, 011 IR7_D03 (190in extended) - all general arrangement only",
+    "cab_overall_and_track": {
+      "src": "sheet 001/006 labels, BEG p.61-63, p.87",
+      "confidence": 0.9
+    },
+    "interior_cross_section_search": {
+      "src": "Searched (no usable result): Upfit Supply 144WB guide (cloudflare blocked, cached copy only gives 70.4/53.1/36x12x9 wheel wells, 66.5/77.5 in inside roof height, wall space 116/71 in), Vanometry, Parked in Paradise, Emery Custom Builds, Far Out Ride, sprinter-source threads, Flatline ceiling kit, 3D Warehouse/Sketchfab (no stated measurements), BEG p.79/120/123/125/131 (bow list, side-wall picture, no section)",
+      "confidence": 1.0
+    }
+  },
+  "guessed": [
+    "Entire cross_section (no sheet shows one): floor half width, taper, roof corner and crown radius; only max half width 0.894 is confirmed",
+    "roof_height_centre 1.94 (drawing figure 79.1 in is inconsistent with its own overall height; see note)",
+    "Intermediate rib x positions and all rib widths; pillar presence on the driver (left) side; left-side B/C x equal to right",
+    "Floor rib pitch and depth; y=0 vs plywood top (+0.011 m)",
+    "Arch shoulder radius (about 0.13-0.15 measured from a small view)",
+    "cab side-profile numbers are traced at +/-0.05 m (see cab.*.confidence)",
+    "Roof bow x positions: BEG gives only their order (B-pillar, door centre, C-pillar, 3 behind), the x values are still from roof-rail feet",
+    "Cab floor height relative to cargo floor, dashboard depth, cushion length, swivel clearance behind seats: not found"
+  ],
+  "floor_length_drawing_in": 138.4,
+  "roof_height_centre_note": "Drawings give 79.1 in (2.009 m) high roof / 67.7 in (1.720 m) std roof as a vertical dimension on the side view, but its arrow runs up to the OUTER roof line, and overall height 104.8 in minus rear load-floor height 26.6 in = 78.2 in (1.986 m) outer roof above the floor line. So the interior ceiling at centre must be below 1.986 m; 1.94 (lead brief) stays plausible. 2.009 is the published 'interior height' figure and is NOT consistent with the drawing's own overall height.",
+  "rear_doors_note": "Sheet 006 rear view: clear width 61.2 in, clear height 72.7 in (high roof; 61.0 in std roof, sheet 001). Rear load-floor height above ground 26.6 in (0.676 m) read from side view (sheets 001/006; 144 in: 26.6, 170 in: 26.3).",
+  "cab": {
+    "frame": "same as the rest of the file: x=0 B-pillar line (start of the 130.6 in dim, 882 px on sheet 001), +x rearward so cab is negative; y=0 raw cargo floor line (the horizontal line level with the 67.7/71.6 in arrow foot); z half-widths from the front view. y above ground = y + 0.676 (label 26.6 in).",
+    "frame_note": "BEG 2026-9 p.62-63: dimension origin = middle of front axle; front end 1021 mm ahead of it; back of B-pillar 1503 mm behind it. Drawing scaling puts the axle at x=-1.472 (BEG says -1.503 if x=0 is the B-pillar back), a 0.03 m offset; the file's x=0 line is the drawing's 130.6 in start line. The 2D sheets are drawn about 3% flatter than the labels vertically and show the floor line only 24.0 in above ground (label 26.6 in); probably laden ride height, so use label values for absolute heights and drawn values for shapes.",
+    "overall": {
+      "length": 5.931,
+      "wheelbase": 3.665,
+      "front_overhang": 1.021,
+      "rear_overhang": 1.247,
+      "height_std_roof": 2.377,
+      "height_high_roof": 2.662,
+      "width_body": 2.019,
+      "width_with_mirrors": 2.344,
+      "src": "labels on sheet 001 / 006: 233.5, 144.3, 40.2, 49.1, 93.6 (std), 104.8 (HR, sheet 006), 79.5, 92.3 in; BEG p.61 for 2019 mm",
+      "confidence": 0.95
+    },
+    "axles_x": {
+      "front": -1.472,
+      "rear": 2.193,
+      "src": "front = rear - 3.665; rear axle sits under the arch (arch centre 2.19). BEG puts the front axle at -1.503 relative to the B-pillar back",
+      "confidence": 0.8
+    },
+    "floor_height_above_ground": {
+      "value": 0.676,
+      "src": "label 26.6 in (144), 26.3 (170); label differences 104.8-79.1 give 25.7 in so +/-0.02 m",
+      "confidence": 0.8
+    },
+    "ground_clearance_min": {
+      "value": 0.163,
+      "src": "label 6.4 in, approach 17.5 deg / departure 18.0 deg (144 std)",
+      "confidence": 0.9
+    },
+    "track": {
+      "front": 1.712,
+      "rear": 1.732,
+      "front_over_tyres": 1.958,
+      "rear_over_tyres": 1.976,
+      "src": "front view 67.4 / 77.1 in, rear view 68.2 / 77.8 in; reading of which dim is which from the arrow positions",
+      "confidence": 0.75
+    },
+    "profile_side_xy": {
+      "note": "outline of the cab, x then y above the raw floor line; dashes are from tracing the sheet, order front to rear",
+      "front_fascia_bottom": {
+        "x": -2.489,
+        "y": -0.27,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "front_fascia_top_grille": {
+        "x": -2.489,
+        "y": 0.45,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "bonnet_leading_edge": {
+        "x": -2.417,
+        "y": 0.524,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "bonnet_at_windscreen_base": {
+        "x": -1.57,
+        "y": 0.837,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.75
+      },
+      "windscreen_top_and_roof_start": {
+        "x": -0.83,
+        "y": 1.52,
+        "beg_alt_x": -0.726,
+        "beg_alt_note": "BEG p.63 point t = outer windscreen edge 726 mm ahead of the B-pillar back, measured at the roof edge; add 0.03 for file frame, so -0.70 to -0.73",
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.75
+      },
+      "roof_std": [
+        {
+          "x": -0.83,
+          "y": 1.52,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.7
+        },
+        {
+          "x": -0.46,
+          "y": 1.68,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.6
+        },
+        {
+          "x": -0.12,
+          "y": 1.712,
+          "src": "label 67.7 in floor-to-roof",
+          "confidence": 0.8
+        }
+      ],
+      "roof_high": [
+        {
+          "x": -0.83,
+          "y": 1.52,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.7
+        },
+        {
+          "x": -0.626,
+          "y": 1.71,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.5
+        },
+        {
+          "x": -0.355,
+          "y": 1.93,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.5
+        },
+        {
+          "x": -0.1,
+          "y": 2.009,
+          "src": "label 79.1 in floor-to-roof (outer roof)",
+          "confidence": 0.75
+        }
+      ],
+      "roof_high_note": "HR roof leaves the windscreen top at the same point as the standard roof then curves up about 0.29 m (104.8-93.6 in) to full height at the B-pillar line"
+    },
+    "windscreen": {
+      "base": [
+        -1.57,
+        0.837
+      ],
+      "top": [
+        -0.83,
+        1.52
+      ],
+      "rake_from_vertical_deg": 47,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.7,
+      "note": "straight in side view, about 43 deg above horizontal; A-pillar follows the windscreen edge up to the roof"
+    },
+    "a_pillar": {
+      "base": [
+        -1.57,
+        0.837
+      ],
+      "top": [
+        -0.83,
+        1.52
+      ],
+      "src": "same line as windscreen edge",
+      "confidence": 0.6
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.21,
+      "front_edge_x_at_sill": -0.98,
+      "rear_edge_x": -0.1,
+      "b_pillar_front_face_x": -0.06,
+      "head_y": 1.49,
+      "sill_bottom_y": -0.25,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.6,
+      "note": "door front edge curves forward at the top; sill bottom is below the cargo floor line"
+    },
+    "steering_wheel_hub": {
+      "x": -0.827,
+      "y": 0.887,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.5
+    },
+    "dashboard": {
+      "rear_face_x": -0.95,
+      "top_y": 0.84,
+      "src": "behind door in side view; between windscreen base and steering wheel; no label",
+      "confidence": 0.4
+    },
+    "driver_seat": {
+      "srp_rearmost": {
+        "x": -0.361,
+        "y_above_cab_floor": 0.53,
+        "src": "BEG p.87 4.5.3: X=1111 mm (from front axle origin, so 1503-1111=0.392 m ahead of B-pillar back; -0.36 in file frame), Z=530 mm; Z datum not stated but matches the drawn cushion top at 0.54 above the floor line",
+        "confidence": 0.7
+      },
+      "cushion_top_y": 0.541,
+      "cushion_front_x": -0.761,
+      "backrest_bottom_x": -0.19,
+      "backrest_top": [
+        -0.07,
+        1.293
+      ],
+      "cushion_length_drawn": 0.55,
+      "cushion_length_note": "drawn grey seat silhouette (suspension seat, rearmost position), front lip to backrest hinge; real cushion pad probably 0.45-0.50",
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.5,
+      "seat_base_bottom_y": 0.0,
+      "seat_base_note": "the drawn seat base box stands on a floor level with the cargo floor line (+/-0.03). Actual cab footwell floor not shown and not found online.",
+      "swivel": {
+        "swivels": true,
+        "src": "Agile Offroad / Campervan HQ / Sprinterstore Scopema 2019+ swivel pages: separate SKUs 'driver w/ electric e-brake' (no relocation) and 'driver w/ manual e-brake' (needs handbrake lowering bracket); MB upfitter bulletin sprinter-swivel-seat-wiring-harness.pdf. Swivel base adds about 0.023 m (7/8 in) seat height.",
+        "confidence": 0.8,
+        "clearance_behind_seats_when_turned": null
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+[
+ {"id": "coated_pine_02", "title": "knotty pine boards", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.05, 1.05], "grain": "u"},
+ {"id": "coated_pine", "title": "dark knotty pine", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.74, 0.74], "grain": "u"},
+ {"id": "silver_oak_veneer_01", "title": "pale veneer", "albedo": "Diffuse", "resolution": "1k", "size_m": [1.0, 1.0], "grain": "u"},
+ {"id": "white_oak_veneer", "title": "white oak veneer", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.5, 0.5], "grain": "v"},
+ {"id": "oak_veneer_01", "title": "oak veneer", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.83, 1.83], "grain": "v"},
+ {"id": "japanese_cedar_planks", "title": "cedar boards", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.13, 1.13], "grain": "v"},
+ {"id": "white_planks_clean", "title": "white tongue-and-groove", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.8, 1.8], "grain": "v"},
+ {"id": "stained_pine", "title": "stained pine boards", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.9, 0.9], "grain": "u"},
+ {"id": "fabric_pattern_07", "title": "red check cotton", "albedo": "col_1", "resolution": "1k", "size_m": [0.4, 0.4]},
+ {"id": "wool_boucle", "title": "wool check", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.315, 0.39]},
+ {"id": "curly_teddy_checkered", "title": "teddy fleece check", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.562, 0.474]},
+ {"id": "poly_wool_herringbone", "title": "grey wool herringbone", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.27, 0.276]},
+ {"id": "terlenka", "title": "linen-like weave", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.266, 0.266]}
+]

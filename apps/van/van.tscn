@@ -1,0 +1,70 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://van/van.gd" id="1"]
+[ext_resource type="Script" path="res://common/http.gd" id="2"]
+[ext_resource type="PackedScene" path="res://common/rig.tscn" id="3"]
+[ext_resource type="Script" path="res://van/scenery.gd" id="4"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.35, 0.55, 0.85, 1)
+sky_horizon_color = Color(0.78, 0.82, 0.9, 1)
+ground_horizon_color = Color(0.62, 0.7, 0.8, 1)
+ground_bottom_color = Color(0.3, 0.35, 0.3, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.9, 0.9, 0.95, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.64, 0.74, 0.88, 1)
+fog_density = 0.0005
+fog_sky_affect = 0.0
+adjustment_enabled = true
+
+[node name="Van" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rig" parent="." instance=ExtResource("3")]
+environment = SubResource("env")
+
+[node name="Http" type="Node" parent="." node_paths=PackedStringArray("rig")]
+script = ExtResource("2")
+rig = NodePath("../Rig")
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.943, -0.123, 0.309, 0, 0.929, 0.371, -0.333, -0.35, 0.876, 0, 10, 0)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="RoofFront" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.7, 0)
+light_color = Color(1, 0.92, 0.8, 1)
+light_energy = 0.6
+omni_range = 3.5
+
+[node name="RoofRear" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.7, 0)
+light_color = Color(1, 0.92, 0.8, 1)
+light_energy = 0.6
+omni_range = 3.5
+
+[node name="Board" type="Label3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 1.62, 0)
+pixel_size = 0.0012
+modulate = Color(1, 0.95, 0.7, 1)
+font_size = 48
+outline_size = 0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")

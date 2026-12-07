@@ -1,0 +1,9 @@
+[
+ {"id": "castle_wall_slates", "title": "rampart stone", "albedo": "Diffuse", "resolution": "2k", "size_m": [2.5, 2.5]},
+ {"id": "stone_floor", "title": "wall-walk flags", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.85, 1.85]},
+ {"id": "forrest_ground_01", "title": "trampled grass", "albedo": "Diffuse", "resolution": "2k", "size_m": [2.0, 2.0]},
+ {"id": "aerial_grass_rock", "title": "field from afar", "albedo": "Diffuse", "resolution": "2k", "size_m": [15.0, 15.0]},
+ {"id": "rough_wood", "title": "trebuchet timber", "albedo": "Diffuse", "resolution": "1k", "size_m": [0.5, 0.5]},
+ {"id": "wooden_barrel", "title": "barrel staves", "albedo": "Diffuse", "resolution": "1k", "size_m": [1.29, 1.29]},
+ {"id": "rust_coarse_01", "title": "cast iron", "albedo": "Diffuse", "resolution": "1k", "size_m": [2.2, 2.2]}
+]

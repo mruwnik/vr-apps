@@ -1,0 +1,4 @@
+# HTC Vive Pro 2 and its audio/camera siblings; missing from xr-hardware 1.1.2
+ATTRS{idVendor}=="0bb4", ATTRS{idProduct}=="0342", TAG+="uaccess", ENV{ID_xrhardware}="1"
+ATTRS{idVendor}=="0bb4", ATTRS{idProduct}=="030b", TAG+="uaccess", ENV{ID_xrhardware}="1"
+ATTRS{idVendor}=="0bb4", ATTRS{idProduct}=="030c", TAG+="uaccess", ENV{ID_xrhardware}="1"

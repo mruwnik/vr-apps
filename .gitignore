@@ -1,0 +1,32 @@
+# runtime
+local.env
+*.log
+*.log.[0-9]*
+*.pid
+.monado-stdin
+.testdata/
+.venv/
+__pycache__/
+
+# Godot regenerates these on import
+apps/.godot/
+*.uid
+*.import
+
+# fetched or personal media (tools/fetch_*.py, tools/beats.py)
+songs/
+assets/backgrounds/
+assets/textures/
+
+# agents' review images (/snap, /clip); stray ones in the root too
+snapshots/
+/*.jpg
+/*.png
+
+.claude/settings.local.json
+.claude/tests.local.json
+.claude/live-tests/
+docs/open-questions.md
+
+# agents keep it locally; not part of the repo
+journal.md

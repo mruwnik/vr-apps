@@ -1,0 +1,54 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://lull/lull.gd" id="1"]
+[ext_resource type="Script" path="res://common/http.gd" id="2"]
+[ext_resource type="Script" path="res://lull/view.gd" id="3"]
+[ext_resource type="PackedScene" path="res://common/rig.tscn" id="4"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.13, 0.12, 0.3, 1)
+sky_horizon_color = Color(0.98, 0.62, 0.42, 1)
+sky_curve = 0.12
+ground_horizon_color = Color(0.55, 0.36, 0.34, 1)
+ground_bottom_color = Color(0.09, 0.08, 0.14, 1)
+sun_angle_max = 8.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 1.3
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+fog_enabled = true
+fog_light_color = Color(0.62, 0.45, 0.5, 1)
+fog_density = 0.005
+fog_sky_affect = 0.3
+adjustment_enabled = true
+
+[node name="Lull" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rig" parent="." instance=ExtResource("4")]
+environment = SubResource("env")
+
+[node name="Http" type="Node" parent="." node_paths=PackedStringArray("rig")]
+script = ExtResource("2")
+rig = NodePath("../Rig")
+
+[node name="View" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.5, 0.25, -0.83, 0, 0.96, 0.29, 0.87, 0.14, -0.48, 0, 10, 0)
+light_color = Color(1, 0.78, 0.6, 1)
+light_energy = 1.8
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")

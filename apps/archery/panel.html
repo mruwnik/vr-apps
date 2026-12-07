@@ -1,0 +1,10 @@
+<style>.shoot input{font:inherit;width:0;flex:1;min-width:0;padding:10px;background:#222;color:#eee;border:1px solid #444;border-radius:8px}</style>
+<div class="row shoot"><input id="a-pitch" placeholder="pitch°" inputmode="decimal"><input id="a-yaw" placeholder="yaw°" inputmode="decimal"><input id="a-draw" placeholder="draw in" inputmode="decimal"><button id="a-shoot">shoot</button></div>
+<p>space in the Godot window shoots from the camera direction · [ ] tilt it · bow hand holds the riser, trigger near the string to draw · the bow goes on whichever wand is in the "bow hand" (lower both hands to your sides after swapping wands)</p>
+<script>
+document.querySelector('#a-shoot').onclick = () => {
+  const p = new URLSearchParams();
+  for (const k of ['pitch', 'yaw', 'draw']) { const v = document.querySelector('#a-' + k).value; if (v !== '') p.set(k, v); }
+  fetch('/shoot?' + p);
+};
+</script>

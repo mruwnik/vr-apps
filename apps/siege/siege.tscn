@@ -1,0 +1,45 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://siege/siege.gd" id="1"]
+[ext_resource type="Script" path="res://common/http.gd" id="2"]
+[ext_resource type="Script" path="res://siege/view.gd" id="3"]
+[ext_resource type="PackedScene" path="res://common/rig.tscn" id="4"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.25, 0.45, 0.8, 1)
+sky_horizon_color = Color(0.65, 0.78, 0.9, 1)
+ground_horizon_color = Color(0.3, 0.45, 0.2, 1)
+ground_bottom_color = Color(0.2, 0.33, 0.13, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.7
+tonemap_mode = 2
+adjustment_enabled = true
+
+[node name="Siege" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rig" parent="." instance=ExtResource("4")]
+environment = SubResource("env")
+
+[node name="Http" type="Node" parent="." node_paths=PackedStringArray("rig")]
+script = ExtResource("2")
+rig = NodePath("../Rig")
+
+[node name="View" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.94, -0.24, 0.24, 0, 0.707, 0.707, -0.34, -0.665, 0.665, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")

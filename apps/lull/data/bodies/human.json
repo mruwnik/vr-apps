@@ -1,0 +1,40 @@
+{
+	"radius": 0.3,
+	"points": {
+		"pelvis": [0, 0.95, 0], "chest": [0, 1.28, 0], "neck": [0, 1.5, 0], "crown": [0, 1.76, 0],
+		"shoulder_l": [-0.19, 1.45, 0], "elbow_l": [-0.22, 1.17, 0], "hand_l": [-0.24, 0.9, 0],
+		"shoulder_r": [0.19, 1.45, 0], "elbow_r": [0.22, 1.17, 0], "hand_r": [0.24, 0.9, 0],
+		"hip_l": [-0.1, 0.92, 0], "knee_l": [-0.11, 0.5, 0], "foot_l": [-0.12, 0.07, 0],
+		"hip_r": [0.1, 0.92, 0], "knee_r": [0.11, 0.5, 0], "foot_r": [0.12, 0.07, 0]
+	},
+	"parts": [
+		{"name": "head", "a": "neck", "b": "crown", "r": 0.11, "damage": 2.5, "sever": true},
+		{"name": "chest", "a": "chest", "b": "neck", "r": 0.17, "damage": 1.2},
+		{"name": "belly", "a": "pelvis", "b": "chest", "r": 0.15, "damage": 1.0},
+		{"name": "upper_arm_l", "a": "shoulder_l", "b": "elbow_l", "r": 0.05, "damage": 0.7, "sever": true},
+		{"name": "forearm_l", "a": "elbow_l", "b": "hand_l", "r": 0.045, "damage": 0.6, "sever": true},
+		{"name": "upper_arm_r", "a": "shoulder_r", "b": "elbow_r", "r": 0.05, "damage": 0.7, "sever": true},
+		{"name": "forearm_r", "a": "elbow_r", "b": "hand_r", "r": 0.045, "damage": 0.6, "sever": true},
+		{"name": "thigh_l", "a": "hip_l", "b": "knee_l", "r": 0.075, "damage": 0.8, "sever": true},
+		{"name": "shin_l", "a": "knee_l", "b": "foot_l", "r": 0.055, "damage": 0.6, "sever": true},
+		{"name": "thigh_r", "a": "hip_r", "b": "knee_r", "r": 0.075, "damage": 0.8, "sever": true},
+		{"name": "shin_r", "a": "knee_r", "b": "foot_r", "r": 0.055, "damage": 0.6, "sever": true}
+	],
+	"braces": [
+		["shoulder_l", "shoulder_r"], ["shoulder_l", "neck"], ["shoulder_r", "neck"], ["shoulder_l", "chest"],
+		["shoulder_r", "chest"], ["shoulder_l", "pelvis"], ["shoulder_r", "pelvis"], ["hip_l", "hip_r"],
+		["hip_l", "pelvis"], ["hip_r", "pelvis"], ["hip_l", "chest"], ["hip_r", "chest"], ["neck", "pelvis"]
+	],
+	"gait": {
+		"stride": 1.3,
+		"swings": [
+			{"pivot": "hip_l", "points": ["knee_l", "foot_l"], "deg": 28, "phase": 0},
+			{"pivot": "hip_r", "points": ["knee_r", "foot_r"], "deg": 28, "phase": 180},
+			{"pivot": "shoulder_l", "points": ["elbow_l", "hand_l"], "deg": 18, "phase": 180},
+			{"pivot": "shoulder_r", "points": ["elbow_r", "hand_r"], "deg": 18, "phase": 0}
+		]
+	},
+	"arm": {"pivot": "shoulder_r", "points": ["elbow_r", "hand_r"]},
+	"eyes": "crown",
+	"look": {"body": "#262a3a", "joint": "#ff9a3c"}
+}

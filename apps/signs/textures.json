@@ -1,0 +1,5 @@
+[
+ {"id": "cliff_side", "title": "pass walls and golems", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.83, 1.83]},
+ {"id": "stone_floor", "title": "the path", "albedo": "Diffuse", "resolution": "2k", "size_m": [1.85, 1.85]},
+ {"id": "withered_grass", "title": "ground beside the path", "albedo": "Diffuse", "resolution": "2k", "size_m": [2.0, 2.0]}
+]

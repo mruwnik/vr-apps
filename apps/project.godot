@@ -1,0 +1,35 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="vr"
+; Saved settings predate the rename.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/vive-hello"
+
+[physics]
+
+; Until the XR session reports the display's refresh (rig.match_refresh): at the default 60 Hz moving bodies showed a
+; frame late on two frames in three on the 90 Hz Vive Pro 2.
+common/physics_ticks_per_second=90
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+
+[xr]
+
+openxr/enabled=true
+shaders/enabled=true
+
+[shader_globals]
+
+lull_slow={
+"type": "float",
+"value": 0.0
+}
+lull_now={
+"type": "float",
+"value": 0.0
+}
