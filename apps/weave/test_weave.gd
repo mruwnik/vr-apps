@@ -125,6 +125,7 @@ func test_a_song_tallies_its_timings_misses_and_best_combo() -> void:
 	run(w, t, 17.0)
 	var r := w.tally()
 	assert_true(r.timings == {"on": 2, "early": 1, "late": 1} and r.misses == 1 and r.max_combo == 2 and r.score == w.score, "%s" % [r])
+	assert_true(r.note == "dodged %d · hit %d times · shots on target %d%%" % [w.dodged, w.hurts, roundi(w.accuracy() * 100.0)], r.note)
 
 
 func test_a_brute_takes_two_bullets() -> void:

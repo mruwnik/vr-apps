@@ -185,13 +185,15 @@ static func compressed(path: String, normal: bool) -> Texture2D:
 	var img := Image.load_from_file(path)
 	img.generate_mipmaps(normal)
 	img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
-	var out := FileAccess.open(cache + ".part", FileAccess.WRITE)
+	# Per-process part file: parallel test instances may compress the same scan.
+	var part := "%s.%d.part" % [cache, OS.get_process_id()]
+	var out := FileAccess.open(part, FileAccess.WRITE)
 	out.store_32(img.get_format())
 	out.store_32(img.get_width())
 	out.store_32(img.get_height())
 	out.store_buffer(img.get_data())
 	out.close()
-	DirAccess.rename_absolute(cache + ".part", cache)
+	DirAccess.rename_absolute(part, cache)
 	return ImageTexture.create_from_image(img)
 
 

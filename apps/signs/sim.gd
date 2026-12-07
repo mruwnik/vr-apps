@@ -255,3 +255,11 @@ static func judge(points: PackedVector3Array, forward: Vector3, templates: Array
 	out.reason = "ok" if out.ok else "unclear"
 	out.sign = out.ranked[0].sign if out.ok else ""
 	return out
+
+
+# What a stroke that cast nothing tells the wearer.
+static func feedback(r: Dictionary) -> String:
+	match r.reason:
+		"unclear": return "almost: %s?" % r.ranked[0].sign
+		"bigger": return "bigger"
+	return ""

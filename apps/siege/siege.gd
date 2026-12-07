@@ -2,7 +2,7 @@ extends App
 
 const BatScript := preload("res://siege/bat.gd")
 # About 35 degrees right of straight ahead, beside the bombs' arc rather than in it.
-const BOARD_AT := Vector3(1.1, 1.75, -1.6)
+const BOARD_AT := Vector3(1.6, 1.75, -1.4)
 const BEST_PATH := "user://siege_best.json"
 const HOWTO := """HOW TO PLAY
 The wand is a bat from its ring out: hold it like a club.
@@ -40,6 +40,7 @@ var best := 0
 var new_best := false
 var game: GameFlow
 var howto := HowToCard.new(HOWTO)
+var results: Results
 
 
 func _ready() -> void:
@@ -49,7 +50,7 @@ func _ready() -> void:
 	view.build(world)
 	add_board()
 	add_child(howto)
-	howto.face_from(Vector3(-1.1, 1.75, -1.6))
+	howto.face_from(Vector3(-1.7, 1.8, -1.3))
 	http.panel = "res://siege/panel.html"
 	http.route("/hit", hit)
 	best = Best.of(BEST_PATH, "score")
@@ -57,6 +58,7 @@ func _ready() -> void:
 	game = GameFlow.adopt(self, "play")
 	game.started.connect(start)
 	game.stopped.connect(new_game)
+	results = Results.adopt(self, game)
 	# A circuit's break or end card: no practice bomb inviting a round.
 	game.quiet_changed.connect(func(on: bool) -> void:
 		howto.visible = settings.values.howto and not on
@@ -81,7 +83,9 @@ func _physics_process(delta: float) -> void:
 	if world.over() and not was_over:
 		new_best = Best.offer(BEST_PATH, "score", world.score)
 		best = maxi(best, world.score)
-		game.finish("GAME OVER  score %d%s" % [world.score, "  NEW BEST" if new_best else ""])
+		results.finish_lines("GAME OVER\nscore %d   %s\nheld %d s, %d returned\n%d catapults wrecked" % [world.score,
+				"NEW BEST" if new_best else "best %d" % best, roundi(world.time), world.hits, world.kills], world.time,
+				"success" if new_best else "down")
 	for e: Dictionary in world.events:
 		log_event(e)
 	view.play(world.events)
@@ -152,6 +156,7 @@ func log_event(e: Dictionary) -> void:
 	match e.kind:
 		"hit":
 			bat.pulse()
+			sfx.play("thud", e.pos, 0.6)
 			if settings.values.howto:
 				settings.change({"howto": false})
 			print("siege hit bomb %d at %.0f%% along the bat, bat %.1f m/s, out %.1f m/s %s" % [e.id, 100.0 * e.u, e.bat_ms, e.out.length(), SiegeWorld.arr(e.out)])
@@ -207,8 +212,7 @@ func refresh_board() -> void:
 
 func board_text() -> String:
 	if world.over():
-		return "GAME OVER\nscore %d   %s\nheld %d s, %d returned\n%d catapults wrecked" % [
-				world.score, "NEW BEST" if new_best else "best %d" % best, roundi(world.time), world.hits, world.kills]
+		return "GAME OVER\nscore %d   best %d" % [world.score, best]
 	if not world.started:
 		return "SIEGE\nbest %d" % best if game and game.quiet else "SIEGE\nbat the practice bomb\nback to start\nbest %d" % best
 	return "score %d   best %d\nwall %d / %d\ncatapults %d standing\nreturned %d%s" % [world.score, best, world.wall_alive(), SiegeWorld.WALL_SEGMENTS,

@@ -15,11 +15,10 @@ const ROLL_POINTS := 10
 # A strike on the wrong part of the drum (skin for rim, rim for skin) scores this share of a hit's points.
 const WRONG_SHARE := 0.25
 # The advice: a lean in the hits' median offset at least LEAN_S, with LEAN_SHARE of them on that side, over LEAN_HITS
-# hits or more, points at the latency setting; a song under WEAK_ACCURACY suggests easy.
+# hits or more, points at the latency setting (Results itself suggests easy after a weak song).
 const LEAN_S := 0.06
 const LEAN_SHARE := 0.75
 const LEAN_HITS := 8
-const WEAK_ACCURACY := 0.7
 # A tip must come back this far in front of a face before it can strike it again.
 const REARM_M := 0.015
 
@@ -199,17 +198,14 @@ func full_combo() -> bool:
 	return misses == 0 and wrong == 0 and short_rolls() == 0 and single_bigs() == 0 and first == notes.size()
 
 
-# A line for the results: the hits' steady lean, if any, pointing at the latency setting; a weak song on anything above
-# easy suggesting easy. "" when all's well.
-func advice(difficulty: String) -> String:
-	var lines: Array[String] = []
+# A line for the results: the hits' steady lean, if any, pointing at the latency setting; "" when there is none.
+func advice() -> String:
 	var offsets: Array = notes.filter(func(n: Dictionary) -> bool: return n.state == "hit").map(func(n: Dictionary) -> float: return n.offset)
 	offsets.sort()
-	if offsets.size() >= LEAN_HITS:
-		var median: float = offsets[offsets.size() / 2]
-		var same := offsets.filter(func(o: float) -> bool: return signf(o) == signf(median)).size()
-		if absf(median) >= LEAN_S and same >= LEAN_SHARE * offsets.size():
-			lines.append("you're hitting ~%d ms %s: try the latency setting" % [roundi(absf(median) * 1000.0), "late" if median > 0.0 else "early"])
-	if difficulty != "easy" and accuracy() < WEAK_ACCURACY:
-		lines.append("tough going? try easy")
-	return "\n".join(lines)
+	if offsets.size() < LEAN_HITS:
+		return ""
+	var median: float = offsets[offsets.size() / 2]
+	var same := offsets.filter(func(o: float) -> bool: return signf(o) == signf(median)).size()
+	if absf(median) < LEAN_S or same < LEAN_SHARE * offsets.size():
+		return ""
+	return "you're hitting ~%d ms %s: try the latency setting" % [roundi(absf(median) * 1000.0), "late" if median > 0.0 else "early"]

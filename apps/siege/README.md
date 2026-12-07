@@ -28,7 +28,7 @@ barrel or wall; a grounded bomb hit flat rolls (braked 4 m/s²) and blows where 
 its fuse end, and any blast within 2 m of the player (and not down in the ditch) crumbles the nearest wall segment. Blasts (3 m) destroy
 barrels, which explode 0.3 s later. Three blasts kill a catapult; it returns 5 s later at a new bearing and range
 with one more barrel cluster (max 4). Lobs aim around a spot in front of the player (`scatter` times the catapult's
-skill 0.6..1.5), flight time `flight` ± `flight_spread`, and a `wild` share lands 1.5..3.5 m off. Game over at no wall.
+skill 0.6..1.5), flight time `flight` ± `flight_spread`, and a `wild` share lands 1.5..3.5 m off. Game over at no wall: score, best, time held, bombs returned and catapults wrecked, with kcal and time, on the results board above the prompt (`Results.finish_lines`).
 
 The game waits (GameFlow): until the player bats a bomb back or holds both triggers, one catapult lobs a practice
 bomb every 6 s whose blast harms nothing. Both triggers after game over start a new game; nothing moves while the

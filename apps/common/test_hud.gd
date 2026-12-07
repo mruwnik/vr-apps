@@ -35,10 +35,12 @@ func test_picker_tab_lists_groups_beside_the_selected_one() -> void:
 	var schema := ["bed", "bed", "locker", "locker", "shelf", "shelf", "sink", "sink", "seat"].map(func(g: String) -> Dictionary:
 		return {"key": g + str(randi()), "type": "bool", "tab": "furniture", "group": g, "default": true})
 	schema.append({"key": "speed", "type": "float", "min": 0.0, "max": 1.0, "default": 0.5})
+	schema.append({"key": "noise", "type": "float", "min": 0.0, "max": 1.0, "default": 0.5, "tab": "furniture", "group": "puppet", "hud": false})
 	var panel := HudPanel.new(Settings.new(schema, ""), func(_k: String, _v: String) -> void: pass)
 	panel.show_tab("furniture", 2)
 	var listed := panel.list.get_children().map(func(b: Button) -> Array: return [b.text, b.button_pressed])
-	assert_true(listed == [["bed", false], ["locker", false], ["shelf", true], ["sink", false], ["seat", false]], "all groups, shelf selected: %s" % [listed])
+	assert_true(listed == [["bed", false], ["locker", false], ["shelf", true], ["sink", false], ["seat", false]],
+			"all groups but the page-only one, shelf selected: %s" % [listed])
 	assert_true(panel.body.get_children().size() == 2, "only shelf's two settings shown")
 	panel.show_tab("settings")
 	assert_true(not panel.list_scroll.visible, "a small tab has no list")

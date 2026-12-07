@@ -418,6 +418,8 @@ func test_puppet_swings_the_bat_hand_from_settings() -> void:
 	app.settings = Settings.new(SIEGE.SCHEMA, "")
 	app.settings.values.hand = "left"
 	app.world = blank()
+	# A wide lob can land out of reach, and then no hand swings.
+	app.world.wild = 0.0
 	app.world.lob()
 	var p := Puppet.new()
 	p.start_puppet()

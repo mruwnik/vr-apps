@@ -34,6 +34,16 @@ func test_starting_the_campaign_after_it_ended_puts_the_game_back_in_play() -> v
 	dispose(app)
 
 
+func test_free_play_leaves_the_campaign_for_the_level_setting() -> void:
+	var app := make()
+	app.play(LullCampaign.names()[0])
+	app.veil.plan = {}
+	app.play(LullApp.FREE_PLAY)
+	assert_true(app.run == null and app.veil.busy() and app.game.status().game == "playing", "back to free play")
+	assert_true(LullApp.FREE_PLAY in LullApp.play_options(), "the HUD offers it")
+	dispose(app)
+
+
 func test_a_free_play_clear_of_the_starter_leads_into_the_campaign() -> void:
 	var app := make()
 	var l := LullLevel.read(LullApp.LEVEL_DIR.path_join(LullApp.STARTER + ".json"))
@@ -59,9 +69,19 @@ func test_the_last_clear_lights_the_lamp_and_shows_the_scores_ahead() -> void:
 	for i in 3:
 		app.settle(0.5)
 	assert_true(app.run.finished() and app.lit.visible, "the lamp is lit: %s" % app.lit.visible)
-	var at := LullApp.board_spot(l, true)
-	assert_true(absf(at.x) < 0.3 and at.z < -1.5 and at.y > 2.1, "scores ahead and above the prompt: %s" % at)
+	var lines := 12
+	var at := LullApp.board_spot(l, true, lines)
+	var bottom := at.y - lines * LullApp.LINE_M / 2.0
+	assert_true(absf(at.x) < 0.3 and at.z < -1.0 and bottom > 1.9, "scores ahead, their bottom above the prompt: %s, bottom %.2f" % [at, bottom])
 	dispose(app)
+
+
+# A threat pings only where the player isn't looking: behind, to the far side, or high above.
+func test_only_threats_out_of_view_ping() -> void:
+	var head := Transform3D(Basis.IDENTITY, Vector3(0, 1.6, 0))
+	for c in [[Vector3(0, 1.5, -5), false], [Vector3(1, 1.5, -5), false], [Vector3(0, 1.5, 5), true],
+			[Vector3(-5, 1.5, 0), true], [Vector3(-1, 4.5, -1.5), true]]:
+		assert_true(LullApp.out_of_view(head, c[0]) == c[1], "%s: %s" % [c[0], c[1]])
 
 
 # The line on the wipe after a death: what struck, and from where, relative to where the head faces.

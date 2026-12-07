@@ -86,8 +86,10 @@ func step(t: float, dt: float, head: Vector3) -> void:
 			step_target(th, t, head)
 		else:
 			step_obstacle(th, t, head)
-	things = things.filter(func(th: Dictionary) -> bool: return th.alive)
+	things = things.filter(func(th: Dictionary) -> bool: return th.alive and not over())
 	step_bolts(dt, head)
+	if over():
+		bolts.clear()
 
 
 func show(e: Dictionary) -> void:

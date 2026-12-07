@@ -66,10 +66,18 @@ var card := Label3D.new()
 var card_plate := HowToCard.plate()
 var home_in := 0.0
 var home_armed := false
+# The break's end chime has played (the runner switches away right after, with no push to say so).
+var break_over := false
+var card_week := ""
+# The hub's /week (tools/hub.py: the log plus this session), {} until it answers or without a hub.
+var week_now := {}
+var since_week := INF
 
 
 const SCHEMA := [
 	{"key": READOUT, "type": "bool", "default": true, "label": "wrist readout", "tab": "workout", "shared": true},
+	{"key": "week_goal", "type": "int", "min": 30, "max": 600, "step": 10, "default": GOAL,
+			"label": "weekly goal, moderate min (vigorous count twice)", "tab": "workout", "shared": true},
 ]
 
 
@@ -88,26 +96,11 @@ static func circuits() -> Array:
 	return out
 
 
-# The last 7 days' active minutes (moderate and up) with `live_active_s` of the running session, today's, and the
-# streak of days with an active minute, ending today or, while today has none yet, yesterday.
-static func week(log_: Array, today: String, live_active_s: float) -> Dictionary:
-	var day_s := {today: live_active_s}
-	for s in log_:
-		if s.get("type", "") == "circuit":
-			continue
-		var day: String = str(s.get("start", "")).left(10)
-		day_s[day] = day_s.get(day, 0.0) + float(s.get("active_s", 0))
-	var t := Time.get_unix_time_from_datetime_string(today)
-	var date := func(i: int) -> String: return Time.get_date_string_from_unix_time(t - i * 86400)
-	var minutes := 0.0
-	for i in 7:
-		minutes += day_s.get(date.call(i), 0.0) / 60.0
-	var streak := 0
-	var i := 0 if day_s[today] >= 60 else 1
-	while day_s.get(date.call(i), 0.0) >= 60:
-		streak += 1
-		i += 1
-	return {"minutes": minutes, "today": day_s[today] / 60.0, "goal": GOAL, "streak": streak}
+# "this week: 92 of 150 active min" from the hub's /week; "" without a hub.
+static func week_line(w: Dictionary) -> String:
+	if w.is_empty():
+		return ""
+	return "this week: %d of %d active min" % [roundi(w.minutes), w.goal]
 
 
 static func append(path: String, record: Dictionary) -> void:
@@ -173,11 +166,13 @@ static func wrist(zone: String, kcal: float, seconds: float, c: Dictionary, sinc
 
 
 # The card at a finished circuit's end, from the runner's done push (per: [{app, duration_s, kcal}] as JSON).
-static func card_text(c: Dictionary, home_left: float) -> String:
+static func card_text(c: Dictionary, home_left: float, week_text: String) -> String:
 	var lines := ["%s done" % c.name, "%s · %d kcal" % [clock_text(float(c.duration)), int(c.kcal)]]
 	var per: Variant = JSON.parse_string(c.get("per", "[]"))
 	for s in per if per is Array else []:
 		lines.append("%s  %s · %d kcal" % [s.get("app", ""), clock_text(float(s.get("duration_s", 0))), roundi(float(s.get("kcal", 0)))])
+	if week_text != "":
+		lines.append(week_text)
 	lines.append("back to the moor in %s · both triggers: now" % clock_text(home_left))
 	return "\n".join(lines)
 
@@ -288,9 +283,12 @@ func _process(_delta: float) -> void:
 
 # During a step's work, a game that ended plays again; a break or the end card quiets it.
 func play_on(delta: float) -> void:
+	var phase: String = circuit.get("phase", "") if clock - circuit_at < STALE or home_in > 0.0 else ""
+	if phase == "rest" and not break_over and float(circuit.left) - (clock - circuit_at) <= 0.0:
+		break_over = true
+		app.sfx.play("up")
 	if game == null:
 		return
-	var phase: String = circuit.get("phase", "") if clock - circuit_at < STALE or home_in > 0.0 else ""
 	var quiet := phase == "rest" or home_in > 0.0
 	if game.quiet != quiet:
 		game.quiet = quiet
@@ -314,7 +312,10 @@ func song_playing() -> bool:
 # Starts a circuit step's game; the seconds of count-in before play.
 func go() -> float:
 	over_for = 0.0
-	return game.count_in_start() if game else 0.0
+	if game:
+		return game.count_in_start()
+	app.sfx.play("go")
+	return 0.0
 
 
 func go_home(delta: float) -> void:
@@ -324,7 +325,7 @@ func go_home(delta: float) -> void:
 	var r: bool = rig.pressed(rig.right, "trigger_click")
 	home_armed = home_armed or not (l or r)
 	home_in -= delta
-	card.text = card_text(circuit, home_in)
+	card.text = card_text(circuit, home_in, card_week)
 	HowToCard.fit(card_plate, card)
 	card.global_transform = GameFlow.placed(rig.camera.global_transform, card.global_transform, false, false)
 	if home_in > 0.0 and not (l and r and home_armed):
@@ -335,9 +336,12 @@ func go_home(delta: float) -> void:
 
 
 func show_card() -> void:
+	app.sfx.play("success")
+	card_week = ""
+	fetch_week(func() -> void: card_week = week_line(week_now))
 	home_in = HOME_AFTER
 	home_armed = false
-	card.text = card_text(circuit, home_in)
+	card.text = card_text(circuit, home_in, card_week)
 	HowToCard.fit(card_plate, card)
 	card.global_transform = GameFlow.placed(rig.camera.global_transform, card.global_transform, true, false)
 	card.visible = true
@@ -455,6 +459,9 @@ func add_routes(http: Node) -> void:
 			circuit_run = q.get("run", circuit_run)
 		if circuit.get("phase", "") != was:
 			rebuild_tab()
+			break_over = false
+			if circuit.get("phase", "") == "rest":
+				app.sfx.play("down")
 		# A game still in play when the break comes (a cut song, a half-felled tree) ends, and the world runs on so what
 		# was in flight clears instead of hanging frozen over the banner.
 		if circuit.get("phase", "") == "rest" and game and game.state == "playing":
@@ -473,16 +480,32 @@ func add_routes(http: Node) -> void:
 
 # --- the HUD's workout tab ---
 
+# Asks the hub for the week so far, this session included; `done` runs once week_now is set.
+func fetch_week(done: Callable = func() -> void: pass) -> void:
+	since_week = 0.0
+	if Hud.hub_url() == "":
+		return
+	var go := HTTPRequest.new()
+	add_child(go)
+	go.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+		go.queue_free()
+		var d: Variant = JSON.parse_string(body.get_string_from_utf8())
+		week_now = d if code == 200 and d is Dictionary else {}
+		done.call())
+	go.request(Hud.hub_url() + "/week?moderate=%d&vigorous=%d&kcal=%.1f" % [effort.zones.moderate, effort.zones.vigorous, effort.kcal])
+
+
 func running() -> bool:
 	return circuit.get("phase", "") not in ["", "done"] and clock - circuit_at < STALE
 
 
 func live_text() -> String:
-	var w := week(read(LOG), Time.get_date_string_from_system(), effort.summary().active_s)
 	var s := effort.summary()
-	var text := ("now: %s %.1f MET · %d kcal · %s (active %s)\ntoday %d active min · last 7 days %d / %d min · streak %d day%s" %
-			[Effort.zone(effort.met), effort.met, roundi(effort.kcal), clock_text(effort.seconds), clock_text(s.active_s),
-			roundi(w.today), roundi(w.minutes), w.goal, w.streak, "" if w.streak == 1 else "s"])
+	var text := "now: %s %.1f MET · %d kcal · %s (active %s)" % [Effort.zone(effort.met), effort.met, roundi(effort.kcal),
+			clock_text(effort.seconds), clock_text(s.active_s)]
+	var w := week_now
+	if not w.is_empty():
+		text += "\ntoday %d active min · %s · streak %d day%s" % [roundi(w.today), week_line(w), w.streak, "" if w.streak == 1 else "s"]
 	if running():
 		text += "\n%s · %s · %s" % [circuit_name, circuit.app, circuit_line(circuit, clock - circuit_at)]
 	return text
@@ -505,6 +528,7 @@ func build_tab(panel: HudPanel) -> void:
 	if hub_said != "":
 		panel.body.add_child(panel.label(hub_said))
 	panel.body.add_child(panel.control(SCHEMA[0]))
+	panel.body.add_child(panel.control(SCHEMA[1]))
 	if app.body:
 		panel.body.add_child(panel.control(app.body.settings.entry("weight_kg"), app.body.settings))
 
@@ -520,6 +544,9 @@ func refresh_tab(delta: float) -> void:
 	if since_tab < 1.0 or not is_instance_valid(tab_live) or not app.hud.visible or app.hud.panel.tab != "workout":
 		return
 	since_tab = 0.0
+	since_week += 1.0
+	if since_week >= 10.0:
+		fetch_week()
 	if running() != tab_running:
 		rebuild_tab()
 		return

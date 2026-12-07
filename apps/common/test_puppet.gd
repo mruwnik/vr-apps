@@ -54,6 +54,30 @@ func test_mover_holds_still_at_goal() -> void:
 	assert_near(l.vel.length(), 0.0, 1e-3, "at rest")
 
 
+# Regression (review 3): slow limbs (accel 15, speed 2.5) chasing goals that change faster than they can arrive
+# diverged to kilometres within minutes.
+func test_a_slow_limb_chasing_quick_goals_stays_near_them() -> void:
+	var limb := Puppet.Limb.new()
+	limb.max_speed = 2.5
+	limb.max_accel = 15.0
+	limb.place(Vector3(0.25, 1.1, -0.3))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var t := 0.0
+	var far := 0.0
+	var fastest := 0.0
+	for i in 800:
+		limb.goal = Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.6, 2.2), rng.randf_range(-0.9, 0.1))
+		limb.arrive = t + rng.randf_range(0.05, 0.4)
+		for k in 22:
+			limb.step(t, 1.0 / 90.0)
+			t += 1.0 / 90.0
+			far = maxf(far, limb.pos.distance_to(Vector3(0, 1.4, -0.4)))
+			fastest = maxf(fastest, limb.vel.length())
+	assert_true(far < 2.0, "strayed %.1f m from the goals' box" % far)
+	assert_true(fastest < 2.5 * 1.05, "peak speed %.2f" % fastest)
+
+
 func make_rows() -> String:
 	var rows := [Puppet.csv_header()]
 	for i in 11:

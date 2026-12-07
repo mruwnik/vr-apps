@@ -125,6 +125,7 @@ func test_scribble_is_rejected_as_unclear() -> void:
 		pts.append(Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)))
 	var result := judge(pts)
 	assert_true(not result.ok and result.reason == "unclear", "scribble: %s" % [result])
+	assert_true(SignsSim.feedback(result) == "almost: %s?" % result.ranked[0].sign, "the wearer hears the nearest: %s" % SignsSim.feedback(result))
 
 
 func test_stroke_below_min_size_is_ignored_with_a_bigger_hint() -> void:
@@ -132,6 +133,7 @@ func test_stroke_below_min_size_is_ignored_with_a_bigger_hint() -> void:
 	var result := judge(small, 0.5)
 	assert_true(not result.ok and result.reason == "bigger", "small: %s" % [result])
 	assert_near(result.size, 0.3, 0.02, "size is the box side in metres")
+	assert_true(SignsSim.feedback(result) == "bigger", SignsSim.feedback(result))
 	assert_true(judge(small, 0.2).ok, "same stroke passes a smaller min_size")
 
 
@@ -507,3 +509,38 @@ func test_practice_targets_stand_still_never_attack_and_come_back() -> void:
 	var count := w.enemies.size()
 	run(w, SignsWorld.RESPAWN_S + 0.1)
 	assert_true(w.enemies.size() == count + 1 and w.enemies.any(func(e: Dictionary) -> bool: return e.pos == at), "the target is back")
+
+
+# A training pick from the HUD waits for the next stroke: the board says so, since the HUD is closed to draw it.
+func test_the_board_asks_for_the_sign_being_trained() -> void:
+	var app: Node = preload("res://signs/signs.gd").new()
+	app.train_sign = "quake"
+	assert_true(app.board_text().begins_with("TRAINING: draw quake now"), app.board_text())
+	app.train_sign = ""
+	assert_true(not app.board_text().contains("TRAINING"), app.board_text())
+	app.free()
+
+
+# At game over the pass empties, so no wraith stands through the GAME OVER prompt.
+func test_game_over_clears_the_pass() -> void:
+	var w := world()
+	w.health = 1
+	w.spawn("wraith", Vector3(0, 0, -0.5))
+	w.spawn("golem", Vector3(0, 0, -20))
+	run(w, 1.0)
+	assert_true(w.over and w.enemies.is_empty() and w.missiles.is_empty(), "over %s, %d enemies" % [w.over, w.enemies.size()])
+
+
+# Game over goes on the shared results board: how far, the score against the best, how well signs were read.
+func test_game_over_lines_say_how_far_and_how_well() -> void:
+	var app: Node = preload("res://signs/signs.gd").new()
+	app.reset_stats()
+	app.world.wave = 6
+	app.world.kills = 23
+	app.world.score = 950
+	app.world.over = true
+	app.stats.merge({"strokes": 20, "recognised": 16}, true)
+	var lines: String = app.over_lines("NEW BEST")
+	assert_true(lines == "GAME OVER\nwave 6 · 23 kills\nscore 950   NEW BEST\nsigns read 80% of 20", lines)
+	assert_true(not app.board_text().contains("GAME OVER"), "once, on the results: %s" % app.board_text())
+	app.free()

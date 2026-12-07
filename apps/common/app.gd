@@ -21,6 +21,10 @@ var pause_reasons := {}
 var pause_with_hud := true
 
 
+func _exit_tree() -> void:
+	Tasks.join()
+
+
 func _ready() -> void:
 	get_window().title = http.app_name()
 	http.route("/settings", func(q: Dictionary) -> Dictionary:

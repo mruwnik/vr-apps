@@ -286,7 +286,8 @@ func shoot(hand: String, origin: Vector3, dir: Vector3, t: float) -> Dictionary:
 
 # The song's numbers for the results board (Results.finish): an enemy that got away is a miss.
 func tally() -> Dictionary:
-	return {"score": score, "timings": timings.duplicate(), "misses": escaped, "max_combo": best_streak}
+	return {"score": score, "timings": timings.duplicate(), "misses": escaped, "max_combo": best_streak,
+			"note": "dodged %d · hit %d times · shots on target %d%%" % [dodged, hurts, roundi(accuracy() * 100.0)]}
 
 
 func accuracy() -> float:

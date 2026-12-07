@@ -5,11 +5,14 @@ const BEST := "user://ghosts_best.json"
 const BOARD_AT := Vector3(1.4, 1.6, -0.9)
 const BOARD_REFRESH_S := 0.2
 const FRAME_S := 1.0 / 90.0
-const PULSES := {"parry": 1.0, "banish": 0.8, "whack": 0.6, "pass": 0.15, "hurt": 1.0}
+# Round lengths in seconds: a timed round goes on through knockdowns (GhostWorld.KNOCKDOWN_POINTS).
+const ROUNDS := {"2 min": 120.0, "3 min": 180.0, "5 min": 300.0, "endless": 0.0}
+const PULSES :={"parry": 1.0, "banish": 0.8, "whack": 0.6, "pass": 0.15, "hurt": 1.0}
 const SCHEMA := [
 	{"key": "hand", "type": "choice", "options": ["right", "left"], "default": "dominant", "label": "club hand"},
 	{"key": "missile_speed", "type": "float", "min": 5.0, "max": 14.0, "step": 0.5, "default": 8.0, "label": "wisp speed m/s"},
 	{"key": "telegraph", "type": "float", "min": 0.3, "max": 1.2, "step": 0.05, "default": 0.6, "label": "telegraph s"},
+	{"key": "round", "type": "choice", "options": ["2 min", "3 min", "5 min", "endless"], "default": "3 min", "label": "round (endless: until health runs out)"},
 	{"key": "health", "type": "int", "min": 0, "max": 10, "step": 1, "default": 10, "label": "health (0 = practice)"},
 	{"key": "haptics", "type": "bool", "default": true},
 	GameFlow.ACTION,
@@ -32,6 +35,7 @@ var board_age := 0.0
 var head_override: Variant = null
 var game: GameFlow
 var howto := HowToCard.new(HOWTO)
+var kcal_at := 0.0
 
 
 func _ready() -> void:
@@ -51,6 +55,7 @@ func _ready() -> void:
 	add_child(howto)
 	howto.face_from(HOWTO_AT)
 	game.started.connect(func() -> void:
+		kcal_at = kcal()
 		world.new_game()
 		refresh_board())
 
@@ -62,7 +67,21 @@ func _physics_process(delta: float) -> void:
 	advance(delta, club.motion())
 	if world.over():
 		howto.learned()
-		game.finish("GAME OVER  score %d  wave %d  %s" % [world.score, world.wave, Best.verdict(BEST, "score", world.score)])
+		var timed := world.round_s > 0.0
+		var t := int(world.elapsed)
+		game.finish("%s  score %d  %s\nwave %d   banished %d   knocked down %d\n%.0f kcal  %d:%02d" % [
+				"ROUND OVER" if timed else "GAME OVER", world.score, Best.verdict(BEST, best_key(), world.score), world.wave,
+				world.tally.get("banish", 0), world.tally.get("knockdown", 0), maxf(kcal() - kcal_at, 0.0), t / 60, t % 60])
+		refresh_board()
+
+
+# Endless keeps its old key; each round length has its own best.
+func best_key() -> String:
+	return "score" if world.round_s <= 0.0 else "score %s" % settings.values.round
+
+
+func kcal() -> float:
+	return workout.effort.kcal if workout else 0.0
 
 
 func advance(delta: float, motion: Dictionary) -> Array:
@@ -86,6 +105,7 @@ func apply_settings() -> void:
 	var v := settings.values
 	world.missile_base = v.missile_speed
 	world.telegraph_base = v.telegraph
+	world.round_s = ROUNDS[v.round]
 	if world.max_health != v.health:
 		world.set_max_health(v.health)
 	club.haptics = v.haptics
@@ -185,4 +205,7 @@ func add_board() -> void:
 
 func refresh_board() -> void:
 	var life := "practice" if world.max_health == 0 else "health %d / %d" % [world.health, world.max_health]
-	board.text = "GHOSTS\nscore %d\nwave %d  combo %d\n%s%s" % [world.score, world.wave, world.combo, life, "\nGAME OVER" if world.over() else ""]
+	var left := int(ceilf(maxf(world.round_s - world.elapsed, 0.0)))
+	var clock := "   %d:%02d" % [left / 60, left % 60] if world.round_s > 0.0 else ""
+	board.text = "GHOSTS%s\nscore %d   best %d\nwave %d  combo %d\n%s%s" % [clock, world.score, Best.of(BEST, best_key()), world.wave, world.combo, life,
+			"\nOVER" if world.over() else ""]

@@ -196,7 +196,7 @@ func song_over() -> void:
 	if world.hits > 0 and settings.values.howto:
 		settings.change({"howto": false})
 	var song := current()
-	var note := [world.advice(song[1])]
+	var note := [world.advice()]
 	if world.wrong > 0:
 		note.push_front("%d on the wrong part of the drum" % world.wrong)
 	var r := {"headline": "SONG COMPLETE", "slug": song[0], "song": song_title(song[0]), "difficulty": song[1], "score": world.score,

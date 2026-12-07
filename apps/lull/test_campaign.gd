@@ -88,6 +88,14 @@ func test_the_board_and_the_card_are_in_sight_from_the_start() -> void:
 		var eye := w.spawn_point() * STAND
 		for spot in [["board", LullApp.board_spot(s[2], false)], ["card", LullApp.card_spot(s[2])]]:
 			assert_true(w.line_clear(eye, w.spawn_point() * spot[1], ["sight"]), "%s: the %s at %s is hidden" % [s[1], spot[0], spot[1]])
+	# The finished campaign's score table (a dozen lines) stands in the last scene.
+	for name in LullCampaign.names():
+		var c := LullCampaign.read(name)
+		var w := LullWorld.new(LullCatalog.shared())
+		w.load_level(LullLevel.read(LullCampaign.scene_path(name, c.scenes[-1].level)))
+		var mid := LullApp.board_spot(w.level, true, 12)
+		for at in [mid, mid + Vector3.UP * 6.0 * LullApp.LINE_M]:
+			assert_true(w.line_clear(w.spawn_point() * STAND, w.spawn_point() * at, ["sight"]), "%s: the final board at %s is hidden" % [name, at])
 
 
 # Every enemy gets to where it can attack the player standing at the start, and dies there; the scene then clears.
@@ -129,6 +137,7 @@ func test_clearing_a_scene_scores_it_and_unlocks_the_next() -> void:
 	assert_true(c.index == 1 and c.unlocked == 2 and c.scores[0] == 300, "cleared: next scene, unlocked, scored")
 	var again := LullCampaign.new(c.name, SAVE)
 	assert_true(again.unlocked == 2 and again.best[0] == 300, "progress is saved")
+	assert_true("best 300\n" in again.summary(), "a saved best reads as a whole number: %s" % again.summary())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 
 

@@ -1,8 +1,8 @@
 class_name GhostView
 extends Node3D
 
-const GROUND := Color(0.1, 0.13, 0.12)
-const STONE := Color(0.32, 0.33, 0.36)
+const GROUND := Color(0.16, 0.2, 0.17)
+const STONE := Color(0.45, 0.46, 0.5)
 const IRON := Color(0.12, 0.12, 0.14)
 const GHOST := Color(0.75, 0.88, 1.0)
 const CORE := Color(1.0, 0.55, 0.15)

@@ -16,6 +16,11 @@ const HEAD_DEADZONE := 0.3
 # From the eyes to the neck's pivot, in the head's frame.
 const NECK := Vector3(0.0, -0.1, 0.08)
 const FACE_SPAN_M := 0.6
+# Arms out enough to fly an airborne start: a relaxed hold, well short of the recorded full spread, and near level.
+const SPREAD_TO_FLY := 0.5
+const LEVEL_TO_FLY := 0.25
+const HOLD_EXT := 0.6
+const HOLD_MET := 2.5
 
 var body := {}
 var hold := "forward"
@@ -109,6 +114,26 @@ func wants_launch() -> bool:
 func face(head: Transform3D) -> void:
 	cal.yaw = yaw_of(head.basis)
 	cal.head = head.origin
+
+
+# raw: normalised arms per side (read() fills `raw`).
+static func arms_out(arms: Dictionary) -> bool:
+	return arms.has("left") and ["left", "right"].all(func(s: String) -> bool:
+			return arms[s].ext > SPREAD_TO_FLY and absf(arms[s].dihedral) < LEVEL_TO_FLY)
+
+
+# MET for the workout log. Arms held out as wings are a posture hold the motion model can't see (Compendium 2011 has no
+# arm-abduction hold; hatha yoga is 2.5, and under 3 a still glide stays light); motion_met already counts flaps.
+static func effort(arms: Dictionary, motion_met: float) -> float:
+	var held: bool = arms.has("left") and arms.left.ext > HOLD_EXT and arms.right.ext > HOLD_EXT
+	return maxf(motion_met, HOLD_MET) if held else motion_met
+
+
+# What a session opens with: "setup", "tutorial" or "fly".
+static func opening(calibrated: bool, tutorial_done: bool) -> String:
+	if not calibrated:
+		return "setup"
+	return "fly" if tutorial_done else "tutorial"
 
 
 # A finished calibration: facing and head from its spread pose, ranges per side.

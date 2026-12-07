@@ -59,7 +59,7 @@ static func reflect(v_missile: Vector3, v_club: Vector3, normal: Vector3, e := R
 
 
 static func ghost_count(wave: int) -> int:
-	return mini(1 + wave, MAX_GHOSTS)
+	return mini(wave, MAX_GHOSTS)
 
 
 static func missile_speed(base: float, wave: int) -> float:

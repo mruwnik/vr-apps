@@ -66,7 +66,8 @@ func _init(n: String, path := SAVE) -> void:
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	var mine: Dictionary = saved.get(n, {}) if saved is Dictionary else {}
 	unlocked = clampi(int(mine.get("unlocked", 1)), 1, size())
-	best = mine.get("best", [])
+	# JSON numbers come back as floats.
+	best.assign(mine.get("best", []).map(func(b: Variant) -> Variant: return null if b == null else int(b)))
 	best.resize(size())
 	start(0)
 

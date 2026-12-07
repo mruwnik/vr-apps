@@ -6,6 +6,15 @@ const BOARD_REFRESH_S := 0.2
 const HANDS := ["left", "right"]
 const FALLBACK_AIM := {"left": Vector3(-0.3, 1.2, -0.4), "right": Vector3(0.3, 1.2, -0.4)}
 const CANDIDATE_S := 0.15
+const HOWTO := """HOW TO CAST
+Hold a trigger and draw a sign from the book
+(on your left) in the air, at least %d cm across.
+Let go to cast. A spell that aims glows in the
+hand: point it and click the trigger to throw."""
+# Opposite the book, which stands on the left.
+const HOWTO_AT := Vector3(1.35, 1.1, -1.1)
+# Brighter than the reject red, which is hard to read at night.
+const HINT := Color(1, 0.85, 0.3)
 
 @onready var view: Node3D = $View
 
@@ -19,6 +28,8 @@ var stats := {}
 var intent := {"left": "", "right": ""}
 var head_override := {}
 var game: GameFlow
+var howto := HowToCard.new("")
+var results: Results
 var board_age := 0.0
 var aims := {"left": {}, "right": {}}
 
@@ -35,7 +46,13 @@ func _ready() -> void:
 	reset_stats()
 	declare(schema())
 	game = GameFlow.adopt(self)
+	game.count_start = true
 	game.started.connect(new_game)
+	results = Results.adopt(self, game)
+	howto.follow(settings, game)
+	add_child(howto)
+	howto.face_from(HOWTO_AT)
+	howto.scale = Vector3.ONE * HowToCard.FAR_SCALE
 	http.panel = "res://signs/panel.html"
 	http.route("/last", func(_q: Dictionary) -> Dictionary: return last)
 	http.route("/stroke", stroke_route)
@@ -57,6 +74,7 @@ static func schema() -> Array:
 		f.call("projectile_speed", "projectile speed m/s", 2, 12, 0.5, 6),
 		{"key": "health", "type": "int", "label": "health (from the next game)", "min": 1, "max": 30, "default": 10},
 		{"key": "train", "type": "action", "label": "train: pick a sign, then draw it once", "options": SignsSim.defs.keys() + ["forget training"], "group": "training"},
+		HowToCard.SETTING,
 		{"key": "quality", "type": "choice", "label": "graphics", "options": SignsScenery.QUALITIES, "default": "medium", "group": "look"},
 		{"key": "cue_noise", "type": "float", "label": "tremor m", "min": 0.0, "max": 0.15, "step": 0.005, "default": 0.02, "group": "puppet", "hud": false},
 	]
@@ -65,6 +83,7 @@ static func schema() -> Array:
 func apply_settings() -> void:
 	world.health_max = settings.values.health
 	world.projectile_speed = settings.values.projectile_speed
+	howto.set_text(HOWTO % roundi(settings.values.min_size * 100.0))
 	SignsScenery.set_quality(settings.values.quality, rig.environment, $Moon, get_viewport())
 
 
@@ -121,7 +140,9 @@ func _physics_process(delta: float) -> void:
 	view.refresh(delta, head())
 	if world.over and not was_over:
 		view.show_result("game over", view.REJECT, head(), -rig.camera.global_basis.z)
-		game.finish("GAME OVER  score %d  wave %d  %s" % [world.score, world.wave, Best.verdict(BEST, "score", world.score)])
+		howto.learned()
+		var verdict := Best.verdict(BEST, "score", world.score)
+		results.finish_lines(over_lines(verdict), world.time, "success" if verdict == "NEW BEST" else "down")
 	board_age += delta
 	if board_age > BOARD_REFRESH_S:
 		board_age = 0.0
@@ -221,11 +242,9 @@ func conclude(side: String, pts: PackedVector3Array, forward: Vector3, pose: Tra
 	if r.reason == "unclear":
 		stats.rejected += 1
 		world.note_stroke(false)
-		var near: Array = r.ranked.slice(0, 2).map(func(c: Dictionary) -> String: return "%s %.2f" % [c.sign, c.score])
-		view.show_result("? " + " / ".join(near), view.REJECT, head(), forward)
 	else:
 		stats.ignored += 1
-		view.show_result("bigger" if r.reason == "bigger" else "", Color(1, 0.85, 0.3), head(), forward)
+	view.show_result(SignsSim.feedback(r), HINT, head(), forward)
 	return r
 
 
@@ -330,5 +349,9 @@ func stroke_route(q: Dictionary) -> Dictionary:
 
 
 func board_text() -> String:
-	return "health %d/%d   wave %d\nscore %d   combo %d%s" % [world.health, world.health_max, world.wave, world.score, world.combo,
-			"\n\nGAME OVER" if world.over else ""]
+	return ("TRAINING: draw %s now\n\n" % train_sign if train_sign != "" else "") + "health %d/%d   wave %d\nscore %d   combo %d" % [world.health, world.health_max, world.wave, world.score, world.combo]
+
+
+func over_lines(verdict: String) -> String:
+	var read := "\nsigns read %d%% of %d" % [roundi(100.0 * stats.recognised / stats.strokes), stats.strokes] if stats.strokes > 0 else ""
+	return "GAME OVER\nwave %d · %d kills\nscore %d   %s%s" % [world.wave, world.kills, world.score, verdict, read]

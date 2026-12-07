@@ -13,8 +13,9 @@ arrive on later beats. Lean, duck and weave out of their way, under bars and rou
 - Scoring: a kill scores 50 within 60 ms of a beat, 25 within 120 ms, else 10 (common/beat_judge.gd), times the
   combo (1 + streak/2, at most 4). A streak is consecutive on-beat kills. Any other kill, a shot that hits nothing, a
   hit on you, or an enemy that leaves alive breaks it. A bullet shot out of the air scores 20 times the combo and
-  keeps the streak. A dodged bullet (passing within 0.6 m) scores 5, a close one (within 0.35 m) 10. Accuracy is hits
-  over shots fired and shows on the board.
+  keeps the streak. A dodged bullet (passing within 0.6 m) scores 5, a close one (within 0.35 m) 10. The board shows
+  dodges; the results add hits taken and shots on target (hits over shots fired), apart from the results' accuracy
+  (kills over enemies).
 - Damage: a bullet that touches the head, or a bar or wall it does not clear, costs one of 5 shield chunks. The
   shield grows back one chunk every 4 s without a hit. With `no_fail` off, an empty shield ends the song. Misses and
   escapes cost only score.

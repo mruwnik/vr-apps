@@ -403,6 +403,28 @@ func test_topping_every_route_ends_the_session_with_its_totals() -> void:
 	assert_true(not sim.session_done() and sim.session.falls == 0, "afresh")
 
 
+# A workout circuit's break or end card quiets the game: swings neither bite (which would start a climb) nor choose
+# at the top, and once it's over a swing is measured from where the axe is then.
+func test_quiet_holds_the_climb_and_its_choices() -> void:
+	var c := Climber.new()
+	c.hands.right = IcefallSim.hand_for_tip(wall(0.25, 2.3) + Vector3.BACK * 0.3)
+	c.tick()
+	c.sim.quiet(true)
+	assert_true(kinds(c.swing("right", wall(0.25, 2.3))).is_empty(), "no bite while quiet")
+	assert_true(c.sim.state == "ready", "nothing started")
+	c.sim.quiet(false)
+	c.tick()
+	assert_true(kinds(c.events).is_empty(), "the axe went into the ice while quiet: no phantom bite after")
+	var top := hanging()
+	top.sim.shift(Vector3(0, top.sim.route.height - 0.2 - top.sim.lift.y, 0))
+	top.move(SIDES, Vector3(0, -0.3, 0), 0.5)
+	top.wait(IcefallSim.TOP_REST_S + 0.1)
+	top.sim.quiet(true)
+	assert_true(not kinds(top.swing("right", top.sim.sign_at("next") - top.sim.lift)).has("choose"), "no choice while quiet")
+	top.sim.quiet(false)
+	assert_true(kinds(top.swing("right", top.sim.sign_at("next") - top.sim.lift)).has("choose"), "chooses after")
+
+
 # The how-to shows one step at a time and moves on only when that step is done.
 func test_the_how_to_goes_one_step_at_a_time() -> void:
 	var c := Climber.new()

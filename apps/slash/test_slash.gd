@@ -251,3 +251,15 @@ func test_the_puppet_cuts_nearly_every_block_and_dodges_every_slab() -> void:
 		var slabs := lost.filter(func(e: Dictionary) -> bool: return e.kind in ["wall", "ceiling"])
 		assert_true(w.cuts >= 0.98 * map.notes.size(), "%s: cut %d of %d; first lost %s" % [f, w.cuts, map.notes.size(), lost.slice(0, 3)])
 		assert_true(slabs.is_empty(), "%s: hit by %s" % [f, slabs])
+
+
+# Between songs the eclipse dims: it stands right behind the results board and the prompt.
+func test_the_eclipse_dims_between_songs() -> void:
+	var stage := SlashStage.new()
+	var glow := {}
+	for between in [false, true]:
+		stage.between = between
+		stage.beat(0.0, 0.5, 1.0, 0.0)
+		glow[between] = stage.eclipse_mat.get_shader_parameter("light")
+	assert_true(glow[false] == 1.0 and glow[true] < 0.5, "glow %s" % [glow])
+	stage.free()

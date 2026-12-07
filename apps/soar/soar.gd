@@ -15,13 +15,11 @@ const NEAR_LIFT := {"x": -250.0, "out": 0.9 * SoarTerrain.RIDGE_W, "agl": 100.0,
 const LANDING_MS := 13.0
 const LANDING_SINK := 2.5
 const SETUP_LOG_S := 2.0
-const SPREAD_TO_FLY := 0.7
-const LEVEL_TO_FLY := 0.2
 # Below the horizon and to the side, clear of the flight path and the tutorial's rings.
 const TUTORIAL_AT := Vector3(0.5, -0.32, -1.2)
-const SPEEDBAR_ABOVE := 0.17
+const SPEEDBAR_ABOVE := 0.2
 # During ground school the wing diagram is the teaching aid: big, in the middle below the text.
-const DIAGRAM_SCHOOL := {"at": Vector3(0.0, -0.28, -1.1), "scale": 0.2}
+const DIAGRAM_SCHOOL := {"at": Vector3(0.0, -0.02, -1.2), "scale": 0.2}
 const DIAGRAM_AT := Vector3(-0.32, -0.17, -0.7)
 const DIAGRAM_SCALE := 0.09
 const DIAGRAM_TIP := 1.2
@@ -67,7 +65,7 @@ var comfort := SoarComfort.new()
 var vario := SoarVario.new()
 var instruments := Label3D.new()
 var warning := Label3D.new()
-var lesson := SoarPanel.new()
+var lesson := Label3D.new()
 var speedbar := SoarSpeedBar.new()
 var flight_log := SoarFlightLog.new()
 var diagram := SoarCockpit.new()
@@ -114,8 +112,11 @@ func _ready() -> void:
 	game.started.connect(restart)
 	game.stopped.connect(func() -> void: phase = "idle")
 	game.start()
-	if not pilot.cal.saved:
-		start_setup()
+	match SoarPilot.opening(pilot.cal.saved, SoarTutorial.finished_before()):
+		"setup":
+			start_setup()
+		"tutorial":
+			start_tutorial()
 
 
 func apply_settings() -> void:
@@ -246,10 +247,12 @@ func show_aids(on: bool) -> void:
 	diagram.visible = instruments.visible
 	warning.visible = false
 	lesson.visible = on
+	speedbar.visible = instruments.visible
 
 
 func start_tutorial() -> void:
 	calib_view.visible = false
+	show_aids(true)
 	if tutorial.running():
 		tutorial.end()
 	tutorial.begin()
@@ -283,7 +286,7 @@ func setup_step(delta: float) -> void:
 	print("soar wings calibrated: %s" % JSON.stringify({"left": pilot.cal.left, "right": pilot.cal.right}))
 	calib_view.visible = false
 	show_aids(true)
-	if SoarTutorial.finished_before():
+	if SoarPilot.opening(true, SoarTutorial.finished_before()) == "fly":
 		restart()
 	else:
 		start_tutorial()
@@ -321,7 +324,7 @@ func _physics_process(delta: float) -> void:
 				launch()
 		"flying":
 			if waiting:
-				waiting = not arms_out()
+				waiting = not SoarPilot.arms_out(pilot.raw)
 				dt = 0.0
 			if tutorial.pinned():
 				dt = 0.0
@@ -339,11 +342,6 @@ func _physics_process(delta: float) -> void:
 	diagram.draw(flight, true)
 	scenery.update(dt, rig.camera.global_position)
 	feedback(delta)
-
-
-func arms_out() -> bool:
-	return pilot.raw.has("left") and ["left", "right"].all(func(s: String) -> bool:
-			return pilot.raw[s].ext > SPREAD_TO_FLY and absf(pilot.raw[s].dihedral) < LEVEL_TO_FLY)
 
 
 func triggered() -> bool:
@@ -391,21 +389,25 @@ func place_view(delta: float) -> void:
 
 func feedback(delta: float) -> void:
 	var t := flight.telemetry
-	vario.climb = flight.vel.y if phase == "flying" else 0.0
+	# Stall warnings only once the bird is free: before take-off it hangs frozen at whatever the arms say.
+	var airborne := phase == "flying" and not waiting
+	vario.climb = flight.vel.y if airborne else 0.0
 	since_buffet += delta
-	if settings.values.buffet and phase == "flying" and since_buffet > BUFFET_EVERY_S and t.has("left"):
+	if settings.values.buffet and airborne and since_buffet > BUFFET_EVERY_S and t.has("left"):
 		since_buffet = 0.0
 		# A light buzz as a wing nears its stall (about 3 deg before), strong once it has stalled.
 		for side in ["left", "right"]:
 			if t[side].stall > NEAR_STALL:
 				rig.pulse(rig.left if side == "left" else rig.right, clampf(t[side].stall, 0.15, 1.0), 0.04)
+	if phase == "flying":
+		workout.met_hint(SoarPilot.effort(pilot.raw, workout.motion_met()))
 	since_instruments += delta
 	if since_instruments < INSTRUMENTS_EVERY_S:
 		return
 	since_instruments = 0.0
 	place_instruments()
 	var f := flight_state()
-	warning.visible = f.stall > 0.3 and phase == "flying"
+	warning.visible = f.stall > 0.3 and airborne
 	var lines := [phase.to_upper() if phase != "flying" else "",
 			"airspeed %3.0f km/h" % (f.airspeed * 3.6), "vario %+.1f m/s" % f.climb, "AoA L %+.0f  R %+.0f deg" % [f.aoa_left, f.aoa_right],
 			"height %.0f m" % f.agl, "time x%.2f" % time_scale]
@@ -417,8 +419,8 @@ func feedback(delta: float) -> void:
 		"landed", "crashed":
 			lines[0] = phase.to_upper()
 	instruments.text = "\n".join(lines.filter(func(l: String) -> bool: return l != ""))
-	lesson.show_text(tutorial.text())
-	speedbar.visible = instruments.visible and phase == "flying"
+	lesson.text = tutorial.text()
+	speedbar.visible = instruments.visible and airborne
 	speedbar.show_speed(f.airspeed, f.stall > NEAR_STALL)
 
 
@@ -451,19 +453,23 @@ func status() -> Dictionary:
 
 
 func add_instruments() -> void:
-	for l: Label3D in [instruments, warning]:
+	for l: Label3D in [instruments, warning, lesson]:
 		l.pixel_size = 0.0011
 		l.font_size = 36
-		l.outline_size = 10
+		l.outline_size = 12
+		l.outline_modulate = Color.BLACK
 		l.no_depth_test = true
 		l.render_priority = 50
 		rig.origin.add_child(l)
+		HowToCard.back(l)
 	instruments.modulate = Color(0.85, 1.0, 0.85)
+	lesson.font_size = 40
+	lesson.pixel_size = 0.0014
 	warning.text = "STALL"
 	warning.font_size = 90
 	warning.modulate = Color(1.0, 0.25, 0.2)
 	warning.visible = false
-	for n: Node3D in [diagram, lesson, speedbar]:
+	for n: Node3D in [diagram, speedbar]:
 		rig.origin.add_child(n)
 
 

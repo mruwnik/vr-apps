@@ -9,7 +9,7 @@ cover, strafe or advance, and each one is where the map puts it on its beat. Eit
   at any rail speed up to 1.5.
 
 - Run: `./run.sh beatshot` (add `--xr-mode off` for headless), then both triggers held or `/act?key=game&v=start`. The page has the song,
-  difficulty, no fail, rail speed, challenge (a target takes only the gun of its colour; off by default), enemy bolt
+  difficulty, no fail (on by default), rail speed, challenge (a target takes only the gun of its colour; off by default), enemy bolt
   speed and latency. Every trigger pull is logged to app.log as `shot l|r t=... {hit, kill, ...} from ... dir ...`.
 - Score per kill, judged against the kill's own beat: the target's landing time (a heavy's second bullet: the beat
   after). 50 within 60 ms, 25 within 120 ms, else 10, so shooting a target early while it flies in scores 10.

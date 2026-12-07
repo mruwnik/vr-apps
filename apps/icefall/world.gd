@@ -352,7 +352,7 @@ func update(sim: IcefallSim, hands: Dictionary, head: Vector3) -> void:
 	var climbing := sim.state != "top"
 	stretch(rope, harness, clip, climbing)
 	stretch(rope_up, clip, anchor, climbing)
-	signs.visible = sim.state == "top"
+	signs.visible = sim.state == "top" and not sim.quieted
 	for board: Node3D in signs.get_children():
 		board.global_position = sim.sign_at(board.get_meta("what"))
 

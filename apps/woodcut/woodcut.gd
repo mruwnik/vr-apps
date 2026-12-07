@@ -3,12 +3,12 @@ extends App
 const AxeScript := preload("res://woodcut/axe.gd")
 const GRIP_SAVE := "user://axe.json"
 # Beyond the tree and to its left: in view beside the trunk, clear of both sides the tree is marked to fall to.
-const BOARD_AT := Vector3(-1.6, 1.7, -3.9)
+const BOARD_AT := Vector3(-1.7, 1.7, -4.1)
 # Fewest swings per tree size (Best.least).
 const BEST_SAVE := "user://woodcut_swings.json"
 const VERDICTS := [[10.0, "on the mark"], [25.0, "close"], [INF, "wide of the mark"]]
-const HOW_TO := ["One trigger: hatchet. Both: felling axe.", "Fell the tree where the orange arrows on the bark point (the flag).",
-		"1. Notch on the arrow side: a flat cut, then a sloped roof down onto it.", "2. Back cut on the other side, a hand above the notch floor."]
+const HOW_TO := ["One trigger: hatchet.\nBoth: felling axe.", "Fell the tree where\nthe orange arrows\npoint (the flag).",
+		"1. Notch on the arrow\nside: a flat cut, then\na sloped roof onto it.", "2. Back cut on the\nother side, a hand\nabove the notch floor."]
 const BOARD_REFRESH_S := 0.2
 const THUD_S := 0.4
 const SCHEMA := [
@@ -37,6 +37,7 @@ var last_strike := {}
 var record: Variant = null
 var backgrounds: Backgrounds
 var game: GameFlow
+var results: Results
 
 
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _ready() -> void:
 
 func wire_game() -> void:
 	game.started.connect(func() -> void: newtree({}))
+	results = Results.adopt(self, game)
 
 
 func _physics_process(delta: float) -> void:
@@ -91,6 +93,7 @@ func puppet_cues(p: Puppet) -> void:
 func on_strike(result: Dictionary) -> void:
 	last_strike = result
 	view.hit(result)
+	sfx.play("thud", view.to_global(result.pos) if view.is_inside_tree() else null, 0.5)
 	view.refresh()
 	refresh_board()
 
@@ -156,9 +159,10 @@ func status() -> Dictionary:
 			"last": last_strike.get("kind", "")}.merged(game.status())
 
 
-# The board has the result; the prompt only says how to go again, so the two don't stack the same lines.
+# The result, with kcal and time, above the prompt: the prompt stands in front of the board.
 func finish_tree() -> void:
-	game.finish()
+	results.finish_lines("\n".join(board_lines(sim, record).slice(1)), sim.elapsed_s,
+			"success" if record == null or sim.swings < record else "down")
 
 
 func keep_best() -> void:
@@ -217,21 +221,15 @@ func newtree(q: Dictionary) -> Dictionary:
 
 # --- scoreboard ---
 
+# Big, bright text on the shared dark plate, which fits itself to the lines (so they're short, broken by hand).
 func add_board() -> void:
-	var panel := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.6, 1.2, 0.03)
-	mesh.material = view.flat(Color(0.06, 0.07, 0.08))
-	panel.mesh = mesh
-	panel.transform = Transform3D(Basis.looking_at(BOARD_AT - Vector3(0, BOARD_AT.y, 0)), BOARD_AT)
-	add_child(panel)
-	board.pixel_size = 0.0017
-	board.font_size = 60
-	board.width = 1.5 / board.pixel_size
-	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	board.position = Vector3(0, 0, 0.02)
-	board.modulate = Color(0.85, 0.95, 0.8)
-	panel.add_child(board)
+	board.transform = Transform3D(Basis.looking_at(BOARD_AT - Vector3(0, BOARD_AT.y, 0)), BOARD_AT)
+	board.pixel_size = 0.0028
+	board.font_size = 56
+	board.outline_size = 0
+	board.modulate = Color(1.0, 0.98, 0.9)
+	HowToCard.back(board)
+	add_child(board)
 
 
 func refresh_board() -> void:

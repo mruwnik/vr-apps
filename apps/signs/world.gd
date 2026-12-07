@@ -427,6 +427,10 @@ func step(dt: float, head: Vector3) -> void:
 		if r.at <= time:
 			respawns.erase(r)
 			spawn("target", r.pos)
+	if over:
+		for list: Array in [enemies, shots, missiles, flames]:
+			list.clear()
+		primed.clear()
 
 
 func move(e: Dictionary, dt: float, head: Vector3) -> void:

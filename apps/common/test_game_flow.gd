@@ -130,6 +130,30 @@ func test_count_in_start_restarts_after_three_beats() -> void:
 	dispose(flow)
 
 
+# A rhythm game counts its start in like a resume, at the tempo of the song it starts, already paused when it starts it.
+func test_count_start_counts_in_before_play() -> void:
+	var flow := make()
+	flow.count_start = true
+	var held := {}
+	var paused_at_start := []
+	flow.pause = func(reason: String, on: bool) -> bool:
+		held[reason] = on
+		return on
+	flow.started.connect(func() -> void:
+		paused_at_start.append(held.get("count", false))
+		flow.beat_s = 0.5)
+	var ask_size := flow.prompt.font_size
+	flow.start()
+	run(flow, 0.1)
+	assert_true(paused_at_start == [true] and flow.pausing() and flow.prompt.text == "3", "%s %s" % [paused_at_start, flow.prompt.text])
+	assert_true(flow.prompt.font_size >= 3 * ask_size, "a digit to see while watching the targets: %d" % flow.prompt.font_size)
+	run(flow, 1.5)
+	assert_true(flow.state == "playing" and not held.count and not flow.prompt.visible, "then playing")
+	flow.stop()
+	assert_true(flow.prompt.font_size == ask_size, "the ask at its size again")
+	dispose(flow)
+
+
 # Quiet (a circuit's break, its end card): no prompt, and both triggers start nothing.
 func test_quiet_hides_the_prompt_and_the_gesture() -> void:
 	var flow := make()

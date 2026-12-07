@@ -36,6 +36,8 @@ var since_save := 0.0
 var sign_label: Label3D
 var board: MeshInstance3D
 var journal_path := ""
+# "this week: 92 of 150 active min" (moor sets it from the workout log).
+var week := ""
 # The board shows the welcome unless the dev journal's "Current state" was asked for (moor's "board" setting).
 var journal := false
 var journal_mtime := 0
@@ -167,13 +169,13 @@ func refresh_sign(force := false) -> void:
 		return
 	journal_mtime = mtime
 	var room: Dictionary = $"../Rig".room
-	sign_label.text = current_state(FileAccess.get_file_as_string(journal_path)) if journal else welcome(room.is_empty())
+	sign_label.text = current_state(FileAccess.get_file_as_string(journal_path)) if journal else welcome(room.is_empty(), week)
 	# Label3D's aabb is local to the label and centred on its text block.
 	var box := sign_label.get_aabb()
 	board.mesh.size = Vector3(box.size.x + 0.2, box.size.y + 0.2, 0.01)
 	board.position = SIGN_POS + box.get_center() - Vector3(0, 0, 0.02 + box.size.z / 2.0 + 0.005)
 
-static func welcome(no_room: bool) -> String:
+static func welcome(no_room: bool, week_text: String) -> String:
 	return "\n".join([
 		"Welcome to the moor.",
 		"",
@@ -181,6 +183,7 @@ static func welcome(no_room: bool) -> String:
 		"Hold menu for a second: recenter, the world lines up with where you stand.",
 		"Workouts: menu > workout. A circuit plays several games in a row for you, with breaks; or pick one app.",
 		"Most games start when you hold both triggers.",
+	] + ([week_text[0].to_upper() + week_text.substr(1) + " (a vigorous minute counts as two)."] if week_text != "" else []) + [
 		"",
 		"Here: walk about, the ground remembers where you've been. A trigger changes your lantern's colour.",
 	] + (["", "No room is set up yet: menu > apps > Room setup marks your floor and walls so the games fit your space."] if no_room else []))

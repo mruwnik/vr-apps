@@ -24,4 +24,5 @@ func test_volume_zero_is_silent() -> void:
 	assert_true(not sfx.play("tick"), "off")
 	sfx.volume = 0.5
 	assert_true(sfx.play("tick") and not sfx.play("no such cue"), "on, known cues only")
+	assert_true(sfx.play("thud", Vector3.ZERO, 0.5) and not sfx.play("thud", Vector3.ZERO, 0.0), "a quieter impact; gain 0 is silent")
 	sfx.free()

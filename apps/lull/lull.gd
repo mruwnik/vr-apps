@@ -6,8 +6,14 @@ extends App
 
 const LEVEL_DIR := "res://lull/levels"
 const BOARD_AT := Vector3(-1.3, 1.9, -2.2)
-# The finished campaign's score table: straight ahead and above the GameFlow prompt, which sits at eye height.
-const FINALE_BOARD_AT := Vector3(0, 2.45, -2.4)
+# The finished campaign's score table: straight ahead, its bottom line FINALE_BOTTOM_M up, clear of the GameFlow
+# prompt at eye height.
+const FINALE_BOARD_AT := Vector3(0, 0, -1.3)
+const FINALE_BOTTOM_M := 1.95
+const BOARD_FONT := 44
+const BOARD_PIXEL := 0.0018
+# Height of one board line (Label3D line spacing ~1.25 em).
+const LINE_M := BOARD_FONT * BOARD_PIXEL * 1.25
 const LOGGED := ["hit", "kill", "sever", "dead", "clear", "shatter", "wave", "score"]
 const PULSE_S := {"shot": 0.04, "deflect": 0.05, "grab": 0.02, "parry": 0.08}
 # Weakest hit pulse, as a share of full strength.
@@ -18,9 +24,14 @@ const DEATH_BEAT_S := 0.6
 # The safety net: from the third death in a scene, each further death makes its enemies aim AIM_EASE times slower,
 # up to AIM_EASE_MAX; a clear or another scene resets it.
 const AIM_EASE := 1.3
+# An enemy taking aim (a gunner raising its gun, a brawler winding up) out of view pings (Sfx "threat", positional).
+const VIEW_DEG := 60.0
+const ABOVE_DEG := 40.0
 const AIM_EASE_MAX := 2.5
 # The free-play level that, once cleared, leads into the campaign.
 const STARTER := "first_light"
+# The play action's way out of a campaign, back to the "level" setting.
+const FREE_PLAY := "free play"
 const HOWTO := """HOW TO PLAY
 Time moves when you move: stand still and it nearly stops.
 Trigger: grab what is in reach, or fire a gun you hold.
@@ -61,7 +72,7 @@ func schema() -> Array:
 	var names := levels()
 	return [
 		GameFlow.action(["restart"]),
-		{"key": "play", "type": "action", "options": play_options(), "label": "campaign (scenes once unlocked)"},
+		{"key": "play", "type": "action", "options": play_options(), "label": "play: free play, a campaign, or its scenes once unlocked"},
 		{"key": "level", "type": "choice", "default": "first_light" if "first_light" in names else names[0], "options": names, "label": "level"},
 		{"key": "time_min", "type": "float", "default": 0.04, "min": 0.0, "max": 0.5, "step": 0.01, "label": "time when still", "group": "time"},
 		{"key": "time_max", "type": "float", "default": 1.0, "min": 0.2, "max": 2.0, "step": 0.05, "label": "time when moving", "group": "time"},
@@ -87,7 +98,7 @@ func schema() -> Array:
 # Each campaign, then its scenes.
 static func play_options() -> Array:
 	return LullCampaign.names().reduce(func(acc: Array, n: String) -> Array:
-		return acc + [n] + LullCampaign.read(n).scenes.map(func(s: Dictionary) -> String: return s.level), [])
+		return acc + [n] + LullCampaign.read(n).scenes.map(func(s: Dictionary) -> String: return s.level), [FREE_PLAY])
 
 
 func _ready() -> void:
@@ -161,6 +172,8 @@ func on_trigger(side: String, closed: bool) -> void:
 func react(e: Dictionary) -> void:
 	if e.kind in LOGGED:
 		print("lull %s %s" % [e.kind, e])
+	if e.kind == "aim" and out_of_view(rig.camera.global_transform, e.at):
+		sfx.play("threat", e.at)
 	if e.kind == "kill" and settings.values.howto:
 		settings.change({"howto": false})
 	if not settings.values.haptics or not e.has("side"):
@@ -215,8 +228,14 @@ func act(key: String, value: String) -> void:
 		play(value)
 
 
-# A campaign from its first scene, or one of its scenes once unlocked (the run goes on from there).
+# Free play (the "level" setting), a campaign from its first scene, or one of its scenes once unlocked (the run goes
+# on from there).
 func play(what: String) -> void:
+	if what == FREE_PLAY:
+		run = null
+		veil.wipe("", restart)
+		game.start()
+		return
 	for n in LullCampaign.names():
 		var c := LullCampaign.new(n, save_path)
 		var i: int = c.def.scenes.map(func(s: Dictionary) -> String: return s.level).find(what)
@@ -273,13 +292,23 @@ func light_up() -> void:
 	lit.visible = true
 
 
+# Further than VIEW_DEG off where the head faces, or above it by more than ABOVE_DEG.
+static func out_of_view(head: Transform3D, at: Vector3) -> bool:
+	var to := at - head.origin
+	var flat := Vector3(to.x, 0, to.z)
+	var forward := -head.basis.z * Vector3(1, 0, 1)
+	if rad_to_deg(atan2(to.y, flat.length())) > ABOVE_DEG:
+		return true
+	return rad_to_deg(forward.angle_to(flat)) > VIEW_DEG
+
+
 static func aim_ease(deaths: int) -> float:
 	return minf(pow(AIM_EASE, maxi(deaths - 2, 0)), AIM_EASE_MAX)
 
 
-static func board_spot(l: Dictionary, finished: bool) -> Vector3:
+static func board_spot(l: Dictionary, finished: bool, lines := 1) -> Vector3:
 	if finished:
-		return FINALE_BOARD_AT
+		return FINALE_BOARD_AT + Vector3.UP * (FINALE_BOTTOM_M + lines * LINE_M / 2.0)
 	return LullGeom.vec3(l.board) if l.has("board") else BOARD_AT
 
 
@@ -363,8 +392,8 @@ func puppet_cues(p: Puppet) -> void:
 
 
 func add_board() -> void:
-	board.pixel_size = 0.0018
-	board.font_size = 44
+	board.pixel_size = BOARD_PIXEL
+	board.font_size = BOARD_FONT
 	board.outline_size = 10
 	board.modulate = Color(1.0, 0.93, 0.84)
 	board.outline_modulate = Color(0.1, 0.08, 0.16)
@@ -388,5 +417,5 @@ func refresh_board(scale: float) -> void:
 		title = "%s  %d/%d  %s" % [run.def.name.to_upper(), run.index + 1, run.size(), w.level.get("name", "")]
 	var text := "%s\n%s" % [title, line]
 	board.text = text
-	var at := board_spot(w.level, run != null and run.finished())
+	var at := board_spot(w.level, run != null and run.finished(), text.count("\n") + 1)
 	board.global_transform = rig.spawn * Transform3D(Basis(Vector3.UP, atan2(-at.x, -at.z)), at)

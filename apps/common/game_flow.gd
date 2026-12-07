@@ -12,6 +12,8 @@ signal quiet_changed(on: bool)
 
 const HOLD := 0.6
 const DISTANCE := 1.6
+const FONT := 64
+const COUNT_SCALE := 3
 const BELOW_EYE := 0.1
 # Paused, the prompt sits above the HUD panel (which is below the eyes) instead of behind it.
 const PAUSED_ABOVE_EYE := 0.5
@@ -45,6 +47,8 @@ var played := false
 var close_hud: Callable = func() -> void: pass
 # Rhythm games set it from the song's tempo so the count-in lands on the beat.
 var beat_s := 0.6
+# Rhythm games count the start in too, so the first target doesn't land while the hands are still on the triggers.
+var count_start := false
 var count_in := 0.0
 # Sfx.play from App: heard cues for starts, count-ins and ends.
 var cue: Callable = func(_c: String) -> bool: return false
@@ -62,6 +66,8 @@ var quiet := false:
 # Dark, so the prompt reads over a bright drum skin or sky.
 var plate := HowToCard.plate()
 var prompt := Label3D.new()
+# A last line under the ask between games (SongPicker's song).
+var footer := ""
 
 
 # `verb` finishes "hold both triggers to ...": "play", "start the round".
@@ -69,13 +75,13 @@ func _init(p_rig: Node3D, p_verb := "play") -> void:
 	rig = p_rig
 	verb = p_verb
 	prompt.pixel_size = 0.002
-	prompt.font_size = 64
+	prompt.font_size = FONT
 	prompt.outline_size = 12
 	prompt.modulate = Color(1.0, 0.95, 0.8)
 	prompt.outline_modulate = Color(0.04, 0.05, 0.06)
 	prompt.no_depth_test = true
 	prompt.render_priority = 10
-	# Grows upward from its spot, so a line hung under it (SongPicker) stays clear of the plate.
+	# Grows upward from its spot, so a line hung under it stays clear of the plate.
 	prompt.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(prompt)
 	var m := plate.material_override as StandardMaterial3D
@@ -129,9 +135,12 @@ func start() -> void:
 	played = true
 	go_pending = true
 	result = ""
-	count_in = 0.0
-	show_prompt()
+	count_paused = count_start
+	pause.call("count", count_paused)
 	started.emit()
+	# After started: the app sets beat_s from the song it starts.
+	count_in = COUNT_BEATS * beat_s if count_start else 0.0
+	show_prompt()
 	close_hud.call()
 
 
@@ -172,12 +181,14 @@ func pausing() -> bool:
 
 func show_prompt() -> void:
 	prompt.visible = (state != "playing" or pausing()) and not quiet
+	# The count-in's digit is seen at the edge of the eye, which is on the targets.
+	prompt.font_size = FONT * COUNT_SCALE if pausing() and count_in > 0.0 else FONT
 	if pausing():
 		prompt.text = str(ceili(count_in / beat_s)) if count_in > 0.0 else "paused: menu closes the panel and plays on"
 		plate.position.y = HowToCard.fit(plate, prompt).y / 2.0 - HowToCard.MARGIN
 		return
 	var ask := "%s %s%s" % [how, verb, " again" if state == "over" else ""]
-	prompt.text = ask if result == "" else "%s\n%s" % [result, ask]
+	prompt.text = "\n".join([result, ask, footer].filter(func(l: String) -> bool: return l != ""))
 	plate.position.y = HowToCard.fit(plate, prompt).y / 2.0 - HowToCard.MARGIN
 
 

@@ -3,6 +3,7 @@ extends App
 # that arrive on later beats; lean, duck and weave through them and the bars and walls, and shoot back with a pistol
 # in each hand. Rules in README.md; the level format and generator in tools/weavemap.py.
 
+const MET_CAP := 8.5
 const View := preload("res://weave/view.gd")
 const MAPS := "res://weave/maps/"
 const RESCAN_S := 2.0
@@ -16,7 +17,7 @@ A pistol in each hand: the trigger fires.
 Shoot enemies as they land, on the beat.
 Lean, duck and weave out of their slow bullets,
 under bars and round walls."""
-const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
+const HOWTO_AT := Vector3(-1.35, 1.1, -1.1)
 
 @onready var view: Node3D = $View
 
@@ -25,6 +26,7 @@ var music := Music.new()
 var game: GameFlow
 var howto := HowToCard.new(HOWTO)
 var results: Results
+var played := ""
 var guns: Array[WeaveGun] = []
 var board := Label3D.new()
 var board_age := 0.0
@@ -47,9 +49,11 @@ func _ready() -> void:
 	http.route("/head", set_head)
 	declare(schema())
 	game = GameFlow.adopt(self)
+	game.count_start = true
 	howto.follow(settings, game)
 	add_child(howto)
 	howto.face_from(HOWTO_AT)
+	howto.scale = Vector3.ONE * HowToCard.FAR_SCALE
 	SongPicker.adopt(self, game)
 	results = Results.adopt(self, game)
 	game.started.connect(start)
@@ -60,9 +64,9 @@ static func schema() -> Array:
 	return [
 		GameFlow.action(),
 		HowToCard.SETTING,
-		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
+		{"key": "song", "type": "choice", "label": "song (next play)", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
 				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
-		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
+		{"key": "difficulty", "type": "choice", "label": "difficulty (next play)", "default": "normal", "options": SongMaps.DIFFICULTIES,
 				"note": "easy: slow bullets, leans of 35 cm, ducks of 40 cm · normal: 42 cm leans, 50 cm ducks · hard: fast bullets, quick 50 cm leans, 60 cm ducks"},
 		{"key": "no_fail", "type": "bool", "label": "no fail (an empty shield never ends the song)", "default": true},
 		{"key": "rail", "type": "float", "label": "rail speed m per beat (0 = stand still)", "min": 0.0, "max": 1.5, "step": 0.25, "default": 1.0},
@@ -86,7 +90,7 @@ func act(key: String, value: String) -> void:
 
 func status() -> Dictionary:
 	var t := music.time()
-	return {"song": music.title if music.title != "" else settings.values.song, "time": snappedf(t, 0.1), "score": world.score,
+	return {"song": song_name(), "time": snappedf(t, 0.1), "score": world.score,
 			"shield": "%d/%d" % [world.shield, WeaveWorld.SHIELD], "downs": world.downs,
 			"combo": "x%d (%d)" % [BeatJudge.combo_mult(world.streak), world.streak], "kills": world.kills, "escaped": world.escaped,
 			"dodged": world.dodged, "hurts": world.hurts, "accuracy": "%d%%" % roundi(world.accuracy() * 100.0),
@@ -113,8 +117,8 @@ func tick(delta: float) -> float:
 		step(clock, delta)
 	elif game and game.state == "playing":
 		howto.learned()
-		results.finish(world.tally().merged({"headline": "SHIELD DOWN" if world.over() else "SONG COMPLETE", "slug": settings.values.song,
-				"song": music.title if music.title != "" else settings.values.song, "difficulty": settings.values.difficulty,
+		results.finish(world.tally().merged({"headline": "SHIELD DOWN" if world.over() else "SONG COMPLETE", "failed": world.over(), "slug": settings.values.song,
+				"song": song_name(), "difficulty": settings.values.difficulty,
 				"seconds": minf(clock, music.duration)}))
 	for e: Dictionary in world.happened:
 		view.on_event(e)
@@ -128,6 +132,11 @@ func step(t: float, delta: float) -> void:
 		music.stop()
 		return
 	world.step(t, delta, head())
+	# A crouch held under a bar is leg work the head's stillness hides; the stance is the standing height (house rule:
+	# legs really work, so the 8.5 cap).
+	var hold := Effort.crouch_hold(world.stance.y - head().y)
+	if hold > 0.0:
+		workout.met_hint(minf(workout.motion_met() + hold, MET_CAP))
 
 
 func pulse() -> float:
@@ -165,6 +174,7 @@ func start() -> void:
 		push_error("weave: no song or map for %s" % slug)
 		return
 	world.beats = music.beats
+	played = SongMaps.shown(settings)
 	apply_settings()
 	world.new_game(map.events, music.bpm if music.bpm > 0.0 else map.bpm, head())
 	game.beat_s = world.beat_s
@@ -232,5 +242,10 @@ func refresh_board() -> void:
 	board.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(BOARD_TILT_DEG)), world.stance + BOARD_AT)
 	var pips := "◆".repeat(world.shield) + "◇".repeat(WeaveWorld.SHIELD - world.shield)
 	var status := "SHIELD DOWN" if world.over() else pips + ("  down %d" % world.downs if world.downs > 0 else "")
-	board.text = "%s\n%d   x%d   %s\n%s   shots hit %d%%" % [settings.values.song, world.score,
-			BeatJudge.combo_mult(world.streak), world.last_timing, status, roundi(world.accuracy() * 100.0)]
+	var combo := "   x%d   %s" % [BeatJudge.combo_mult(world.streak), world.last_timing] if game and game.state == "playing" else ""
+	board.text = "%s\n%d%s\n%s   dodged %d" % [song_name(), world.score, combo, status, world.dodged]
+
+
+# The song played (it stays until the next play, as a HUD pick waits for it), else the one picked.
+func song_name() -> String:
+	return played if game and game.state != "idle" and played != "" else SongMaps.shown(settings)

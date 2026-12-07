@@ -30,7 +30,7 @@ drums stand round you on a lantern-lit stage: `mid` at the chest, `low_l`/`low_r
   `user://drums_best.json`), accuracy, max combo, full combo (every note on the right part, rolls filled and big hits
   with both sticks), on/early/late/miss, kcal and length, then advice: how many hits were on the wrong part; when the
   hits lean steadily early or late (median at least 60 ms, three in four that side), "you're hitting ~N ms late: try
-  the latency setting"; under 70% above easy, "try easy". A set ends on its own result, kept as its own best per
+  the latency setting"; and Results' own "try easy" after a weak song. A set ends on its own result, kept as its own best per
   difficulty: its songs' points, counts and time added up, its best combo, the whole set's kcal, and its best and weakest song by accuracy.
 - Settings: song, difficulty, mode, `min_strike`, drum volume, latency (shared with every rhythm game), how-to card,
   and a photo background (`Backgrounds`; its default, named "procedural lake & mountains" in every app, is drums'

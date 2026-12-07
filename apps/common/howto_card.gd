@@ -8,6 +8,8 @@ extends Node3D
 const SETTING := {"key": "howto", "type": "bool", "default": true, "label": "how-to card", "group": "how to"}
 const PIXEL := 0.0014
 const MARGIN := 0.05
+# For a card read from 1.5 m or more beside the play (the rhythm games'), rather than at arm's length.
+const FAR_SCALE := 1.3
 
 var label := Label3D.new()
 var back_plate := plate()
@@ -38,6 +40,8 @@ func set_text(text: String) -> void:
 func follow(p_settings: Settings, p_game: GameFlow) -> void:
 	settings = p_settings
 	game = p_game
+	# Out of the way through the start's count-in too, which pauses the app.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _process(_delta: float) -> void:
@@ -61,7 +65,8 @@ static func plate() -> MeshInstance3D:
 	p.mesh = QuadMesh.new()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.04, 0.05, 0.06, 0.88)
+	# Near opaque: a bright floor (beatshot's sand) showing through greys the text.
+	m.albedo_color = Color(0.04, 0.05, 0.06, 0.96)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	p.material_override = m
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

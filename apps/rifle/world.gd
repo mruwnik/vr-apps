@@ -20,7 +20,8 @@ const HIGH_HOUSES := [Vector3(-28.0, 0.0, -34.0), Vector3(28.0, 0.0, -34.0)]
 const HIGH_HOUSE_Y := 4.5
 const REEDS := [Vector3(12.0, 0.0, -27.0), Vector3(27.0, 0.0, -24.0)]
 const RAIL_X := 12.0
-const START_AT := Vector3(0.0, 1.3, -12.0)
+# Above eye height, so the start prompt in front of the stand does not cover it.
+const START_AT := Vector3(0.0, 2.7, -12.0)
 
 # A touch over a standard 108 mm clay, for the headset's resolution at 30 m.
 const CLAY_R := 0.07
@@ -29,6 +30,8 @@ const NEAR_M := 4.0
 # A near miss is told this long after the closest pass (the bullet is ~17 m on by then).
 const REPORT_AFTER_S := 0.05
 const BREAK_S := 3.0
+# A finished round's result stays up this long before the START gong comes back.
+const RESULT_S := 6.0
 const PLATES_S := 25.0
 const RUNNER_SIZE := Vector2(0.6, 0.33)
 const BULL := Vector2(0.28, 0.08)
@@ -64,6 +67,8 @@ var stage_hits := 0
 var stage_count := 0
 var schedule: Array[Dictionary] = []
 var played := false
+var round_t0 := 0.0
+var ended_at := -INF
 var last := {}
 
 
@@ -148,11 +153,13 @@ func start_round(at_level := level) -> void:
 	shots = 0
 	played = true
 	last = {}
+	round_t0 = time
 	clear_targets()
 	begin_stage(0)
 
 
 func new_game() -> void:
+	ended_at = -INF
 	level = 1
 	score = 0
 	hits = 0
@@ -255,9 +262,11 @@ func end_stage() -> void:
 		stage_t0 = time
 		return
 	phase = "idle"
+	ended_at = time
 	best = maxi(best, score)
 	var ratio := float(hits) / maxf(launched, 1.0)
-	emit({"kind": "round_end", "score": score, "hits": hits, "count": launched, "level": level, "up": ratio >= LEVEL_UP})
+	emit({"kind": "round_end", "score": score, "hits": hits, "count": launched, "level": level, "up": ratio >= LEVEL_UP,
+			"seconds": time - round_t0})
 	if ratio >= LEVEL_UP:
 		level += 1
 
@@ -316,7 +325,7 @@ func step(dt: float) -> void:
 func progress() -> void:
 	match phase:
 		"idle":
-			if targets.is_empty():
+			if targets.is_empty() and time - ended_at >= RESULT_S:
 				add_target(start_plate())
 		"stage":
 			if stage_done():

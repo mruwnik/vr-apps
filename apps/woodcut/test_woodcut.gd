@@ -318,7 +318,7 @@ func test_board_teaches_then_judges_the_fall_in_plain_words() -> void:
 	assert_true("40 swings" in done and "best 35" in done, done)
 
 
-# The last split ends the game with the verdict on the floating prompt; the shared restart (both triggers, or the
+# The last split ends the game with the result on the board above the prompt, with kcal and time; the shared restart (both triggers, or the
 # page's start) brings a fresh tree.
 func test_finished_tree_restarts_with_the_shared_gesture() -> void:
 	var app: Node = WOODCUT.new()
@@ -333,6 +333,9 @@ func test_finished_tree_restarts_with_the_shared_gesture() -> void:
 	app.sim.phase = "done"
 	app.finish_tree()
 	assert_true(app.game.state == "over" and "chop again" in app.game.prompt.text, "over: %s %s" % [app.game.state, app.game.prompt.text])
+	var result: String = app.results.label.text
+	assert_true(app.results.visible and "50 swings" in result and "4° off the flag" in result and "kcal" in result,
+			"the result above the prompt: %s" % result)
 	app.game.start()
 	assert_true(app.sim.phase == "standing" and app.sim.swings == 0, "new tree: %s %d" % [app.sim.phase, app.sim.swings])
 	for n: Node in [app.view, app.game, app.axe, app]:

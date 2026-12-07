@@ -15,12 +15,15 @@ const ECLIPSE_M := 450.0
 const ECLIPSE_SIZE := 230.0
 const BEAT_WAVE_MPS := 70.0
 const HURT_S := 0.18
+# The eclipse's light between songs: it stands right behind the results board and the prompt.
+const BETWEEN_GLOW := 0.3
 
 var floor_mat := shader("floor")
 var water_mat := shader("water")
 var mono_mat := shader("monolith")
 var eclipse_mat := shader("eclipse")
 var hurt_at := -100000
+var between := false
 
 
 static func shader(name: String) -> ShaderMaterial:
@@ -163,5 +166,6 @@ func beat(phase: float, beat_s: float, block_m: float, hit_z: float) -> void:
 	floor_mat.set_shader_parameter("hurt", exp(-(Time.get_ticks_msec() - hurt_at) / 1000.0 / HURT_S))
 	water_mat.set_shader_parameter("pulse", pulse)
 	eclipse_mat.set_shader_parameter("pulse", pulse)
+	eclipse_mat.set_shader_parameter("light", BETWEEN_GLOW if between else 1.0)
 	mono_mat.set_shader_parameter("since", phase * beat_s)
 	mono_mat.set_shader_parameter("wave_mps", BEAT_WAVE_MPS)

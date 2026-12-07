@@ -11,6 +11,7 @@ const NOISE_TAU_S := 0.2
 const MIN_HORIZON_S := 0.03
 const PLAN_SAMPLES := 24
 const LIMIT_SLACK := 1.01
+const MAX_HORIZON_S := 600.0
 const FRAME_W := 480
 const CLIP_COLUMNS := 4
 const AXES := {"trigger": 0, "grab": 1}
@@ -102,7 +103,9 @@ class Limb:
 			return wanted
 		var lo := wanted
 		var hi := wanted
-		while not fits(hi) and hi < 600.0:
+		while not fits(hi):
+			if hi > MAX_HORIZON_S:
+				return INF
 			lo = hi
 			hi *= 1.5
 		for i in 8:
@@ -120,6 +123,9 @@ class Limb:
 			place(goal)
 			return
 		var horizon := horizon_for(remaining)
+		if is_inf(horizon):
+			steer(dt)
+			return
 		if dt >= horizon:
 			place(goal)
 			return
@@ -131,6 +137,17 @@ class Limb:
 		pos = p
 		vel = v
 		acc = a
+
+	# No smooth plan keeps within the limits from here (moving fast with the acceleration still pushing on, which
+	# a plan without a jerk limit can't undo in time): head for the goal at the fastest speed that can still stop
+	# there, changing velocity no faster than max_accel, until a plan fits again.
+	func steer(dt: float) -> void:
+		var to := goal - pos
+		var want := to.normalized() * minf(max_speed, sqrt(2.0 * max_accel * to.length()))
+		var dv := (want - vel).limit_length(max_accel * dt)
+		acc = dv / dt
+		vel += dv
+		pos += vel * dt
 
 	func turn(remaining: float, dt: float) -> void:
 		var angle := rot.angle_to(goal_rot)

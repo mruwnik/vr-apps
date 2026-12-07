@@ -434,6 +434,32 @@ func test_flight_log_counts_thermals_circled_not_crossed() -> void:
 		assert_near(log.aloft_s, 20.0, 1e-6, "%s: time aloft" % c[0])
 
 
+# What a session opens with: the wing set-up until there's a calibration, then the guided flight until it has been
+# completed once (a saved calibration alone must not skip it), then free flight.
+func test_opening_runs_setup_then_tutorial_until_each_is_done() -> void:
+	for c in [[false, false, "setup"], [false, true, "setup"], [true, false, "tutorial"], [true, true, "fly"]]:
+		assert_true(SoarPilot.opening(c[0], c[1]) == c[2], "calibrated %s, tutorial done %s: %s" % [c[0], c[1], SoarPilot.opening(c[0], c[1])])
+
+
+# An airborne start waits for the wings: arms comfortably out (well short of the recorded full spread) and roughly level.
+func test_arms_out_releases_the_bird_with_margin() -> void:
+	var arm := func(ext: float, dihedral: float) -> Dictionary: return {"ext": ext, "dihedral": dihedral}
+	var cases := [["fully spread", 1.0, 0.0, true], ["relaxed at 60%", 0.6, 0.05, true], ["half in", 0.4, 0.0, false],
+			["one arm up", 0.9, 0.35, false]]
+	for c in cases:
+		assert_true(SoarPilot.arms_out({"left": arm.call(c[1], c[2]), "right": arm.call(1.0, 0.0)}) == c[3], c[0])
+
+
+# Holding the arms out as wings is shoulder work motion tracking can't see: while both are out the hint is at least the
+# hold's MET (light, under 3), and motion that already reads higher (flaps) stands; arms down leaves motion alone.
+func test_effort_counts_the_held_wings() -> void:
+	assert_true(SoarPilot.HOLD_MET < 3.0, "a still glide is light, not moderate")
+	var cases := [["arms out, still", 0.8, 1.3, SoarPilot.HOLD_MET], ["arms out, flapping", 0.9, 4.5, 4.5], ["arms down", 0.1, 1.3, 1.3]]
+	for c in cases:
+		var arms := {"left": {"ext": c[1]}, "right": {"ext": c[1]}}
+		assert_near(SoarPilot.effort(arms, c[2]), c[3], 1e-6, c[0])
+
+
 func test_thermal_core_rises_and_ridge_lifts_the_windward_face_only() -> void:
 	var terrain := SoarTerrain.new()
 	var air := SoarAir.new(terrain)

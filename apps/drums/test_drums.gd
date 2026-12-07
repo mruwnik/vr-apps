@@ -109,24 +109,17 @@ func test_the_wrong_part_of_the_drum_scores_a_little_and_keeps_the_combo() -> vo
 
 
 # A steady lean to one side (a lagging headset, or a player behind the beat) shows as a latency hint; a scatter round
-# the beat does not. A weak song on anything above easy suggests easy.
-@warning_ignore("integer_division")
-func test_the_advice_points_a_steady_lean_at_latency_and_a_weak_song_at_easy() -> void:
-	var cases := [[0.13, 0.0, "normal", "130 ms late"], [-0.09, 0.0, "hard", "90 ms early"], [0.0, 0.04, "normal", ""],
-			[0.0, 0.04, "easy", ""]]
-	for c: Array in cases:
-		var notes := []
-		for i in 20:
-			notes.append(note(2.0 + i * 0.5))
-		var w := world_with(notes)
+# the beat does not. A miss replaces the last hit's timing on the board.
+func test_the_advice_points_a_steady_lean_at_latency() -> void:
+	for c: Array in [[0.13, 0.0, "you're hitting ~130 ms late: try the latency setting"],
+			[-0.09, 0.0, "you're hitting ~90 ms early: try the latency setting"], [0.0, 0.04, ""]]:
+		var w := world_with(range(20).map(func(i: int) -> Dictionary: return note(2.0 + i * 0.5)))
 		play(w, range(20).map(func(i: int) -> Array: return ["right" if i % 2 else "left", "mid", 2.0 + i * 0.5 + c[0] + c[1] * (1 if i % 2 else -1)]))
-		var advice := w.advice(c[2])
-		assert_true((advice == c[3] or advice.contains(c[3])) and advice.contains("latency") == (c[3] != ""), "%s: %s" % [c, advice])
-	var weak := world_with(range(10).map(func(i: int) -> Dictionary: return note(2.0 + i)))
-	play(weak, range(6).map(func(i: int) -> Array: return ["right" if i % 2 else "left", "mid", 2.0 + i]))
-	weak.close(20.0)
-	assert_true(weak.advice("normal").contains("easy") and weak.advice("easy") == "", "60%%: %s" % weak.advice("normal"))
-	assert_true(weak.last_timing == "miss", "a miss replaces the last hit's timing: %s" % weak.last_timing)
+		assert_true(w.advice() == c[2], "%s: %s" % [c, w.advice()])
+	var missed := world_with([note(2.0), note(3.0)])
+	play(missed, [["right", "mid", 2.0]])
+	missed.close(20.0)
+	assert_true(missed.last_timing == "miss", "a miss replaces the last hit's timing: %s" % missed.last_timing)
 
 
 func test_a_big_hit_wants_both_sticks_together() -> void:

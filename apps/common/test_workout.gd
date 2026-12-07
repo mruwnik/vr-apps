@@ -88,33 +88,19 @@ func test_the_wrist_counts_the_circuit_so_far() -> void:
 			Workout.wrist("moderate", 12.2, 180.0, c, 0.0))
 
 
-# A finished circuit's card: its name, time and kcal, a line a step, and the way home.
+# A finished circuit's card: its name, time and kcal, a line a step, the week against the goal, and the way home.
 func test_the_end_card_sums_up_each_step() -> void:
 	var per := JSON.stringify([{"app": "slash", "duration_s": 190, "kcal": 14.4}, {"app": "woodcut", "duration_s": 185, "kcal": 11.6}])
 	var c := {"phase": "done", "name": "Quick ten", "duration": "581", "kcal": "38", "completed": "1", "per": per}
-	assert_true(Workout.card_text(c, 20.0) == "Quick ten done\n9:41 · 38 kcal\nslash  3:10 · 14 kcal\nwoodcut  3:05 · 12 kcal\nback to the moor in 0:20 · both triggers: now",
-			Workout.card_text(c, 20.0))
+	var text := Workout.card_text(c, 20.0, "this week: 92 of 150 active min")
+	assert_true(text == "Quick ten done\n9:41 · 38 kcal\nslash  3:10 · 14 kcal\nwoodcut  3:05 · 12 kcal\nthis week: 92 of 150 active min\nback to the moor in 0:20 · both triggers: now",
+			text)
 
 
-# The weekly goal counts guideline-active minutes (moderate and up) over the last 7 days, circuit summaries aside; the
-# streak is the run of days with any active minute, ending today or yesterday.
-func test_week_progress_and_streak() -> void:
-	var log := [
-		{"start": "2026-11-29T10:00:00", "active_s": 1200.0},
-		{"start": "2026-12-03T10:00:00", "active_s": 600.0},
-		{"start": "2026-12-05T10:00:00", "active_s": 900.0},
-		{"start": "2026-12-06T09:00:00", "active_s": 300.0},
-		{"start": "2026-12-06T18:00:00", "active_s": 0.0, "light_s": 400.0},
-		{"type": "circuit", "start": "2026-12-06T09:00:00", "active_s": 300.0},
-	]
-	var w := Workout.week(log, "2026-12-07", 0.0)
-	assert_near(w.minutes, 30.0, 0.01, "Dec 1-7: 10 + 15 + 5")
-	assert_true(w.goal == 150, "goal")
-	assert_true(w.streak == 2, "5th and 6th, today not yet: %s" % w.streak)
-	var today := Workout.week(log, "2026-12-07", 120.0)
-	assert_near(today.minutes, 32.0, 0.01, "today's live session counts")
-	assert_true(today.streak == 3, "today counts once it has an active minute: %s" % today.streak)
-	assert_near(today.today, 2.0, 0.01, "today's minutes")
+# The week comes from the hub (tools/hub.py /week); without one there's no line.
+func test_week_line() -> void:
+	assert_true(Workout.week_line({"minutes": 91.6, "goal": 150}) == "this week: 92 of 150 active min", Workout.week_line({"minutes": 91.6, "goal": 150}))
+	assert_true(Workout.week_line({}) == "", "no hub")
 
 
 # Test instances (run.sh) get VR_HUB_URL empty: no hub, so their HUD can't drive the headset through the live one.

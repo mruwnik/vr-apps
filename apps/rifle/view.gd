@@ -12,6 +12,8 @@ const NEAR_WORD_M := 2.5
 var world: RifleWorld
 var tracers := true
 var nodes := {}
+# A circuit's break or end card (GameFlow.quiet): the START gong is put away.
+var quiet := false
 var tracer_pool: Array[MeshInstance3D] = []
 var tracer_mat: StandardMaterial3D
 var spin := 0.0
@@ -72,6 +74,7 @@ func _process(delta: float) -> void:
 
 func place(n: Node3D, t: Dictionary) -> void:
 	n.position = world.target_at(t, world.time)
+	n.visible = not (quiet and t.kind == "start")
 	if t.path == "clay":
 		var v := world.target_vel(t, world.time)
 		n.basis = Basis(Vector3.UP, spin * 14.0) if v.length() < 0.1 else Basis.looking_at(Vector3(v.x, 0, v.z).normalized() if Vector2(v.x, v.z).length() > 0.1 else Vector3.FORWARD) * Basis(Vector3.RIGHT, clampf(v.y * 0.03, -0.4, 0.4)) * Basis(Vector3.UP, spin * 14.0)
@@ -254,10 +257,10 @@ func word(at: Vector3, text: String, colour: Color) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.fixed_size = true
-	l.pixel_size = 0.0009
+	l.pixel_size = 0.0016
 	l.font_size = 40
-	l.outline_size = 10
-	l.outline_modulate = Color(0, 0, 0, 0.6)
+	l.outline_size = 12
+	l.outline_modulate = Color(0, 0, 0, 0.9)
 	l.modulate = colour
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true

@@ -35,6 +35,13 @@ const SMOOTH := 3.0
 const ZONES := [[1.5, "idle"], [3.0, "light"], [6.0, "moderate"], [INF, "vigorous"]]
 # Guideline activity (the 150 minutes a week): moderate and up.
 const ACTIVE := 3.0
+# A held crouch (crouch_hold): nothing for the first CROUCH_FREE m below standing (posture, a glance down), rising
+# evenly to CROUCH_MET above rest at CROUCH_FULL (thighs near parallel). Isometric squat holds aren't in the Compendium;
+# CROUCH_MET puts a full held squat near 4 MET, below moving squats (8.0) and about the Compendium's moderate
+# calisthenics (3.8). A guess: about 50% sure it is within 1 MET.
+const CROUCH_FREE := 0.05
+const CROUCH_FULL := 0.5
+const CROUCH_MET := 2.7
 
 var weight_kg := 75.0
 var met := REST
@@ -56,6 +63,11 @@ static func zone(m: float) -> String:
 		if m < z[0]:
 			return z[1]
 	return ZONES[-1][1]
+
+
+# METs above rest for holding the head `depth_m` below standing height (for an app that knows the standing height).
+static func crouch_hold(depth_m: float) -> float:
+	return CROUCH_MET * clampf((depth_m - CROUCH_FREE) / (CROUCH_FULL - CROUCH_FREE), 0.0, 1.0)
 
 
 static func kcal_per_min(m: float, kg: float) -> float:

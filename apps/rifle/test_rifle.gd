@@ -172,3 +172,19 @@ func test_a_new_game_or_round_forgets_the_last_shot() -> void:
 		w.last = {"target": "plate", "points": 0, "moving": false, "lead": 0.0, "side": 0.3, "rise": -0.2, "d": 0.4}
 		begin.call(w)
 		assert_true(w.last.is_empty(), "%s" % [w.last])
+
+
+# A finished round leaves its result up: the START gong comes back only after RESULT_S, so a shot still on its way
+# (or a quick trigger) can't wipe the result by starting the next round. The round's seconds go with its end.
+func test_the_gong_waits_after_a_round_so_its_result_can_be_read() -> void:
+	var w := RifleWorld.new()
+	w.start_round()
+	run(w, 2.0, 90.0)
+	w.stage = RifleWorld.STAGES.size() - 1
+	w.end_stage()
+	var ends := events(w, "round_end")
+	assert_true(ends.size() == 1 and ends[0].seconds > 1.9, "the round's end with its length: %s" % [ends])
+	run(w, RifleWorld.RESULT_S - 0.1, 90.0)
+	assert_true(w.targets.is_empty(), "no gong while the result shows: %s" % [w.targets.map(func(t: Dictionary) -> String: return t.kind)])
+	run(w, 0.2, 90.0)
+	assert_true(w.targets.size() == 1 and w.targets[0].kind == "start", "then the gong: %s" % [w.targets.map(func(t: Dictionary) -> String: return t.kind)])

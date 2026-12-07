@@ -2,6 +2,10 @@ class_name GhostWorld
 extends RefCounted
 
 const START_HEALTH := 10
+# A new game eases in over this long (telegraph, wisp speed and spacing), so a beginner learns before the rush.
+const RAMP_S := 45.0
+# A point of health comes back after this long without a hit: rounds last long enough to be a workout.
+const REGEN_S := 10.0
 const DRIFT_MS := 1.5
 const SPAWN_M := 15.0
 const SPAWN_ARC_DEG := 50.0
@@ -21,6 +25,8 @@ const CORE_POINTS := 100
 const WHACK_POINTS := 50
 const DODGE_POINTS := 5
 const COMBO_POINTS := 10
+# A timed round goes on when health runs out: it fills again for these points.
+const KNOCKDOWN_POINTS := 300
 
 var player := Vector3(0.0, 1.5, 0.0)
 var rng := RandomNumberGenerator.new()
@@ -28,6 +34,8 @@ var auto := true
 var max_health := START_HEALTH
 var missile_base := 8.0
 var telegraph_base := 0.6
+# Seconds a game lasts; 0 is endless, until health runs out.
+var round_s := 0.0
 
 var ghosts: Array = []
 var missiles: Array = []
@@ -39,6 +47,8 @@ var wave_in := 0.0
 var events: Array = []
 var tally := {}
 var next_id := 0
+var elapsed := 0.0
+var unhurt := 0.0
 
 
 func _init() -> void:
@@ -53,6 +63,8 @@ func new_game() -> void:
 	combo = 0
 	wave = 1
 	tally = {}
+	elapsed = 0.0
+	unhurt = 0.0
 	if auto:
 		spawn_wave()
 
@@ -68,6 +80,8 @@ func note(e: Dictionary) -> void:
 
 
 func over() -> bool:
+	if round_s > 0.0:
+		return elapsed >= round_s
 	return max_health > 0 and health <= 0
 
 
@@ -76,7 +90,7 @@ func torso() -> Array[Vector3]:
 
 
 func add_ghost(pos: Vector3, phase := "drift") -> Dictionary:
-	var g := {"id": next_id, "pos": pos, "phase": phase, "t": 0.0, "wait": IDLE_S, "fire_in": rng.randf_range(FIRE_S[0], FIRE_S[1]),
+	var g := {"id": next_id, "pos": pos, "phase": phase, "t": 0.0, "wait": IDLE_S, "fire_in": fire_gap(rng.randf()),
 			"kind": "head", "strikes": 0, "strike": [Vector3.ZERO, Vector3.ZERO], "pass_cd": 0.0, "gone": false}
 	next_id += 1
 	ghosts.append(g)
@@ -95,6 +109,14 @@ func spawn_wave() -> void:
 func step(dt: float, club := {}) -> void:
 	if over():
 		return
+	elapsed += dt
+	if over():
+		clear()
+		return
+	unhurt += dt
+	if unhurt >= REGEN_S and health < max_health:
+		health += 1
+		unhurt = 0.0
 	if auto and ghosts.is_empty():
 		wave_in -= dt
 		if wave_in <= 0.0:
@@ -127,7 +149,7 @@ func step_ghost(g: Dictionary, dt: float, club: Dictionary) -> void:
 				enter(g, "telegraph")
 		"telegraph":
 			g.strike = GhostSim.strike_path(strike_target(g), g.kind, g.pos)
-			if g.t >= GhostSim.telegraph_s(telegraph_base, wave):
+			if g.t >= telegraph():
 				enter(g, "swing")
 		"swing": swing(g, club)
 		"reel":
@@ -148,14 +170,14 @@ func drift(g: Dictionary, dt: float) -> void:
 	g.fire_in -= dt
 	if g.fire_in > 0.0:
 		return
-	g.fire_in = rng.randf_range(FIRE_S[0], FIRE_S[1])
+	g.fire_in = fire_gap(rng.randf())
 	fire(g)
 
 
 func fire(g: Dictionary) -> void:
 	var from: Vector3 = g.pos + Vector3(0.0, FIRE_FROM_Y, 0.0)
 	var target := player if rng.randf() < 0.5 else player - TORSO_DROP
-	add_missile(from, (target - from).normalized() * GhostSim.missile_speed(missile_base, wave))
+	add_missile(from, (target - from).normalized() * wisp_speed())
 	note({"kind": "fire", "id": g.id})
 
 
@@ -177,11 +199,44 @@ func swing(g: Dictionary, club: Dictionary) -> void:
 	enter(g, "idle")
 
 
+# 1 at the start of a game, 0 from RAMP_S on; a player losing health gets some of it back, so a beginner keeps going
+# while one who isn't hit faces the full game.
+func easing() -> float:
+	var hurt_share := 1.0 - float(health) / max_health if max_health > 0 else 0.0
+	return maxf(clampf(1.0 - elapsed / RAMP_S, 0.0, 1.0), hurt_share)
+
+
+func telegraph() -> float:
+	return GhostSim.telegraph_s(telegraph_base, wave) * (1.0 + easing())
+
+
+func wisp_speed() -> float:
+	return GhostSim.missile_speed(missile_base, wave) * (1.0 - 0.4 * easing())
+
+
+# Seconds to a drifting ghost's next wisp, u in [0, 1] picking within FIRE_S.
+func fire_gap(u: float) -> float:
+	return lerpf(FIRE_S[0], FIRE_S[1], u) * (1.0 + easing())
+
+
 func hurt() -> void:
+	unhurt = 0.0
 	combo = 0
 	if max_health > 0:
 		health -= 1
 	note({"kind": "hurt"})
+	if round_s > 0.0 and max_health > 0 and health <= 0:
+		health = max_health
+		score = maxi(0, score - KNOCKDOWN_POINTS)
+		note({"kind": "knockdown"})
+	if over():
+		clear()
+
+
+# Out of the way of the game-over prompt (new arrays: a step's loops finish on the old ones).
+func clear() -> void:
+	ghosts = []
+	missiles = []
 
 
 func banish(g: Dictionary, points: int) -> void:

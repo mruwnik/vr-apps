@@ -59,7 +59,7 @@ func _init(p_settings: Settings, p_act: Callable, p_rig: Node3D = null, p_avatar
 	avatar = p_avatar
 	if avatar:
 		avatar.settings.changed.connect(sync)
-	tabs = Settings.layout(settings.schema)
+	tabs = Settings.layout(settings.schema.filter(func(e: Dictionary) -> bool: return e.get("hud", true)))
 	theme = make_theme()
 	add_theme_stylebox_override("panel", box(PAPER, 16))
 	var column := VBoxContainer.new()
@@ -229,7 +229,7 @@ func show_schema(t: Dictionary) -> void:
 			var h := label(g.name)
 			h.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 			body.add_child(h)
-		for e in g.entries.filter(func(e: Dictionary) -> bool: return e.get("hud", true)):
+		for e in g.entries:
 			body.add_child(control(e))
 			if e.has("note"):
 				body.add_child(note(e.note))

@@ -7,8 +7,9 @@ extends App
 const MAPS := "res://pads/maps/"
 const RESCAN_S := 2.0
 const DESK_HEAD := Vector3(0, 1.6, 0)
-# About 40° right of straight ahead: clear of the call above the coach and the right mitts, even a hook's.
-const BOARD_AT := Vector3(1.05, 0.05, -1.25)
+# About 40° right and a little up: clear of the call above the coach, the right mitts (even a hook's) and the
+# start prompt.
+const BOARD_AT := Vector3(1.05, 0.28, -1.25)
 const BOARD_REFRESH_S := 0.2
 const BUZZ := {"good": [0.9, 0.08], "weak": [0.4, 0.05], "hurt": [1.0, 0.25]}
 # "mix": rounds take these in turn, rising in tempo.
@@ -281,7 +282,7 @@ func refresh_board() -> void:
 		"done":
 			board.text = ""
 		"idle":
-			board.text = "PAD WORK\n%s  %s\nrounds: %d\nbest %d" % [settings.values.song, settings.values.difficulty, settings.values.rounds,
+			board.text = "%s  %s\nrounds: %d\nbest %d" % [settings.values.song, settings.values.difficulty, settings.values.rounds,
 					Best.of(BEST, best_key())]
 		"guide":
 			board.text = "WARM-UP  %d of %d" % [w.guide_step + 1, PadWorld.GUIDE.size()]

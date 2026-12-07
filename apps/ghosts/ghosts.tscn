@@ -17,13 +17,13 @@ sky_material = SubResource("sky_mat")
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 3
-ambient_light_color = Color(0.3, 0.3, 0.45, 1)
-ambient_light_energy = 0.5
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.4, 0.58, 1)
+ambient_light_energy = 1.0
 tonemap_mode = 2
 fog_enabled = true
-fog_light_color = Color(0.3, 0.25, 0.35, 1)
-fog_density = 0.035
+fog_light_color = Color(0.4, 0.34, 0.48, 1)
+fog_density = 0.018
 adjustment_enabled = true
 
 [node name="Ghosts" type="Node3D"]
@@ -42,7 +42,7 @@ script = ExtResource("3")
 [node name="Moon" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.94, -0.24, 0.24, 0, 0.707, 0.707, -0.34, -0.665, 0.665, 0, 10, 0)
 light_color = Color(0.6, 0.65, 0.9, 1)
-light_energy = 0.4
+light_energy = 0.8
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

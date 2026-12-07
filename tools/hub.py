@@ -338,11 +338,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, "text/html; charset=utf-8", index_page(chosen))
         if path == "/workouts":
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            page = workouts.page(workouts.read(workouts.log_path(APP_PORT)), datetime.date.today().isoformat(),
-                                 list(circuits().values()), circuit_status(), query.get("msg", [""])[0])
+            log = workouts.log_path(APP_PORT)
+            page = workouts.page(workouts.read(log), datetime.date.today().isoformat(), list(circuits().values()),
+                                 circuit_status(), query.get("msg", [""])[0], workouts.goal(log))
             return self.reply(200, "text/html; charset=utf-8",
                               f'<!doctype html><meta http-equiv=refresh content="10;url=/workouts"><title>workouts</title>'
                               f'{STYLE}{nav(None)}{page}'.encode())
+        if path == "/week":
+            # The headset's week (moor board, HUD, end card): the log plus the asking app's running session.
+            q = {k: float(v[0]) for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
+            log = workouts.log_path(APP_PORT)
+            live = workouts.live_session(q.get("moderate", 0), q.get("vigorous", 0), q.get("kcal", 0))
+            return self.reply(200, "application/json", json.dumps(
+                workouts.week(workouts.read(log) + [live], datetime.date.today().isoformat(), workouts.goal(log))).encode())
         if path == "/workouts.json":
             sessions = workouts.read(workouts.log_path(APP_PORT))
             return self.reply(200, "application/json", json.dumps(

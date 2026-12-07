@@ -6,6 +6,7 @@ extends Node3D
 # arm filling toward the step's target (green when there), whether the hands are still, and a skip button.
 
 const AHEAD := 1.9
+const LIFT := 0.2
 const TEXT_ABOVE := 0.55
 const RING_R := 0.09
 const RING_W := 0.018
@@ -33,9 +34,11 @@ var body := {}
 func _init() -> void:
 	text.font_size = 40
 	text.pixel_size = 0.002
-	text.outline_size = 10
+	text.outline_size = 12
+	text.outline_modulate = Color.BLACK
 	text.modulate = Color(1.0, 0.97, 0.85)
 	add_child(text)
+	HowToCard.back(text)
 	ring.mesh = ring_mesh
 	ring.material_override = glow(Color(0.5, 1.0, 0.6))
 	add_child(ring)
@@ -47,6 +50,7 @@ func _init() -> void:
 		l.no_depth_test = true
 		l.render_priority = 41
 		add_child(l)
+		HowToCard.back(l)
 	button.text = "[ TRIGGER: skip this step, use the default ]\n[ GRIP: redo the step before ]"
 	button.modulate = Color(1.0, 0.75, 0.4)
 	for side in ["left", "right"]:
@@ -90,13 +94,14 @@ func show_step(c: SoarCalibration, head: Vector3, yaw: float, dt: float) -> void
 	clock += dt
 	var step := c.current()
 	var rider := Basis(Vector3.UP, yaw)
-	var at := head + rider * Vector3(0.0, 0.0, -AHEAD)
+	# The figure's head a little above the eye line, so the text above and the readouts below stay in a glance.
+	var at := head + rider * Vector3(0.0, LIFT, -AHEAD)
 	# The figure is built as if it were the rider, then mirrored front to back so it faces them.
 	figure.transform = Transform3D(rider * Basis.from_scale(Vector3(1.0, 1.0, -1.0)), at)
 	text.transform = Transform3D(rider, at + Vector3(0.0, TEXT_ABOVE, 0.0))
 	ring.transform = Transform3D(rider, at + Vector3(0.0, TEXT_ABOVE - 0.22, 0.0))
-	status.transform = Transform3D(rider, at + Vector3(0.0, -0.85, 0.0))
-	button.transform = Transform3D(rider, at + Vector3(0.0, -1.02, 0.0))
+	status.transform = Transform3D(rider, at + Vector3(0.0, -0.82, 0.0))
+	button.transform = Transform3D(rider, at + Vector3(0.0, -0.99, 0.0))
 	text.text = "Set-up %d / %d\n%s" % [c.step + 1, SoarCalibration.STEPS.size(), step.get("text", "")]
 	draw_ring(c.progress())
 	var shown := []

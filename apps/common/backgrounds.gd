@@ -99,7 +99,7 @@ func select(title: String) -> void:
 		return
 	var e: Dictionary = entries()[entries().find_custom(func(x: Dictionary) -> bool: return x.title == title)]
 	pending = title
-	WorkerThreadPool.add_task(func() -> void:
+	Tasks.run(func() -> void:
 		var tex := load_texture(e)
 		(func() -> void:
 			if pending == title:

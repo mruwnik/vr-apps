@@ -264,3 +264,18 @@ func test_schema_defaults_are_values_the_page_can_set() -> void:
 	var song: Dictionary = Beatshot.schema().filter(func(e: Dictionary) -> bool: return e.key == "song")[0]
 	assert_true(song.default in song.options, "the default song has a map: %s" % [song.options])
 	assert_true(SongMaps.file("groove-120", "hard", DirAccess.get_files_at(MAPS)) == "groove-120.hard.json", "difficulty picks the file")
+
+
+# By default a song is a workout to the end: letting every target through never ends it early.
+func test_by_default_a_song_never_fails() -> void:
+	var w := world_with(range(BeatshotWorld.START_HEALTH * 2).map(func(i: int) -> Dictionary: return target(4.0 + i, 0.0)))
+	w.practice = Settings.new(Beatshot.schema(), "").values.no_fail
+	run(w, 0.0, 6.0 + BeatshotWorld.START_HEALTH * 2)
+	assert_true(not w.over() and w.escaped == BeatshotWorld.START_HEALTH * 2, "over %s, escaped %d" % [w.over(), w.escaped])
+
+
+# At game over the field empties, so no drone or gunner is left standing on the prompt and the results.
+func test_game_over_clears_the_field() -> void:
+	var w := world_with(range(BeatshotWorld.START_HEALTH + 4).map(func(i: int) -> Dictionary: return target(4.0 + i * 0.5, 0.0)))
+	run(w, 0.0, 12.0)
+	assert_true(w.over() and w.things.is_empty() and w.bolts.is_empty(), "over %s, %d things" % [w.over(), w.things.size()])

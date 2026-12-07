@@ -484,6 +484,7 @@ func think(e: Dictionary, dt: float) -> void:
 			if in_range and clear and not e.item.is_empty():
 				e.state = "aim"
 				e.timer = ai.aim_s
+				events.append({"kind": "aim", "id": e.id, "at": eyes})
 		"aim":
 			if not clear or d > ai.keep * 1.3 + 0.3:
 				e.state = "walk"
@@ -497,6 +498,8 @@ func think(e: Dictionary, dt: float) -> void:
 			if e.timer <= 0.0:
 				e.state = "aim" if clear and in_range else "walk"
 				e.timer = ai.aim_s
+				if e.state == "aim":
+					events.append({"kind": "aim", "id": e.id, "at": eyes})
 		"stagger":
 			if e.timer <= 0.0:
 				e.state = "walk"

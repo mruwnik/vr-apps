@@ -49,7 +49,8 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
   (`App.pause_for(reason, on)`, also GameFlow's count-in; paused while any reason holds; rig, HUD, page,
   hands, arms and workout run on; `pause_with_hud = false` before declare where the HUD tunes a live world: van,
   room; `/state` lists the reasons as `paused`). In a game, closing the HUD mid-play counts 3 beats on the prompt before play resumes (rhythm
-  games set `game.beat_s` from the song's tempo), and a trigger pointing at the HUD is released for
+  games set `game.beat_s` from the song's tempo, and `game.count_start = true` counts the start in too; Music's clock
+  stands still while paused), and a trigger pointing at the HUD is released for
   the app (`rig.pressed`; the HUD reads it raw). Never tell the wearer to use "the page": they can't see it.
 - Cue sounds (sfx.gd): `app.sfx.play(cue[, at])`, cues made in code: tick, go, up (a break ends), down (a break
   starts, a game ends), success, fail, threat (positional with `at`). One shared "cue sounds" volume in the HUD's general
@@ -62,6 +63,7 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
   instead of `game.finish`. It ends the game and shows, on a plate above the prompt, the song, score with NEW BEST or
   the best for `slug:difficulty`, accuracy, the timing counts, max combo, FULL COMBO, and the kcal since the start.
   Optional `full_combo` overrides its misses == 0 default; optional `note` (advice) is the board's last line.
+  With `failed` or under 70% accuracy it adds "tough going? try easy" ("try no fail" on a failed easy run).
 - Pistols: hang the gun at `PistolPose.frame(settings.values.pistol_grip_deg)` under the hand node and fire along its -Z.
   The wand's handle is the grip and the barrel stands at the grip angle to it (default 108°; shared "controls" setting).
   Firing along the wand's own -Z is a rifle or torch hold.
@@ -87,13 +89,15 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
   `user://workouts.jsonl` when the app ends if it had 30 s or more out of idle (`{app, start, duration_s, active_s,
   light_s, kcal, active_kcal, avg_met, peak_met, zones, weight_kg, [counts, hr_avg, hr_peak, circuit, circuit_run,
   step]}`; a crashed app's checkpoint is logged by the next). The HUD's workout tab (HudPanel.custom) shows now, today,
-  the last 7 days against 150 min with the streak, the circuits (Start) or the running one (skip, stop), the readout
+  this week against the goal (WHO: moderate minutes plus vigorous ones twice, Monday on; the shared `week_goal`, 150; also on the moor's board, the circuit's end card and /workouts; computed once, in tools/workouts.py, and served by the hub's `/week?moderate=&vigorous=&kcal=` with the asking app's running session; no hub, no line) with the streak, the circuits (Start) or the running one (skip, stop), the readout
   toggle and body weight (`weight_kg` in body.json, also under general). Apps that know better report it:
   `workout.count("punch")` (counts per kind, in /workout and the log) and `workout.met_hint(met)` every second or so (blend with `workout.motion_met()`, the motion model alone, kept under a hint)
   while the app's own estimate holds (a rowing machine's watts: MET ≈ 1.3 + watts / 0.25 / (1.17 * kg)); it replaces the
   motion estimate for 2 s. Hint only what motion can't see, send `maxf(workout.motion_met(), yours)`, and cap it at the
   real activity's value without the load VR takes away: about 6 for unloaded arm work (drums, swim, icefall: you stand on
-  the floor), about 8.5 only where hips and legs really work (pads); no hint where the app knows no more than motion.
+  the floor), about 8.5 only where hips and legs really work (pads); no hint where the app knows no more than motion. A
+  crouch held below a known standing height is leg work motion can't see: add `Effort.crouch_hold(depth_m)` to
+  `motion_met()` (weave, from its stance).
   Routes: `/workout` (live, per-term `parts`, session, last 20 logged), `/workout/hr?bpm=`
   (heart-rate hook: `some-strap-reader | tools/hr.py [port]`, no BLE reader yet), `/workout/circuit` and
   `/workout/go` and `/workout/split` (the circuit runner). `/state` carries `workout` (zone, met, kcal, minutes).

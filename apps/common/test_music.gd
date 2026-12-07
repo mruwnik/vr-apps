@@ -32,3 +32,20 @@ func test_beat_signal_fires_once_per_beat() -> void:
 	m.emit_until(1.6)
 	m.emit_until(2.6)
 	assert_true(seen == [0, 1, 2, 3], "got %s" % [seen])
+
+
+# A song started or running while the app is paused (the HUD, a count-in) waits: its clock stands still till unpaused.
+func test_the_clock_stands_still_while_paused() -> void:
+	var m := song()
+	m.notification(Node.NOTIFICATION_PAUSED)
+	m.play(0.0)
+	OS.delay_msec(700)
+	var held := m.time()
+	m.notification(Node.NOTIFICATION_UNPAUSED)
+	OS.delay_msec(700)
+	var ran := m.time()
+	m.notification(Node.NOTIFICATION_PAUSED)
+	OS.delay_msec(500)
+	var again := m.time()
+	assert_true(absf(held) < 0.1 and absf(ran - 0.7) < 0.15 and absf(again - ran) < 0.1, "held %.2f ran %.2f again %.2f" % [held, ran, again])
+	m.free()

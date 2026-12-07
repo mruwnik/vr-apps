@@ -20,7 +20,8 @@ goes below 0. A miss never ends the level; only death or a clear does, and the b
 the score, kills and misses. Death holds 0.6 s, then a wipe names the blow and its side ("shot from behind", "struck
 from the left", "from above"), and the scene restarts. A safety net: from the third death in a row in one scene,
 each further death makes its enemies aim and wind up 1.3x slower (at most 2.5x), until a clear or another scene; after a clear both triggers held (GameFlow) play again, and
-after First Light they start the campaign. A how-to card stands right of the board until the first kill (HUD toggle). No locomotion: you move in the room.
+after First Light they start the campaign. An enemy taking aim out of view (more than 60 degrees off where you face, or high above) plays the shared Sfx
+"threat" ping from where it stands. A how-to card stands right of the board until the first kill (HUD toggle). No locomotion: you move in the room.
 
 ## Engine
 
@@ -183,8 +184,8 @@ then (on stepping back half a metre, or when that wave is down) a last gunner an
  "outro": "Night falls, at last."}
 ```
 
-Each `level` is a level file in `campaigns/<name>/`. Play: the page's "campaign" buttons (the campaign from its first
-scene, or any scene once unlocked, going on from there). A scene opens with an ink wipe (`veil.gd`, head-locked, no
+Each `level` is a level file in `campaigns/<name>/`. Play: the HUD/page "play" buttons (the campaign from its first
+scene, any scene once unlocked, going on from there, or "free play" back to the `level` setting). A scene opens with an ink wipe (`veil.gd`, head-locked, no
 camera motion) carrying its `line`, the scene loading and the player recentred on its start while the view is
 covered (0.5 s in, 0.8 s held, 0.5 s out). A clear waits 0.8 s, then wipes to the next scene; the last clear wipes to
 `outro` and the board shows each scene's score, deaths and best, and the total (both triggers held: the campaign again).

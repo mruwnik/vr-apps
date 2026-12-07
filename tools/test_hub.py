@@ -1,3 +1,4 @@
+import datetime
 import http.client
 import json
 import os
@@ -396,3 +397,19 @@ def test_picking_another_app_stops_the_circuit(monkeypatch, tmp_path):
     assert events.index(("pick", "pads")) < len(events) - 1 and "completed=0" in events[-1][1], "pads hears it stopped"
     page = urllib.request.urlopen(f"http://127.0.0.1:{port}/workouts", timeout=3).read().decode()
     assert "workout stopped" in page and "pads" in page
+
+
+# The week for the headset (moor board, HUD, a circuit's end card): the log so far plus the app's running session, so
+# the week is computed in one place.
+def test_week_serves_the_log_and_the_running_session(monkeypatch, tmp_path):
+    log = tmp_path / "workouts.jsonl"
+    today = datetime.date.today().isoformat()
+    log.write_text(json.dumps({"app": "a", "start": f"{today}T00:00:01", "duration_s": 600, "active_s": 600,
+                               "zones": {"moderate": 600, "vigorous": 0}, "kcal": 40}) + "\n")
+    (tmp_path / "shared.json").write_text(json.dumps({"week_goal": 120}))
+    monkeypatch.setenv("VR_WORKOUTS", str(log))
+    port = serve(hub.Handler)
+    get = lambda q: json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/week{q}", timeout=3))  # noqa: E731
+    assert get("") | {"streak": 0} == {"minutes": 10, "goal": 120, "kcal": 40, "today": 10, "streak": 0}
+    live = get("?moderate=120&vigorous=60&kcal=12.5")
+    assert live["minutes"] == 14 and live["kcal"] == 52.5 and live["today"] == 13

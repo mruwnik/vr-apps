@@ -38,6 +38,7 @@ var marker := Label3D.new()
 var notice: Label3D
 var grip_before := BowScript.GRIP
 var game: GameFlow
+var results: Results
 var howto := HowToCard.new(HOWTO)
 var trail := ImmediateMesh.new()
 var trail_drawn := 0
@@ -54,7 +55,7 @@ func _ready() -> void:
 	add_board()
 	add_marker()
 	add_child(howto)
-	howto.face_from(Vector3(-1.1, 1.55, -1.2))
+	howto.face_from(Vector3(-1.45, 1.55, -1.05))
 	bow_node.released.connect(fire)
 	load_grip()
 	bow_node.calibrated.connect(save_grip)
@@ -62,6 +63,7 @@ func _ready() -> void:
 	declare(schema())
 	# Shooting is harmless and the board teaches, so a session is on from the start; the flow is the next one.
 	game = GameFlow.adopt(self, "shoot")
+	results = Results.adopt(self, game)
 	game.start()
 	game.started.connect(new_session)
 	game.stopped.connect(new_session)
@@ -106,7 +108,7 @@ static func schema() -> Array:
 	return [
 		GameFlow.action(),
 		{"key": "clear", "type": "action", "options": ["clear arrows"]},
-		{"key": "target_m", "type": "choice", "label": "butt m (pad left/right)", "options": DISTANCES, "default": "70", "group": "session"},
+		{"key": "target_m", "type": "choice", "label": "butt m (pad left/right)", "options": DISTANCES, "default": "18", "group": "session"},
 		{"key": "ends", "type": "int", "label": "ends of 6 arrows", "min": 1, "max": 12, "step": 1, "default": 6, "group": "session"},
 		{"key": "bow", "type": "choice", "options": Bows.names(), "default": "recurve", "group": "bow"},
 		f.call("peak_lb", "peak lb", 20, 80, 1, 40, "bow"),
@@ -393,6 +395,9 @@ func on_landed(r: Dictionary, shot: Dictionary, origin: Vector3, dir: Vector3, a
 		"drop_m": origin.y + reach * slope - pos.y, "drift_m": (pos - origin).dot(flat.cross(Vector3.UP)),
 	}, true)
 	var counts: bool = r.hit == "butt" and r.distance == session.distance
+	# Not positional: at 70 m the knock would be lost, and the archer wants to hear the arrow land.
+	if r.hit == "butt":
+		sfx.play("knock", null, 0.5)
 	if counts and settings.values.howto:
 		settings.change({"howto": false})
 	var was_done := session.done()
@@ -400,7 +405,8 @@ func on_landed(r: Dictionary, shot: Dictionary, origin: Vector3, dir: Vector3, a
 	shot_line = shot_words(shot, r, counts, a.trail)
 	if session.done() and not was_done:
 		new_best = session.record(BEST_PATH)
-		game.finish("%d m: %d%s" % [session.distance, session.total(), "  NEW BEST" if new_best else ""])
+		results.finish_lines(session.result_lines(session.best(BEST_PATH), new_best), session.minutes() * 60.0,
+				"success" if new_best else "down")
 	print("archery shot ", JSON.stringify({"hit": hit_name, "score": face_score, "origin": vec(origin), "dir": vec(dir), "landing": vec(pos),
 			"head": vec(shot.head), "head_dir": vec(shot.head_dir), "bow_hand": settings.values.bow_hand, "draw_in": shot.draw_in}))
 	refresh_board()
@@ -476,9 +482,7 @@ func refresh_board() -> void:
 	var lines: Array[String] = []
 	var best := session.best(BEST_PATH)
 	if session.done():
-		lines.append("%d m: %d   %s" % [session.distance, session.total(), "NEW BEST" if new_best else "best %d" % best])
-		lines.append("ends " + " ".join(session.ends.map(func(e: Array) -> String: return str(ArcherySession.sum(e)))))
-		lines.append("%d arrows in %.0f min" % [session.arrows(), session.minutes()])
+		lines.append(session.result_lines(best, new_best))
 	else:
 		lines.append("%d m   end %d of %d" % [session.distance, session.ends.size() + 1, session.end_count])
 		lines.append("this end: %s = %d" % [end_text(session.current) if session.current else "-", ArcherySession.sum(session.current)])

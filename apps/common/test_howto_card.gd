@@ -43,6 +43,7 @@ func test_a_card_between_games_hides_in_play_and_once_learned() -> void:
 	game.state = "playing"
 	card._process(0.0)
 	assert_true(not card.visible, "in play: out of the way")
+	assert_true(card.process_mode == Node.PROCESS_MODE_ALWAYS, "gone through the start's count-in, which pauses the app too")
 	game.state = "over"
 	card.learned()
 	card._process(0.0)

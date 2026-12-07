@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	var tex := RenderingServer.texture_get_rd_texture(rig.view.get_texture().get_rid())
 	var size: Vector2i = rig.view.size
 	var err := RenderingServer.get_rendering_device().texture_get_data_async(tex, 0, func(data: PackedByteArray) -> void:
-		WorkerThreadPool.add_task(encode.bind(data, size, n)))
+		Tasks.run(encode.bind(data, size, n)))
 	if err != OK:
 		in_flight -= 1
 

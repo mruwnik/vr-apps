@@ -46,6 +46,7 @@ var board := Label3D.new()
 var board_age := 0.0
 var empty_tag := Label3D.new()
 var game: GameFlow
+var kcal_at := 0.0
 var howto := HowToCard.new(HOWTO)
 
 var theta := 0.0
@@ -72,13 +73,15 @@ func _ready() -> void:
 	add_board()
 	add_empty_tag()
 	add_child(howto)
-	howto.face_from(Vector3(1.1, 1.45, -1.0))
+	# Above eye height, clear of the start prompt in front.
+	howto.face_from(Vector3(1.1, 1.85, -1.0))
 	http.route("/shoot", shoot_route)
 	http.route("/aim", func(_q: Dictionary) -> Dictionary: return auto_shot())
 	http.route("/sight", sight_pose)
 	http.route("/still", still, "image/jpeg")
 	declare([GameFlow.action(["skip stage", "auto shot"])] + SCHEMA + [RifleAtmosphere.setting(), RifleAtmosphere.quality_setting(), HowToCard.SETTING])
 	game = GameFlow.adopt(self, "start the round")
+	game.quiet_changed.connect(func(on: bool) -> void: view.quiet = on)
 	game.started.connect(start_round)
 	game.stopped.connect(func() -> void:
 		world.new_game()
@@ -129,6 +132,10 @@ func act(key: String, value: String) -> void:
 		"auto shot":
 			auto_shot()
 	refresh_board()
+
+
+func kcal() -> float:
+	return workout.effort.kcal if workout else 0.0
 
 
 # Both triggers or the START gong; the gong starts the round in the world, so the flow only follows.
@@ -302,13 +309,17 @@ func feel(e: Dictionary) -> void:
 			if settings.values.howto:
 				settings.change({"howto": false})
 		"stage":
+			if e.index == 0:
+				kcal_at = kcal()
 			if game.state != "playing":
 				game.start()
 			reload()
 			print("rifle stage %s level %d (%d targets)" % [e.name, e.level, e.count])
 		"round_end":
 			reload()
-			game.finish("round over: %d of %d  score %d  %s" % [e.hits, e.count, e.score, Best.verdict(BEST, "level %d" % e.level, e.score)])
+			var next := "level up: level %d next" % (e.level + 1) if e.up else "level %d again: hit half to go up" % e.level
+			game.finish("ROUND OVER  score %d  %s\n%d of %d hit   %s\n%.0f kcal  %d:%02d" % [e.score, Best.verdict(BEST, "level %d" % e.level, e.score),
+					e.hits, e.count, next, maxf(kcal() - kcal_at, 0.0), int(e.seconds) / 60, int(e.seconds) % 60])
 			print("rifle round end: score %d, %d of %d, level %d%s" % [e.score, e.hits, e.count, e.level, " (level up)" if e.up else ""])
 		"near":
 			print("rifle near %s: lead %.2f m, rise %.2f m" % [e.target, e.lead, e.off.y])

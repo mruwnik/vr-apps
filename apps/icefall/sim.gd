@@ -95,6 +95,8 @@ var unsupported_s := 0.0
 var head_trail: Array = []
 var clock := 0.0
 var top_s := 0.0
+# A workout circuit's break or end card: the climb holds still.
+var quieted := false
 # Summed over the routes topped since the session began; it ends once every route is topped.
 var session := {}
 
@@ -184,8 +186,17 @@ func anchored() -> Array:
 	return ["left", "right"].filter(func(s: String) -> bool: return axes[s].stuck and axes[s].held)
 
 
+# Out of quiet, a swing is measured from where the axe is then, not where it was.
+func quiet(on: bool) -> void:
+	quieted = on
+	for a: Dictionary in axes.values():
+		a.tip = Vector3.INF
+
+
 # One frame. head and hands are body-frame poses, hold says which fists are closed, kick is a pad/stick step forward.
 func tick(dt: float, head: Vector3, hands: Dictionary, hold: Dictionary, kick := false) -> Array:
+	if quieted:
+		return []
 	clock += dt
 	var events: Array = []
 	if state == "top":

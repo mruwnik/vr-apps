@@ -18,7 +18,7 @@ Both wands are blades: orange left, cyan right.
 Cut each block with its colour, along its arrow,
 as it reaches you, on the beat.
 Duck ceilings, lean round walls, miss the bombs."""
-const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
+const HOWTO_AT := Vector3(-1.35, 1.1, -1.1)
 
 @onready var view: Node3D = $View
 
@@ -36,6 +36,7 @@ var playing := false
 var game: GameFlow
 var howto := HowToCard.new(HOWTO)
 var results: Results
+var played := ""
 var lead_started_ms := 0
 var song_started := false
 var prev_now := 0.0
@@ -64,6 +65,7 @@ func _ready() -> void:
 	howto.follow(settings, game)
 	add_child(howto)
 	howto.face_from(HOWTO_AT)
+	howto.scale = Vector3.ONE * HowToCard.FAR_SCALE
 	SongPicker.adopt(self, game)
 	results = Results.adopt(self, game)
 	game.started.connect(func() -> void: play(settings.values.song))
@@ -74,9 +76,9 @@ static func schema() -> Array:
 	return [
 		GameFlow.action(),
 		HowToCard.SETTING,
-		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
+		{"key": "song", "type": "choice", "label": "song (next play)", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
 				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
-		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
+		{"key": "difficulty", "type": "choice", "label": "difficulty (next play)", "default": "normal", "options": SongMaps.DIFFICULTIES,
 				"note": "easy: blocks on the beat, one at a time, easy swings · normal: some off-beats and doubles · hard: more of both and quicker changes of direction"},
 		{"key": "haptics", "type": "bool", "label": "haptics", "default": true},
 		{"key": "quality", "type": "choice", "label": "graphics (low: no glow, sparks or trails)", "default": "high", "options": ["low", "high"], "group": "look"},
@@ -111,7 +113,7 @@ func act(key: String, value: String) -> void:
 
 func status() -> Dictionary:
 	var s := world.state()
-	return {"playing": playing, "song": slug, "time": snappedf(prev_now, 0.1), "score": s.score,
+	return {"playing": playing, "song": song_name(), "time": snappedf(prev_now, 0.1), "score": s.score,
 			"combo": "%d (best %d)" % [s.combo, s.max_combo], "cuts": s.cuts, "misses": s.misses,
 			"health": "no fail" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max], "over": s.over,
 			"stand": hint if hint else "on the line", "flow": flow_summary()}.merged(game.status())
@@ -144,6 +146,7 @@ func _physics_process(delta: float) -> void:
 		stand.position.z = world.stand_z
 	hint = SlashSim.stand_hint(head_at(), world.stand_z, world.spd)
 	stand.light(hint == "")
+	view.stage.between = not (game and game.state == "playing")
 	view.refresh(now, phase(now), 60.0 / world.bpm)
 	rescan_age += delta
 	if rescan_age > RESCAN_S:
@@ -174,8 +177,8 @@ func step(now: float, delta: float) -> void:
 		stop()
 	if game and game.state == "playing" and not playing:
 		howto.learned()
-		results.finish(world.tally().merged({"headline": "GAME OVER" if world.over else "SONG COMPLETE", "slug": settings.values.song,
-				"song": music.title if music.title != "" else settings.values.song, "difficulty": settings.values.difficulty,
+		results.finish(world.tally().merged({"headline": "GAME OVER" if world.over else "SONG COMPLETE", "failed": world.over, "slug": settings.values.song,
+				"song": song_name(), "difficulty": settings.values.difficulty,
 				"seconds": clampf(now, 0.0, music.duration)}))
 
 
@@ -206,6 +209,7 @@ func play(new_slug: String) -> void:
 		push_error("slash: map or song unreadable: " + new_slug)
 		return
 	slug = file.get_basename()
+	played = SongMaps.shown(settings)
 	var v := settings.values
 	world.health_max = 0 if v.no_fail else v.health
 	world.wall_top = v.wall_m
@@ -316,7 +320,7 @@ func add_board() -> void:
 func refresh_board() -> void:
 	var s := world.state()
 	var life := "no fail" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max]
-	board.text = "%d\ncombo %d   health %s%s%s" % [s.score, s.combo, life, "\nGAME OVER" if s.over else "", "\n" + hint if hint else ""]
+	board.text = "%s\n%d\ncombo %d   health %s%s%s" % [song_name(), s.score, s.combo, life, "\nGAME OVER" if s.over else "", "\n" + hint if hint else ""]
 
 
 # --- flow ---
@@ -345,3 +349,8 @@ func flow_route(q: Dictionary) -> Dictionary:
 	var v := settings.values
 	var file := SongMaps.file(str(q.get("song", v.song)), str(q.get("difficulty", v.difficulty)), DirAccess.get_files_at(MAPS))
 	return check_flow(file, str(q.get("strict", ""))) if file else {"error": "no map for that song"}
+
+
+# The song played (it stays until the next play, as a HUD pick waits for it), else the one picked.
+func song_name() -> String:
+	return played if game and game.state != "idle" and played != "" else SongMaps.shown(settings)

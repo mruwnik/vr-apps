@@ -18,6 +18,14 @@ def log_path(port: int) -> Path:
     return LIVE_LOG if port == 8081 else ROOT / ".testdata" / str(port) / USERDIR / "workouts.jsonl"
 
 
+def goal(log: Path) -> int:
+    """The weekly goal in minutes: the shared "week_goal" setting beside the log (user://shared.json)."""
+    try:
+        return int(json.loads((log.parent / "shared.json").read_text()).get("week_goal", GOAL))
+    except (OSError, ValueError):
+        return GOAL
+
+
 def append(path: Path, record: dict) -> None:
     with open(path, "a") as f:
         f.write(json.dumps(record) + "\n")
@@ -51,9 +59,31 @@ def day_seconds(log: list[dict]) -> dict:
     return out
 
 
-def week(log: list[dict], today: str) -> dict:
-    """The last 7 days' active minutes (moderate and up) against the guideline 150, today's, and the streak of days
-    with an active minute ending today or, while today has none yet, yesterday (workout.gd's week, for the headset)."""
+def moderate_equivalent_s(s: dict) -> float:
+    """WHO: a vigorous minute counts as two moderate ones (a log from before zones were kept: its active seconds)."""
+    z = s.get("zones")
+    return z.get("moderate", 0) + 2 * z.get("vigorous", 0) if z else s.get("active_s", 0)
+
+
+def week_minutes(log: list[dict], today: str) -> float:
+    """Moderate-equivalent minutes in today's week (Monday 00:00 on). A session crossing the week's edge counts the
+    share of it inside, spread evenly over its length (the headset gets it from the hub's /week)."""
+    d = datetime.date.fromisoformat(today)
+    monday = datetime.datetime.combine(d - datetime.timedelta(days=d.weekday()), datetime.time())
+    lo, hi = monday.timestamp(), (monday + datetime.timedelta(days=7)).timestamp()
+    total = 0.0
+    for s in sessions_only(log):
+        t0 = datetime.datetime.fromisoformat(s["start"]).timestamp()
+        dur = s.get("duration_s", 0)
+        inside = min(t0 + dur, hi) - max(t0, lo)
+        share = (inside / dur if dur else float(lo <= t0 < hi)) if inside >= 0 else 0.0
+        total += moderate_equivalent_s(s) * max(share, 0.0)
+    return round(total / 60, 1)
+
+
+def week(log: list[dict], today: str, goal: int = GOAL) -> dict:
+    """This week's moderate-equivalent minutes against the goal, today's active minutes, and the streak of days with an
+    active minute ending today or, while today has none yet, yesterday; the week's kcal."""
     secs = day_seconds(log)
     end = datetime.date.fromisoformat(today)
     day = lambda i: (end - datetime.timedelta(days=i)).isoformat()  # noqa: E731
@@ -61,8 +91,18 @@ def week(log: list[dict], today: str) -> dict:
     streak = 0
     while secs.get(day(i), 0) >= 60:
         streak, i = streak + 1, i + 1
-    return {"minutes": round(sum(secs.get(day(i), 0) for i in range(7)) / 60, 1),
-            "today": round(secs.get(today, 0) / 60, 1), "goal": GOAL, "streak": streak}
+    d = datetime.date.fromisoformat(today)
+    monday = (d - datetime.timedelta(days=d.weekday())).isoformat()
+    kcal = sum(s.get("kcal", 0) for s in sessions_only(log) if monday <= s["start"][:10] <= today)
+    return {"minutes": week_minutes(log, today), "today": round(secs.get(today, 0) / 60, 1), "goal": goal,
+            "streak": streak, "kcal": round(kcal, 1)}
+
+
+def live_session(moderate_s: float, vigorous_s: float, kcal: float) -> dict:
+    """An app's running session, not logged yet, for week() (the hub's /week)."""
+    return {"start": datetime.datetime.now().isoformat(timespec="seconds"), "duration_s": 0,
+            "zones": {"moderate": moderate_s, "vigorous": vigorous_s}, "active_s": moderate_s + vigorous_s,
+            "kcal": kcal}
 
 
 def per_day(sessions: list[dict], today: str, days: int = DAYS) -> list[dict]:
@@ -127,18 +167,18 @@ def form(path: str, label: str, cls: str = "s") -> str:
     return f'<form method="post" action="{html.escape(path)}"><button class={cls}>{label}</button></form>'
 
 
-def page(sessions: list[dict], today: str, circuits: list, running: dict | None, message: str = "") -> str:
+def page(sessions: list[dict], today: str, circuits: list, running: dict | None, message: str = "",
+         goal: int = GOAL) -> str:
     e = html.escape
     days = per_day(sessions, today)
-    w = week(sessions, today)
-    share = min(w["minutes"] / w["goal"], 1)
-    week_kcal = sum(d["kcal"] for d in days[-7:])
-    head = (f'<p><b>{w["minutes"]:g}</b> of {w["goal"]} active minutes in the last 7 days · {week_kcal:.0f} kcal · '
-            f'today {w["today"]:g} · '
+    w = week(sessions, today, goal)
+    share = min(w["minutes"] / max(w["goal"], 1), 1)
+    head = (f'<p><b>{w["minutes"]:.0f} of {w["goal"]} min this week</b> · {w["kcal"]:.0f} kcal · '
+            f'today {w["today"]:g} active · '
             f'streak {w["streak"]} day{"" if w["streak"] == 1 else "s"}</p>'
             f'<div class=goal><div style="width:{share * 100:.0f}%"></div></div>'
-            '<p class=note>Active means moderate effort or harder (3 MET and up), estimated from how your head and '
-            'hands move; 150 minutes a week is the adult guideline.</p>')
+            '<p class=note>The WHO guideline: 150 minutes a week of moderate effort (3 to 6 MET), a vigorous minute '
+            'counting as two; the week starts on Monday. Effort is estimated from how your head and hands move.</p>')
     flash = f'<div class=flash>{e(message)}</div>' if message else ""
     run = ""
     if running and running["state"] == "running":

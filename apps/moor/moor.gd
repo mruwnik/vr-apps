@@ -25,10 +25,16 @@ func _ready() -> void:
 			{"key": "board", "type": "choice", "options": ["welcome", "dev journal"], "default": "welcome", "label": "board"}])
 	# The moor is where a session starts: the menu opens on the workouts.
 	hud.panel.show_tab("workout")
+	apply_settings()
 
 func apply_settings() -> void:
 	night.journal = settings.values.board == "dev journal"
 	night.refresh_sign(true)
+	# declare applies the settings before it adds the workout; _ready applies them again after.
+	if workout:
+		workout.fetch_week(func() -> void:
+			night.week = Workout.week_line(workout.week_now)
+			night.refresh_sign(true))
 
 func act(key: String, _value: String) -> void:
 	if key == "ground":

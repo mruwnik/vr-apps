@@ -55,7 +55,7 @@ func select(title: String) -> void:
 		return
 	var e: Dictionary = found[0]
 	pending = title
-	WorkerThreadPool.add_task(func() -> void:
+	Tasks.run(func() -> void:
 		var tex := Backgrounds.load_texture(e)
 		(func() -> void:
 			if pending == title:

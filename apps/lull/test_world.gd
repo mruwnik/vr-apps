@@ -149,6 +149,13 @@ func test_a_gunner_with_sight_shoots_the_player_dead_and_a_hedge_hides_the_playe
 	assert_true("shot" not in kinds(ev) and w.over == "", "behind a hedge: %s" % [kinds(ev)])
 
 
+# Taking aim is an event (the app pings a threat the player can't see).
+func test_taking_aim_is_an_event() -> void:
+	var w := world(level([], [gunner(0, -4)]))
+	var aims: Array = run(w, 1.0).filter(func(e: Dictionary) -> bool: return e.kind == "aim")
+	assert_true(aims.size() == 1 and aims[0].at.distance_to(Vector3(0, 1.5, -4)) < 0.6, "aim: %s" % [aims])
+
+
 # The death says where it came from: a gunner ahead, a swing from the left.
 func test_a_death_says_where_it_came_from() -> void:
 	for c in [[gunner(0, -6), "shot", Vector3.FORWARD], [brawler(-1.0, 0.0, "club", {"aim_s": 0.1}), "swing", Vector3.LEFT]]:

@@ -54,5 +54,10 @@ func record(path: String) -> bool:
 	return Best.offer(path, key(), total())
 
 
+func result_lines(best_total: int, new_best: bool) -> String:
+	return "%d m: %d   %s\nends %s\n%d arrows" % [distance, total(), "NEW BEST" if new_best else "best %d" % best_total,
+			" ".join(ends.map(func(e: Array) -> String: return str(sum(e)))), arrows()]
+
+
 func minutes() -> float:
 	return (Time.get_ticks_msec() - started_ms) / 60000.0

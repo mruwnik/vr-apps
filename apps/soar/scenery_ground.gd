@@ -261,7 +261,7 @@ func start(c: Dictionary, lod: int) -> void:
 	var t := terrain
 	var rect: Rect2 = c.rect
 	var hole: Rect2 = c.hole if lod == 0 else Rect2()
-	WorkerThreadPool.add_task(func() -> void:
+	Tasks.run(func() -> void:
 		var g := grid(t, rect, SPACINGS[lod], hole)
 		var ib := index_buffer(g.n, hole, rect.position, g.spacing) if hole.has_area() else PackedInt32Array()
 		finish.call_deferred(c, lod, g, ib))

@@ -68,6 +68,7 @@ func _ready() -> void:
 	game.by_triggers = false
 	game.how = SWING_IN
 	game.stopped.connect(restart)
+	game.quiet_changed.connect(func(on: bool) -> void: sim.quiet(on))
 	game.show_prompt()
 
 

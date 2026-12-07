@@ -146,3 +146,20 @@ func test_a_clean_big_swing_beats_a_noisy_small_wiggle() -> void:
 	assert_true(clean.summary().avg_met > noisy.summary().avg_met + 1.5,
 			"clean swing %.2f vs noisy wiggle %.2f" % [clean.summary().avg_met, noisy.summary().avg_met])
 	assert_true(clean.summary().avg_met > 4.0, "clean swing %.2f" % clean.summary().avg_met)
+
+
+# Weaving: the head dodges 0.3 m to a side and back every 2 s. Sideways travel counts like walking it (WALK per m/s, the
+# slack lost at each turn), about what moving the body's mass sideways costs: light, not idle.
+func test_lateral_dodges_count_as_sideways_travel() -> void:
+	var e := run(60, func(t: float) -> Array:
+		var d := Vector3(0.3 * sin(TAU * t / 2.0), 0, 0)
+		return [HEAD + d, LEFT + d, RIGHT + d])
+	assert_true(e.parts.walk > 0.7 and e.met > 1.9 and e.met < 2.6, "weaving %.2f MET (walk %.2f)" % [e.met, e.parts.walk])
+
+
+# Holding a crouch is leg work motion can't see (the head is still). Only an app that knows the wearer's standing height
+# can tell a held crouch from sitting down: it adds crouch_hold to motion_met in its hint.
+func test_a_held_crouch_costs_by_its_depth() -> void:
+	var cases := [[0.0, 0.0], [Effort.CROUCH_FREE, 0.0], [0.3, 1.5], [Effort.CROUCH_FULL, Effort.CROUCH_MET], [0.9, Effort.CROUCH_MET]]
+	for c in cases:
+		assert_near(Effort.crouch_hold(c[0]), c[1], 0.1, "%.2f m down" % c[0])

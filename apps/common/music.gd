@@ -21,6 +21,8 @@ var emitted := -1
 var started_ms := 0
 var started_from := 0.0
 var playing := false
+# While the app is paused: when it paused, so the wall clock skips the pause.
+var paused_ms := -1
 # Without an audio device the player never advances; the wall clock stands in after this long.
 const DEVICE_GRACE_S := 0.5
 
@@ -59,6 +61,9 @@ func load_data(data: Dictionary) -> void:
 func play(from := 0.0) -> void:
 	player.play(from)
 	started_ms = Time.get_ticks_msec()
+	# The player pauses itself only when the tree pauses, not when it starts already paused.
+	player.stream_paused = paused_ms >= 0
+	paused_ms = started_ms if paused_ms >= 0 else -1
 	started_from = from
 	playing = true
 	emitted = beats.bsearch(from, true) - 1
@@ -74,17 +79,29 @@ func _process(_delta: float) -> void:
 		emit_until(time())
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		paused_ms = Time.get_ticks_msec()
+	elif what == NOTIFICATION_UNPAUSED and paused_ms >= 0:
+		started_ms += Time.get_ticks_msec() - paused_ms
+		paused_ms = -1
+
+
+func wall() -> float:
+	return ((paused_ms if paused_ms >= 0 else Time.get_ticks_msec()) - started_ms) / 1000.0
+
+
 func clock_stalled() -> bool:
-	var wall := (Time.get_ticks_msec() - started_ms) / 1000.0
-	return wall > DEVICE_GRACE_S and player.get_playback_position() == started_from
+	return wall() > DEVICE_GRACE_S and player.get_playback_position() == started_from
 
 
 func time() -> float:
 	if not playing:
 		return started_from + latency_offset
 	if clock_stalled():
-		return started_from + (Time.get_ticks_msec() - started_ms) / 1000.0 + latency_offset
-	var heard := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+		return started_from + wall() + latency_offset
+	var mixing := AudioServer.get_time_since_last_mix() if paused_ms < 0 else 0.0
+	var heard := player.get_playback_position() + mixing - AudioServer.get_output_latency()
 	return heard + latency_offset
 
 
