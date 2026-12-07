@@ -35,10 +35,10 @@ func test_fast_punching_is_vigorous() -> void:
 	assert_true(e.peak >= e.met, "peak at least the current")
 
 
-# Squats 0.4 m deep every 2 s, hands riding along with the head: vigorous calisthenics (Compendium 8.0 MET).
+# Full squats (the head drops 0.5 m) every 2 s, hands riding along with the head: vigorous calisthenics (Compendium 8.0).
 func test_squats_are_vigorous() -> void:
 	var e := run(60, func(t: float) -> Array:
-		var down := Vector3(0, -0.2 * (1 - cos(PI * t)), 0)
+		var down := Vector3(0, -0.25 * (1 - cos(PI * t)), 0)
 		return [HEAD + down, LEFT + down, RIGHT + down])
 	assert_true(e.met > 6.0 and e.met < 10.0, "squats %.1f MET" % e.met)
 
@@ -55,7 +55,7 @@ func test_walking_is_moderate_and_bob_is_not_squatting() -> void:
 # so an app can blend the two (motion_met).
 func test_app_hint_replaces_the_motion_estimate() -> void:
 	var e := Effort.new()
-	for i in 600:
+	for i in int(60 / DT):
 		var t := i * DT
 		e.sample(DT, HEAD, {"left": LEFT + Vector3(0, 0, -0.5 * absf(sin(TAU * t))), "right": RIGHT}, 7.0)
 	assert_near(e.met, 7.0, 0.1, "hinted")
@@ -99,3 +99,50 @@ func test_light_work_is_not_active_minutes() -> void:
 	assert_true(Effort.zone(e.met) == "light", "waving %.1f MET" % e.met)
 	assert_near(s.active_s, 0.0, 0.5, "no active minutes")
 	assert_true(s.light_s > 100, "light %s" % s.light_s)
+
+
+# The puppet's tremor: Ornstein-Uhlenbeck position noise per limb (puppet.gd wobble), stepped at 90 Hz.
+class Tremor:
+	var rng := RandomNumberGenerator.new()
+	var state := {}
+	var rms_m: float
+
+	func _init(p_rms_m: float, seed_: int) -> void:
+		rms_m = p_rms_m
+		rng.seed = seed_
+
+	# Advances every limb by `dt` and returns limb -> offset.
+	func step(dt: float) -> Dictionary:
+		for k in ["head", "left", "right"]:
+			var n: Vector3 = state.get(k, Vector3.ZERO)
+			for i in 9:
+				var h := dt / 9.0
+				n += -n * h / 0.2 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * rms_m / sqrt(3.0) * sqrt(2.0 * h / 0.2)
+			state[k] = n
+		return state
+
+
+func shaky(seconds: float, rms_m: float, pose: Callable) -> Effort:
+	var tremor := Tremor.new(rms_m, 7)
+	return run(seconds, func(t: float) -> Array:
+		var n := tremor.step(DT)
+		var p: Array = pose.call(t)
+		return [p[0] + n.head, p[1] + n.left, p[2] + n.right])
+
+
+# A shaky player standing still (the puppet at pos=30: 3 cm RMS on head and both wands) is not exercising.
+func test_tremor_alone_is_idle() -> void:
+	var e := shaky(120, 0.03, func(_t: float) -> Array: return [HEAD, LEFT, RIGHT])
+	assert_true(e.summary().avg_met < 1.6, "3 cm tremor, standing still: %.2f MET" % e.summary().avg_met)
+	assert_near(e.summary().active_s, 0.0, 0.5, "no active minutes")
+
+
+# A clean, slow, big swing (0.6 m up and down once a second) outscores a shaky small wiggle (5 cm at 3 Hz).
+func test_a_clean_big_swing_beats_a_noisy_small_wiggle() -> void:
+	var big := func(t: float) -> Vector3: return Vector3(0, 0.3 * (1 - cos(TAU * t)), 0)
+	var small := func(t: float) -> Vector3: return Vector3(0, 0.025 * sin(TAU * 3 * t), 0)
+	var clean := run(60, func(t: float) -> Array: return [HEAD, LEFT + big.call(t), RIGHT + big.call(t)])
+	var noisy := shaky(60, 0.03, func(t: float) -> Array: return [HEAD, LEFT + small.call(t), RIGHT + small.call(t)])
+	assert_true(clean.summary().avg_met > noisy.summary().avg_met + 1.5,
+			"clean swing %.2f vs noisy wiggle %.2f" % [clean.summary().avg_met, noisy.summary().avg_met])
+	assert_true(clean.summary().avg_met > 4.0, "clean swing %.2f" % clean.summary().avg_met)

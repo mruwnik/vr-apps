@@ -1,39 +1,61 @@
+class_name PaddleApp
 extends App
 
 # Paddle a kayak (or a canoe) with the wands as the paddle's grips. The boat is the frame of reference: the play space
 # rides in it, level, turning only with the boat's heading. Physics in boat.gd, the outing in session.gd.
 # An outing starts with both triggers held (GameFlow) in the posture you'll paddle in: that seats you. Holding menu
-# re-seats you at any time.
+# (recenter) re-seats you at any time.
 
 const DECK_AT := Vector3(0.0, 0.42, -0.85)
 const DECK_TILT := -0.9
-const CARD_AT := Vector3(0.0, 1.5, -2.2)
-const ARROW_AT := Vector3(0.0, 0.25, -2.0)
+const CARD_AT := Vector3(0.0, 1.45, -2.0)
+# The shared card is sized for a wall a step away; this one stands out over the bow.
+const CARD_SCALE := 1.4
+const ARROW_AT := Vector3(0.0, 0.7, -2.4)
 const READOUT_EVERY_S := 0.1
 const CATCH_PULSE := 0.25
 const NOTE_S := 4.0
-# Head this far above or below the seated eye for this long: offer to re-seat.
+# Head this far above or below the seated eye for this long: offer to recenter.
 const SLUMP_M := 0.25
 const SLUMP_S := 2.0
 const SAME_SIDE := 6
-const OFF_PACE := Color(1.0, 0.45, 0.75)
-const ON_PACE := Color(0.5, 1.0, 0.55)
+const GRIP_CURL := 0.75
+# A straight stroke yaws the boat about 0.1 rad/s back and forth and surges it under 1 m/s^2: the vignette waits for
+# more (a turn, a bump into a rock).
+const TURN_DEADZONE := 0.15
+const ACCEL_FROM := 2.0
+const HINT_EVERY_S := 1.0
+const COACHING := {
+	"dip": "lower a hand: the blade must go in the water",
+	"reach": "longer strokes: reach to your feet, pull to your hip",
+}
+# Bright on the dark plate at a dimmed headset brightness.
+const OFF_PACE := Color(1.0, 0.72, 0.2)
+const ON_PACE := Color(0.45, 1.0, 0.5)
+const DECK_W := 0.86
 const KAYAK_HOWTO := """HOW TO PADDLE
 Hold the wands as the paddle's shaft, a little wider than your shoulders.
-Stroke: lower one hand to dip that blade by your feet and pull it back to your hip, turning your torso with it. Then the other side.
-Arc on the deck: how far round the blade swept. 80° and more is a long stroke.
+Stroke: lower one hand to dip that blade by your feet, pull it back
+to your hip and turn your torso with it. Then the other side.
+Arc on the deck: how far round the blade swept; 80° or more is long.
 Turn: a wide sweep on the outside, or strokes on one side only.
 Brake: push the blade forward.
-Get into the posture you will paddle in (sit or stand) before you start. Hold menu to re-seat."""
+An outing ends after its laps, at the river's finish or after the last
+interval; menu, game, finish ends it sooner.
+Sit or stand as you will paddle, then start. Hold menu to recenter."""
 const CANOE_HOWTO := """HOW TO PADDLE A CANOE
 One blade, below your lower hand; the upper hand holds the grip on top.
 Stroke: dip it by your feet and pull back to your hip, shaft upright.
-The canoe turns away from the side you paddle on: switch sides every few strokes to go straight.
+The canoe turns away from the side you paddle on:
+switch sides every few strokes to go straight.
 Turn: wide sweeps on the outside. Brake: push the blade forward.
-Get into the posture you will paddle in (sit or stand) before you start. Hold menu to re-seat."""
+An outing ends after its laps, at the river's finish or after the last
+interval; menu, game, finish ends it sooner.
+Sit or stand as you will paddle, then start. Hold menu to recenter."""
 const SCHEMA := [
 	{"key": "course", "type": "choice", "default": "lake", "options": ["lake", "river"], "label": "course", "group": "outing"},
 	{"key": "mode", "type": "choice", "default": "free", "options": PaddleSession.MODES, "label": "mode", "group": "outing"},
+	{"key": "laps", "type": "int", "default": 3, "min": 1, "max": 20, "step": 1, "label": "lake laps (free; 640 m each)", "group": "outing"},
 	{"key": "boat", "type": "choice", "default": "kayak", "options": ["kayak", "canoe"], "label": "boat", "group": "outing"},
 	{"key": "eye_height", "type": "float", "default": 0.8, "min": 0.4, "max": 1.4, "step": 0.05, "label": "seated eye height above water m", "group": "outing"},
 	{"key": "paddle_m", "type": "float", "default": 2.15, "min": 1.9, "max": 2.6, "step": 0.05, "label": "kayak paddle length m", "group": "outing"},
@@ -55,10 +77,10 @@ var view := PaddleBoatView.new()
 var ghost := Node3D.new()
 var deck := Label3D.new()
 var target_label := Label3D.new()
-var card := Label3D.new()
+var cards := {"kayak": HowToCard.new(KAYAK_HOWTO), "canoe": HowToCard.new(CANOE_HOWTO)}
 var plate := MeshInstance3D.new()
 var arrow := MeshInstance3D.new()
-var comfort := PaddleComfort.new()
+var comfort := SoarComfort.new()
 var flow: GameFlow
 var since_readout := 0.0
 var built := ""
@@ -69,6 +91,8 @@ var slumped_s := 0.0
 var same_side := 0
 var last_side := ""
 var last_vel := Vector3.ZERO
+var since_hint := 0.0
+var kcal_at := 0.0
 
 
 func _ready() -> void:
@@ -79,14 +103,17 @@ func _ready() -> void:
 	add_child(view)
 	add_ghost()
 	add_deck()
+	comfort.turn_deadzone = TURN_DEADZONE
+	comfort.accel_from = ACCEL_FROM
 	rig.camera.add_child(comfort)
 	rig.on_home = sit_here
-	rig.home_note = "re-seated"
+	rig.home_note = "recentered"
 	rig.puppet.room_frame = true
 	session.meter.stroke.connect(on_stroke)
 	http.route("/paddle", func(_q: Dictionary) -> Dictionary: return paddle_state())
 	http.route("/chase", chase, "image/jpeg")
-	declare([GameFlow.action(["finish", "re-seat"])] + SCHEMA)
+	declare([GameFlow.action(["finish", "recenter"])] + SCHEMA + [HowToCard.SETTING])
+	(get_tree().get_first_node_in_group("hands") as Hands).held = GRIP_CURL
 	flow = GameFlow.adopt(self, "start in this posture")
 	flow.started.connect(begin)
 	flow.stopped.connect(restart)
@@ -97,8 +124,7 @@ func apply_settings() -> void:
 	comfort.strength = v.vignette
 	session.boat.travel = v.travel
 	session.eye = Vector3(0.0, v.eye_height, PaddleSession.EYE.z)
-	card.text = CANOE_HOWTO if v.boat == "canoe" else KAYAK_HOWTO
-	var outing := "%s %s %s %s" % [v.course, v.mode, v.boat, v.current]
+	var outing := "%s %s %s %s %s" % [v.course, v.mode, v.boat, v.current, v.laps]
 	if outing != built or (v.boat == "kayak" and session.boat.paddle_m != v.paddle_m):
 		built = outing
 		restart()
@@ -111,7 +137,7 @@ func restart() -> void:
 	if v.boat == "kayak":
 		session.boat.paddle_m = v.paddle_m
 	session.start(v.course, v.mode, v.boat, v.current, {"count": v.intervals, "hard_s": float(v.hard_s), "easy_s": float(v.easy_s),
-			"hard_split": float(v.hard_split), "easy_split": float(v.easy_split), "hard_rate": float(v.hard_rate), "easy_rate": float(v.easy_rate)})
+			"hard_split": float(v.hard_split), "easy_split": float(v.easy_split), "hard_rate": float(v.hard_rate), "easy_rate": float(v.easy_rate)}, v.laps)
 	scenery.build(session.course)
 	view.build(session.boat)
 	ghost.visible = false
@@ -122,14 +148,15 @@ func restart() -> void:
 func begin() -> void:
 	sit_here()
 	restart()
-	say("go: your first stroke starts the clock")
+	kcal_at = kcal()
+	say("go: the first stroke starts the clock")
 
 
 func act(key: String, value: String) -> void:
 	if key == "game" and value == "finish":
 		end()
 		return
-	if key == "game" and value == "re-seat":
+	if key == "game" and value == "recenter":
 		sit_here()
 		return
 	flow.act(key, value)
@@ -140,7 +167,15 @@ func end() -> void:
 		return
 	if session.running:
 		session.finish()
-	flow.finish(session.result if session.result != "" else "stopped")
+	flow.finish(summed_up() if session.result != "" else "stopped")
+
+
+func summed_up() -> String:
+	return "%s\n%.0f kcal" % [session.result, kcal() - kcal_at]
+
+
+func kcal() -> float:
+	return workout.effort.kcal if workout else 0.0
 
 
 func sit_here() -> void:
@@ -169,7 +204,8 @@ func _physics_process(delta: float) -> void:
 	ghost.visible = not g.is_empty() and session.running
 	if ghost.visible:
 		ghost.transform = Transform3D(Basis(Vector3.UP, g.yaw), g.pos)
-	card.visible = flow.state == "idle"
+	for kind: String in cards:
+		cards[kind].visible = kind == session.boat.kind and settings.values.howto and flow.state == "idle"
 	note_left -= delta
 	since_readout += delta
 	if since_readout >= READOUT_EVERY_S:
@@ -192,18 +228,33 @@ func paddle(delta: float) -> void:
 		"lap":
 			say("lap %d: %s" % [session.course.laps, PaddleMeter.clock(session.clock)])
 		"finish":
+			settings.change({"howto": false})
 			for hand in [rig.left, rig.right]:
 				rig.pulse(hand, 0.6, 0.4)
-			flow.finish(session.result)
+			flow.finish(summed_up())
 	check_seat(delta)
+	hint_effort(delta)
+	if note_left <= 0.0 and session.meter.coach() != "":
+		say(COACHING[session.meter.coach()])
 
 
-# A head well above or below where it was seated (stood up, slumped): offer a re-seat.
+# The meter's effort to the workout layer about once a second while strokes land (PaddleMeter.met).
+func hint_effort(delta: float) -> void:
+	since_hint += delta
+	if since_hint < HINT_EVERY_S:
+		return
+	since_hint = 0.0
+	var met := session.meter.met(workout.motion_met(), body.settings.values.weight_kg)
+	if not is_nan(met):
+		workout.met_hint(met)
+
+
+# A head well above or below where it was seated (stood up, slumped): offer to recenter.
 func check_seat(delta: float) -> void:
 	var off: float = (session.seat * rig.camera.position).y - session.eye.y
 	slumped_s = slumped_s + delta if absf(off) > SLUMP_M else 0.0
 	if slumped_s > SLUMP_S:
-		say("head %.2f m %s: hold menu to re-seat" % [absf(off), "high" if off > 0.0 else "low"])
+		say("head %.2f m %s: hold menu to recenter" % [absf(off), "high" if off > 0.0 else "low"])
 
 
 # The grip point of a wand: where the palm closes on the shaft.
@@ -230,6 +281,8 @@ func readout() -> void:
 	var gap := session.ghost_gap()
 	if not is_nan(gap):
 		second = "%s   ghost %+.1f s" % [PaddleMeter.clock(session.clock), gap]
+	elif session.mode == "race the ghost" and session.ghost.is_empty():
+		second = "%s   no ghost yet: this run sets it" % PaddleMeter.clock(session.clock)
 	lines.append(second)
 	lines.append(where())
 	if note_left > 0.0:
@@ -255,7 +308,8 @@ func where() -> String:
 	var off := rad_to_deg(wrapf(atan2(-to.x, -to.z) - session.boat.yaw, -PI, PI))
 	var side := "ahead" if absf(off) < 10.0 else ("%.0f° %s" % [absf(off), "left" if off > 0.0 else "right"])
 	var name := "start line" if c.next == PaddleCourse.LAKE_BUOYS.size() - 1 else "buoy %d" % (c.next + 1)
-	return "%s: %d m %s   laps %d" % [name, to.length(), side, c.laps]
+	var goal := "lap %d/%d" % [mini(c.laps + 1, session.laps), session.laps] if session.mode == "free" else "laps %d" % c.laps
+	return "%s: %d m %s   %s" % [name, to.length(), side, goal]
 
 
 # The deck arrow points (level, in the boat) at where to go next.
@@ -308,40 +362,35 @@ func add_ghost() -> void:
 # The readout lies on the foredeck on a dark plate, tilted up toward the eyes; the how-to card stands over the bow.
 func add_deck() -> void:
 	var tilt := Basis(Vector3.RIGHT, DECK_TILT)
-	for l: Label3D in [deck, target_label, card]:
+	for l: Label3D in [deck, target_label]:
 		l.pixel_size = 0.001
-		l.font_size = 40
-		l.outline_size = 8
+		l.font_size = 56
+		l.outline_size = 12
 		l.outline_modulate = Color(0, 0, 0)
-		l.modulate = Color(0.95, 1.0, 0.97)
+		l.modulate = Color(1, 1, 1)
 		l.render_priority = 2
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.width = DECK_W / l.pixel_size
 		view.add_child(l)
-	deck.transform = Transform3D(tilt, DECK_AT)
-	target_label.font_size = 48
-	target_label.transform = Transform3D(tilt, DECK_AT + tilt * Vector3(0.0, 0.135, 0.0))
+	deck.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	deck.transform = Transform3D(tilt, DECK_AT + tilt * Vector3(0.0, 0.1, 0.0))
+	target_label.font_size = 64
+	target_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	target_label.transform = Transform3D(tilt, DECK_AT + tilt * Vector3(0.0, 0.12, 0.0))
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.6, 0.48)
+	quad.size = Vector2(DECK_W + 0.06, 0.6)
 	plate.mesh = quad
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.03, 0.05, 0.07, 0.8)
+	dark.albedo_color = Color(0.02, 0.03, 0.04, 0.93)
 	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.render_priority = 1
 	plate.material_override = dark
-	plate.transform = Transform3D(tilt, DECK_AT + tilt * Vector3(0.0, 0.08, -0.005))
+	plate.transform = Transform3D(tilt, DECK_AT + tilt * Vector3(0.0, -0.01, -0.005))
 	view.add_child(plate)
-	card.font_size = 48
-	card.pixel_size = 0.0016
-	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card.width = 1000.0
-	card.transform = Transform3D(Basis.IDENTITY, CARD_AT)
-	var back := MeshInstance3D.new()
-	var board := QuadMesh.new()
-	board.size = Vector2(1.75, 1.25)
-	back.mesh = board
-	back.material_override = plate.material_override
-	back.position = Vector3(0, 0, -0.01)
-	card.add_child(back)
+	for c: HowToCard in cards.values():
+		c.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * CARD_SCALE), CARD_AT)
+		view.add_child(c)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 0.1

@@ -305,17 +305,17 @@ func test_board_stands_clear_of_where_the_tree_falls() -> void:
 func test_board_teaches_then_judges_the_fall_in_plain_words() -> void:
 	var s := WoodcutSim.new()
 	s.new_tree(90.0)
-	var fresh := "\n".join(WOODCUT.board_lines(s, {})).to_lower()
+	var fresh := "\n".join(WOODCUT.board_lines(s, null)).to_lower()
 	assert_true("trigger" in fresh and "notch" in fresh and "back cut" in fresh and "arrow" in fresh, fresh)
 	s.phase = "splitting"
 	s.fall_deg = 98.0
 	s.error_deg = 8.0
-	var felled := "\n".join(WOODCUT.board_lines(s, {}))
+	var felled := "\n".join(WOODCUT.board_lines(s, null))
 	assert_true("8° off the flag" in felled and "deg" not in felled, felled)
 	s.phase = "done"
 	s.swings = 40
-	var done := "\n".join(WOODCUT.board_lines(s, {"swings": 35, "s": 70}))
-	assert_true("40 swings" in done and "best 35" in done and "new tree" in done, done)
+	var done := "\n".join(WOODCUT.board_lines(s, 35.0))
+	assert_true("40 swings" in done and "best 35" in done, done)
 
 
 # The last split ends the game with the verdict on the floating prompt; the shared restart (both triggers, or the
@@ -332,7 +332,7 @@ func test_finished_tree_restarts_with_the_shared_gesture() -> void:
 	app.sim.error_deg = 4.0
 	app.sim.phase = "done"
 	app.finish_tree()
-	assert_true(app.game.state == "over" and "4° off the flag" in app.game.result, "over: %s %s" % [app.game.state, app.game.result])
+	assert_true(app.game.state == "over" and "chop again" in app.game.prompt.text, "over: %s %s" % [app.game.state, app.game.prompt.text])
 	app.game.start()
 	assert_true(app.sim.phase == "standing" and app.sim.swings == 0, "new tree: %s %d" % [app.sim.phase, app.sim.swings])
 	for n: Node in [app.view, app.game, app.axe, app]:

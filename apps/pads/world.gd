@@ -19,8 +19,12 @@ const GUIDE := [
 const GUIDE_BEAT_S := 0.6
 const GUIDE_LEAD_S := 1.0
 const GUIDE_NEXT_S := 1.2
+# A warm-up swing comes this many times at most: some players can't duck or lean far enough.
+const GUIDE_TRIES := 3
 
 var good_speed := 3.0
+# full, gentle (PadSim.CLEAR_M) or off: no swings.
+var defence := "full"
 var southpaw := false
 var beat_s := 0.5
 var stance := Vector3(0, 1.6, 0)
@@ -39,6 +43,8 @@ var song_t := 0.0
 var warned := false
 var guide_step := 0
 var guide_wait := 0.0
+var guide_tries := 0
+var guide_again := false
 
 # This round's punches, each with "state": pending, landed or missed, "hand" and "pos" for the stance.
 var punches: Array[Dictionary] = []
@@ -106,7 +112,7 @@ static func fresh_round(slug: String) -> Dictionary:
 
 func load_events(events: Array) -> void:
 	punches.assign(events.filter(func(e: Dictionary) -> bool: return e.kind == "punch").map(punch_for))
-	swings.assign(events.filter(func(e: Dictionary) -> bool: return e.kind == "swing").map(
+	swings.assign(events.filter(func(e: Dictionary) -> bool: return e.kind == "swing" and defence != "off").map(
 			func(e: Dictionary) -> Dictionary: return e.merged({"state": "pending"})))
 	song_t = 0.0
 	for s in trail:
@@ -177,6 +183,14 @@ func begin_guide() -> void:
 
 func next_guide() -> void:
 	guide_step += 1
+	guide_tries = 0
+	guide_again = false
+	if guide_step < GUIDE.size() and GUIDE[guide_step].has("swing") and defence == "off":
+		guide_step = GUIDE.size()
+	issue_guide()
+
+
+func issue_guide() -> void:
 	guide_wait = 0.0
 	punches.clear()
 	swings.clear()
@@ -200,16 +214,22 @@ func guide_text() -> String:
 	if g.has("punch"):
 		var p: Dictionary = punches[0]
 		return "%s: hit the yellow mitt with your %s fist" % [PadSim.say(g.punch, p.hand), PadSim.SIDE_WORDS[p.hand]]
+	if guide_tries > 0:
+		return "lean further: move your head a hand's width" if g.swing == "straight" else "duck lower: bend your knees"
 	if g.swing == "straight":
 		return "a straight at your face: slip, lean your head a hand's width to the side"
-	return "a hook: duck, drop your head 20 cm under it"
+	return "a hook: duck, drop your head %d cm under it" % roundi(PadSim.CLEAR_M[defence] * 100.0)
 
 
-# A warm-up punch waits until it lands (any way), a swing comes again until it is dodged.
+# A warm-up punch waits until it lands (any way), a swing comes again until it is dodged or tried GUIDE_TRIES times.
 func step_guide(dt: float) -> void:
 	if guide_wait > 0.0:
 		guide_wait -= dt
-		if guide_wait <= 0.0:
+		if guide_wait > 0.0:
+			return
+		if guide_again:
+			issue_guide()
+		else:
 			next_guide()
 		return
 	for p in punches:
@@ -217,10 +237,15 @@ func step_guide(dt: float) -> void:
 			guide_wait = GUIDE_NEXT_S
 	for s in swings:
 		if s.state == "slipped":
+			guide_again = false
 			guide_wait = GUIDE_NEXT_S
 		elif s.state == "hit":
-			guide_step -= 1
+			guide_tries += 1
+			guide_again = guide_tries < GUIDE_TRIES
 			guide_wait = GUIDE_NEXT_S
+			if not guide_again:
+				var how := "slipping" if s.swing == "straight" else "ducking"
+				happened.append({"kind": "guide", "step": guide_step, "text": "moving on: practise %s in the rounds" % how})
 
 
 # --- punches ---
@@ -230,7 +255,7 @@ func step_guide(dt: float) -> void:
 # two frames. In the warm-up a punch waits as long as it takes and its timing is not judged.
 func step_punches(t: float, dt: float, fists: Dictionary) -> void:
 	for p in punches:
-		if p.state == "pending" and t > p.t + PadSim.LATE_S and phase == "round":
+		if p.state == "pending" and late(p, t):
 			p.state = "missed"
 			missed += 1
 			this_round.missed += 1
@@ -310,7 +335,7 @@ func step_swings(t: float, head: Vector3) -> void:
 		var g0: Variant = PadSim.glove(s.swing, s.get("seen", t) - s.t)
 		var g1: Variant = PadSim.glove(s.swing, t - s.t)
 		s.seen = t
-		if g0 != null and g1 != null and PadSim.glove_hits(g0, g1, head_prev - stance, head - stance):
+		if g0 != null and g1 != null and PadSim.glove_hits(g0, g1, head_prev - stance, head - stance, PadSim.CLEAR_M[defence]):
 			s.state = "hit"
 			hurts += 1
 			this_round.hurts += 1
@@ -333,11 +358,21 @@ func swing_now() -> Dictionary:
 	return {}
 
 
+# Past the moment punch p could still land: never in the warm-up, which waits for the player.
+func late(p: Dictionary, t: float) -> bool:
+	return phase != "guide" and t > p.t + PadSim.LATE_S
+
+
+# Whether punch p still wants hitting at t: its mitt is held up for it and its call shown.
+func waiting(p: Dictionary, t: float) -> bool:
+	return p.state == "pending" and not late(p, t)
+
+
 # The combo being called or thrown at song time t: its punches, or [] between combos.
 func call_at(t: float) -> Array:
 	var lead := PadSim.CALL_BEATS * beat_s
 	for p in punches:
-		if p.t + PadSim.LATE_S < t:
+		if late(p, t):
 			continue
 		var combo := punches.filter(func(q: Dictionary) -> bool: return q.combo == p.combo)
 		return combo if t >= combo[0].t - lead else []

@@ -20,7 +20,7 @@ static func read(path: String) -> Dictionary:
 
 static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 	var c := LullCheck.new()
-	c.dict(l, "", ["format", "name", "floor", "player", "obstacles", "items", "waves", "board", "gunless"])
+	c.dict(l, "", ["format", "name", "floor", "player", "obstacles", "items", "waves", "board", "card", "lights", "gunless"])
 	if l.get("format") != FORMAT:
 		c.fail("format", "must be \"%s\"" % FORMAT)
 	if c.dict(l.get("floor", {}), "floor", ["size"]):
@@ -29,8 +29,9 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		c.vec(l.player, "at", "player", 2)
 		c.number(l.player, "yaw", "player", -INF, false)
 	c.flag(l, "gunless", "")
-	if l.has("board"):
-		c.vec(l, "board", "", 3)
+	for spot in ["board", "card"]:
+		if l.has(spot):
+			c.vec(l, spot, "", 3)
 	var obstacles := c.list(l, "obstacles", "")
 	for i in obstacles.size():
 		var p := LullCheck.at("obstacles", i)
@@ -40,18 +41,13 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		c.vec(obstacles[i], "at", p, 3)
 		c.vec(obstacles[i], "size", p, 3, true)
 		c.number(obstacles[i], "yaw", p, -INF, false)
-	var items := c.list(l, "items", "", false)
-	for i in items.size():
-		var p := LullCheck.at("items", i)
-		if not c.dict(items[i], p, ["weapon", "at", "yaw"]):
-			continue
-		c.one_of(items[i], "weapon", p, cat.weapons)
-		c.vec(items[i], "at", p, 3)
-		c.number(items[i], "yaw", p, -INF, false)
+	check_items(c, l, "", cat)
 	var obstacle_ids := {}
 	for o in obstacles:
 		if o is Dictionary and o.get("id", "") != "":
 			obstacle_ids[o.id] = true
+	if l.has("lights") and not obstacle_ids.has(l.lights):
+		c.fail("lights", "no obstacle has id %s" % [l.lights])
 	var waves := c.list(l, "waves", "")
 	var ids := {}
 	for i in waves.size():
@@ -61,8 +57,9 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		ids[id] = i
 	for i in waves.size():
 		var p := LullCheck.at("waves", i)
-		if not c.dict(waves[i], p, ["id", "trigger", "delay", "spawns"]):
+		if not c.dict(waves[i], p, ["id", "trigger", "delay", "spawns", "items"]):
 			continue
+		check_items(c, waves[i], p, cat)
 		trigger(c, waves[i].get("trigger"), p + ".trigger", ids, obstacle_ids)
 		c.number(waves[i], "delay", p, 0.0, false)
 		var spawns := c.list(waves[i], "spawns", p)
@@ -72,6 +69,17 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		if waves[i] is Dictionary and waits_on(waves, i, ids, {}):
 			c.fail("cycle", "wave %s waits on itself through \"cleared\" triggers" % waves[i].get("id"))
 	return c.errors
+
+
+static func check_items(c: LullCheck, d: Dictionary, path: String, cat: Dictionary) -> void:
+	var items := c.list(d, "items", path, false)
+	for i in items.size():
+		var p := LullCheck.at(LullCheck.at(path, "items"), i)
+		if not c.dict(items[i], p, ["weapon", "at", "yaw"]):
+			continue
+		c.one_of(items[i], "weapon", p, cat.weapons)
+		c.vec(items[i], "at", p, 3)
+		c.number(items[i], "yaw", p, -INF, false)
 
 
 static func trigger(c: LullCheck, t: Variant, path: String, ids: Dictionary, obstacle_ids: Dictionary) -> void:
@@ -140,7 +148,9 @@ static func gun_in_reach(l: Dictionary, cat: Dictionary) -> bool:
 	# One on a ledge never comes down, whatever its keep.
 	var comes_close := func(s: Dictionary) -> bool: return s.at.size() == 2 and s.get("keep", cat.ai[s.ai].keep) <= CLOSE_M
 	var start := Vector2(l.player.at[0], l.player.at[1])
-	var on_table: bool = l.get("items", []).any(func(i: Dictionary) -> bool:
+	# Items a wave brings count: a gun that lands within reach later still answers.
+	var items: Array = l.waves.reduce(func(acc: Array, w: Dictionary) -> Array: return acc + w.get("items", []), l.get("items", []))
+	var on_table: bool = items.any(func(i: Dictionary) -> bool:
 		return cat.weapons[i.weapon].has("gun") and Vector2(i.at[0], i.at[2]).distance_to(start) <= REACH_M)
 	var to_take := spawns.any(func(s: Dictionary) -> bool: return comes_close.call(s) and cat.weapons.get(s.get("weapon", ""), {}).has("gun"))
 	return on_table or to_take or spawns.all(comes_close)

@@ -59,3 +59,12 @@ func test_wands_are_assigned_to_the_hand_they_are_in() -> void:
 	for c in cases:
 		assert_true(Body.holding_swapped(head, 0.0, c[0], c[1], c[2]) == c[3], c[4])
 	assert_true(Body.holding_swapped(head, PI, Vector3(0.3, 1.0, 0.1), Vector3(-0.3, 1.0, 0.1), true) == false, "turned round: by name")
+
+
+# An arm raised past the face (a paddle's recovery stroke) fades instead of filling the view; arms in front stay solid.
+func test_arms_fade_near_the_eyes() -> void:
+	var eye := Vector3(0, 1.6, 0)
+	assert_near(Body.fade(eye, Vector3(-0.2, 1.6, 0.05), Vector3(0.2, 1.6, 0.05)), 0.0, 0.01, "across the face: gone")
+	assert_near(Body.fade(eye, Vector3(0.2, 1.4, -0.1), Vector3(0.3, 1.1, -0.4)), 1.0, 0.01, "low and ahead: solid")
+	var mid := Body.fade(eye, Vector3(-0.2, 1.6, -0.2), Vector3(0.2, 1.6, -0.2))
+	assert_true(mid > 0.0 and mid < 1.0, "in between: partly faded (%s)" % mid)

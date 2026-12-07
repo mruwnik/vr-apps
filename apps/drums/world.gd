@@ -12,6 +12,14 @@ const BOTH_S := 0.08
 # A roll wants this many hits a second (tools/drumsflow.py ROLL_HZ); each scores ROLL_POINTS times (1 + strength).
 const ROLL_MIN_HZ := 4.0
 const ROLL_POINTS := 10
+# A strike on the wrong part of the drum (skin for rim, rim for skin) scores this share of a hit's points.
+const WRONG_SHARE := 0.25
+# The advice: a lean in the hits' median offset at least LEAN_S, with LEAN_SHARE of them on that side, over LEAN_HITS
+# hits or more, points at the latency setting; a song under WEAK_ACCURACY suggests easy.
+const LEAN_S := 0.06
+const LEAN_SHARE := 0.75
+const LEAN_HITS := 8
+const WEAK_ACCURACY := 0.7
 # A tip must come back this far in front of a face before it can strike it again.
 const REARM_M := 0.015
 
@@ -23,6 +31,7 @@ var streak := 0
 var best_streak := 0
 var hits := 0
 var misses := 0
+var wrong := 0
 var roll_hits := 0
 var strikes := 0
 var last_timing := ""
@@ -46,6 +55,7 @@ func new_game(chart: Array, p_stance: Vector3) -> void:
 	best_streak = 0
 	hits = 0
 	misses = 0
+	wrong = 0
 	roll_hits = 0
 	strikes = 0
 	last_timing = ""
@@ -105,6 +115,14 @@ func strike(h: Dictionary) -> void:
 		return
 	var offset: float = h.t - n.t
 	var base := BeatJudge.shot_points(offset)
+	if (n.kind == "rim") != h.rim:
+		n.state = "wrong"
+		n.points = maxi(roundi(base * (1.0 + s) * WRONG_SHARE), 1)
+		wrong += 1
+		score += n.points
+		last_timing = "wrong part"
+		happened.append(e.merged({"kind": "wrong", "note": i, "offset": offset, "points": n.points}, true))
+		return
 	streak = streak + 1 if absf(offset) <= BeatJudge.NEAR_BEAT_S else 0
 	best_streak = maxi(best_streak, streak)
 	n.state = "hit"
@@ -119,7 +137,7 @@ func strike(h: Dictionary) -> void:
 
 
 # The open note on the strike's drum it is for (-1 for none): a rim strike wants a rim note, a face strike a don, a
-# big hit (or its second stick) or a roll; the nearest in time.
+# big hit (or its second stick) or a roll; the nearest in time. Failing that, a don or rim note on the other part.
 func note_for(h: Dictionary) -> int:
 	var best := -1
 	var best_off := INF
@@ -127,9 +145,11 @@ func note_for(h: Dictionary) -> int:
 		var n := notes[i]
 		if n.t - WINDOW_S > h.t:
 			break
-		if n.drum != h.drum or (n.kind == "rim") != h.rim:
+		var other: bool = (n.kind == "rim") != h.rim
+		if n.drum != h.drum or (other and n.kind not in ["don", "rim"]):
 			continue
-		var off: float = absf(h.t - n.t)
+		# The right part wins over any note on the wrong one.
+		var off: float = absf(h.t - n.t) + (WINDOW_S * 2.0 if other else 0.0)
 		var ok: bool
 		match n.kind:
 			"roll":
@@ -138,7 +158,7 @@ func note_for(h: Dictionary) -> int:
 			"big":
 				ok = off <= WINDOW_S and (n.state == "open" or (n.sides.size() == 1 and h.side not in n.sides and h.t - n.t - n.offset <= BOTH_S))
 			_:
-				ok = off <= WINDOW_S and n.state == "open"
+				ok = absf(h.t - n.t) <= WINDOW_S and n.state == "open"
 		if ok and off < best_off:
 			best = i
 			best_off = off
@@ -153,6 +173,7 @@ func close(t: float) -> void:
 			n.state = "miss"
 			misses += 1
 			streak = 0
+			last_timing = "miss"
 			happened.append({"kind": "miss", "note": first, "t": n.t, "drum": n.drum})
 		first += 1
 
@@ -175,4 +196,20 @@ static func roll_needs(n: Dictionary) -> int:
 
 
 func full_combo() -> bool:
-	return misses == 0 and short_rolls() == 0 and single_bigs() == 0 and first == notes.size()
+	return misses == 0 and wrong == 0 and short_rolls() == 0 and single_bigs() == 0 and first == notes.size()
+
+
+# A line for the results: the hits' steady lean, if any, pointing at the latency setting; a weak song on anything above
+# easy suggesting easy. "" when all's well.
+func advice(difficulty: String) -> String:
+	var lines: Array[String] = []
+	var offsets: Array = notes.filter(func(n: Dictionary) -> bool: return n.state == "hit").map(func(n: Dictionary) -> float: return n.offset)
+	offsets.sort()
+	if offsets.size() >= LEAN_HITS:
+		var median: float = offsets[offsets.size() / 2]
+		var same := offsets.filter(func(o: float) -> bool: return signf(o) == signf(median)).size()
+		if absf(median) >= LEAN_S and same >= LEAN_SHARE * offsets.size():
+			lines.append("you're hitting ~%d ms %s: try the latency setting" % [roundi(absf(median) * 1000.0), "late" if median > 0.0 else "early"])
+	if difficulty != "easy" and accuracy() < WEAK_ACCURACY:
+		lines.append("tough going? try easy")
+	return "\n".join(lines)

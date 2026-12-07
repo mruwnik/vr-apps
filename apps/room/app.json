@@ -1,5 +1,6 @@
 {
   "name": "Room setup",
   "summary": "Floor, boundary, forward and furniture, with buttons in the air.",
-  "description": "Every app reads the result (~/.config/vr/room.json): the floor at y 0, the room centre at the origin, and a grid wall that fades in near the boundary. Point a wand at a floating button (Floor, Boundary, Forward, Obstacles) and pull the trigger to pick what the trigger does next, in any order and as often as you like; each shows when it is done. The grip undoes. Save or Done writes the room."
+  "description": "Every app reads the result (~/.config/vr/room.json): the floor at y 0, the room centre at the origin, and a grid wall that fades in near the boundary. Point a wand at a floating button (Floor, Boundary, Forward, Obstacles) and pull the trigger to pick what the trigger does next, in any order and as often as you like; each shows when it is done. The grip undoes. Save or Done writes the room.",
+  "kind": "tool"
 }

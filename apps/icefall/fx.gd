@@ -7,8 +7,11 @@ extends Node3D
 const RATE := 22050
 const VOICES := 6
 const MARKS := 40
-const WHY := {"weak": "too slow: swing harder", "glancing": "too glancing: swing square on",
-		"angle": "turn the pick into the ice", "pumped": "pumped: rest first"}
+const WHY := {"weak": "too slow:\nswing harder", "glancing": "too glancing:\nswing square on",
+		"angle": "turn the pick\ninto the ice", "pumped": "pumped:\nrest first"}
+const WARN := Color(1.0, 0.85, 0.6)
+# Said below the axe, nearer eye level, where it's read without looking up.
+const SAY_BELOW := Vector3(0, -0.4, 0.15)
 const CHIP := Color(0.9, 0.97, 1.0)
 const MARK := Color(0.2, 0.35, 0.5)
 const SAY_S := 1.6
@@ -109,17 +112,19 @@ func burst(at: Vector3, dir: Vector3, amount: int, speed: float, color: Color, s
 func say(text: String, at: Vector3, color: Color) -> void:
 	var l := Label3D.new()
 	l.text = text
-	l.font_size = 56
+	l.font_size = 60
 	l.pixel_size = 0.0016
-	l.outline_size = 14
+	l.outline_size = 0
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
+	var plate := HowToCard.back(l)
 	add_child(l)
-	l.global_position = at + Vector3(0, 0.12, 0.12)
+	l.global_position = at + SAY_BELOW
 	var t := create_tween()
-	t.tween_property(l, "position:y", l.position.y + 0.15, SAY_S)
+	t.tween_property(l, "position:y", l.position.y + 0.1, SAY_S)
 	t.parallel().tween_property(l, "modulate:a", 0.0, SAY_S).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(plate.material_override, "albedo_color:a", 0.0, SAY_S).set_ease(Tween.EASE_IN)
 	t.tween_callback(l.queue_free)
 
 
@@ -155,11 +160,11 @@ func event(e: Dictionary) -> void:
 		"skid":
 			play("scrape", e.at, -4.0)
 			burst(e.at, Vector3(0, -0.5, 1).normalized(), 10, 1.2, CHIP, 0.006)
-			say(WHY[e.why], e.at, Color(1.0, 0.55, 0.35))
+			say(WHY[e.why], e.at, WARN)
 		"crack":
 			play("crack", e.at)
 			burst(e.at, Vector3.BACK, 24, 2.5, CHIP, 0.02)
-			say("cracked out", e.at, Color(1.0, 0.55, 0.35))
+			say("cracked out", e.at, WARN)
 		"feet":
 			play("crunch", e.at)
 			burst(e.at, Vector3.BACK, 8, 1.0, CHIP, 0.008)

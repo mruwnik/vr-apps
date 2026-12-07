@@ -109,9 +109,9 @@ func test_controls_tab_shows_what_applies() -> void:
 	var shown := func(pistols: bool) -> Array:
 		return Controls.schema(pistols, Controls.stick_seen(path)).filter(func(e: Dictionary) -> bool: return not e.get("hidden", false)).map(
 				func(e: Dictionary) -> String: return e.key)
-	assert_true(shown.call(false) == [], "wands only, no pistols: nothing")
+	assert_true(shown.call(false) == ["dominant_hand"], "wands only, no pistols: the hand only")
 	Controls.note_profile("/interaction_profiles/htc/vive_controller", path)
-	assert_true(shown.call(true) == ["pistol_grip_deg"], "wands, pistols: the grip")
+	assert_true(shown.call(true) == ["dominant_hand", "pistol_grip_deg"], "wands, pistols: the grip")
 	Controls.note_profile("/interaction_profiles/valve/index_controller", path)
-	assert_true(shown.call(false) == ["stick_flick", "stick_return"], "a stick seen: its thresholds")
+	assert_true(shown.call(false) == ["dominant_hand", "stick_flick", "stick_return"], "a stick seen: its thresholds")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

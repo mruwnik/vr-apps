@@ -217,6 +217,19 @@ func test_a_perfect_player_clears_every_committed_map() -> void:
 				"%s: %d/%d kills, health %d, escaped %d" % [f, w.kills, due.size(), w.health, w.escaped])
 
 
+# The results board's numbers: a scripted song shot on, on, early and late, with the last target let go.
+func test_a_song_tallies_its_timings_misses_and_best_combo() -> void:
+	var w := world_with([target(10.0, -60.0), target(11.0, -30.0), target(12.0, 0.0), target(13.0, 30.0), target(14.0, 60.0)])
+	var t := 8.0
+	for shot in [[10.0, 10.0], [11.0, 11.0], [11.9, 12.0], [13.1, 13.0]]:
+		t = run(w, t, shot[0])
+		var th: Dictionary = w.targets().filter(func(x: Dictionary) -> bool: return x.t == shot[1])[0]
+		w.shoot("r", GUN, aim_at(w, th.id), shot[0])
+	run(w, t, 16.0)
+	var r := w.tally()
+	assert_true(r.timings == {"on": 2, "early": 1, "late": 1} and r.misses == 1 and r.max_combo == 2 and r.score == w.score, "%s" % [r])
+
+
 class FakeView extends Node3D:
 	var events: Array = []
 	var times: Array = []

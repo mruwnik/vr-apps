@@ -13,6 +13,7 @@ const END_N := 5.0
 const MIN_PULL_S := 0.15
 const SYNC := 0.4
 const KEEP := 60
+const RATE_S := 6.0
 const NAMES := {"crawl": "front crawl", "breast": "breaststroke", "fly": "butterfly"}
 # Share of the arm's length ahead of the shoulder where the pull starts.
 const CATCH := {"crawl": 0.45, "breast": 0.4, "fly": 0.45}
@@ -22,16 +23,22 @@ const ALIGN := 0.6
 # Breaststroke: the slide and glide may brake as much as the pull pushed (palms forward brake several times that).
 const SLIDE_BRAKE := 1.0
 const TIPS := {
-	"catch": "reach further forward before you pull",
-	"align": "turn your palm to face back as you pull",
-	"pull": "pull all the way through to your hip",
-	"air": "bring your arm forward through the air",
-	"slide": "slide your hands forward together, palms in",
+	"crawl": {"catch": "reach further forward before you pull", "align": "turn your palm to face back as you pull",
+			"pull": "pull all the way through to your hip", "air": "bring your arm forward through the air"},
+	"fly": {"catch": "reach both arms further forward before you pull", "align": "turn both palms to face back as you pull",
+			"pull": "pull both arms through to your hips", "air": "swing both arms forward through the air"},
+	"breast": {"catch": "start with your hands together out in front", "align": "angle your palms out and back as you sweep",
+			"pull": "sweep out wider and pull back to your chest", "slide": "slide your hands forward together, palms in"},
 }
 
 var arm := 0.6
 var strokes: Array[Dictionary] = []
 var hands := {"left": fresh(), "right": fresh()}
+
+
+func reset() -> void:
+	strokes.clear()
+	hands = {"left": fresh(), "right": fresh()}
 
 
 static func fresh() -> Dictionary:
@@ -81,7 +88,7 @@ func judge(t: float, h: Dictionary, o: Dictionary) -> Dictionary:
 	var failed: Array = checks.keys().filter(func(k: String) -> bool: return not checks[k])
 	var s := {"kind": kind, "t": t, "seconds": t - h.start, "catch": h.reach / arm, "align": align, "length": h.to_z - h.from_z,
 			"recovery": recovery, "impulse": h.impulse, "work": h.work * (2.0 if both else 1.0),
-			"tip": TIPS[failed[0]] if failed.size() > 0 else ""}
+			"tip": TIPS[kind][failed[0]] if failed.size() > 0 else ""}
 	strokes.append(s)
 	if strokes.size() > KEEP:
 		strokes.pop_front()
@@ -95,9 +102,10 @@ func counts() -> Dictionary:
 	return c
 
 
-# Strokes a minute over the last few (crawl counts each arm, the others both arms together).
-func rate() -> float:
-	var recent := strokes.slice(-5)
+# Strokes a minute over the last RATE_S up to `now` (crawl counts each arm, the others both arms together); 0 once
+# you stop.
+func rate(now: float) -> float:
+	var recent := strokes.filter(func(s: Dictionary) -> bool: return s.t > now - RATE_S)
 	if recent.size() < 2:
 		return 0.0
 	return 60.0 * (recent.size() - 1) / maxf(recent[-1].t - recent[0].t, 1e-3)

@@ -4,6 +4,8 @@ extends App
 # (world.gd) owns targets, bullets and score; view.gd draws it; gun.gd is the drawn rifle on the same frame the
 # ray is taken from.
 
+# The best score per level: the range adapts its level, so scores at different levels don't compare.
+const BEST := "user://rifle_best.json"
 const BOARD_AT := Vector3(-1.1, 1.25, -1.0)
 const BOARD_REFRESH_S := 0.15
 const RELOAD_S := 0.6
@@ -19,7 +21,7 @@ Bolt: grab the knob, pull it back, let go.
 Empty: hold the front hand under the magazine.
 Both triggers or the START gong: start a round."""
 const SCHEMA := [
-	{"key": "trigger_hand", "type": "choice", "default": "right", "options": ["right", "left"], "label": "trigger hand", "group": "rifle"},
+	{"key": "trigger_hand", "type": "choice", "default": "dominant", "options": ["right", "left"], "label": "trigger hand", "group": "rifle"},
 	{"key": "sights", "type": "choice", "default": "irons", "options": ["irons", "scope"], "label": "sights", "group": "rifle"},
 	{"key": "power", "type": "float", "default": 4.0, "min": 2.0, "max": 8.0, "step": 0.5, "label": "scope power x", "group": "rifle"},
 	{"key": "action", "type": "choice", "default": "bolt", "options": ["bolt", "semi"], "label": "action", "group": "rifle"},
@@ -270,6 +272,9 @@ func pull_trigger() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud and hud.captures(rig.side(rear())):
 		return
+	# A circuit's end card: the gun is down, so a shot at the gong can't start a round.
+	if game.quiet:
+		return
 	if not action.fire():
 		buzz(rear(), 0.15, 0.01)
 		view.sound.play("dry", frame.origin)
@@ -303,7 +308,7 @@ func feel(e: Dictionary) -> void:
 			print("rifle stage %s level %d (%d targets)" % [e.name, e.level, e.count])
 		"round_end":
 			reload()
-			game.finish("round over: %d of %d" % [e.hits, e.count])
+			game.finish("round over: %d of %d  score %d  %s" % [e.hits, e.count, e.score, Best.verdict(BEST, "level %d" % e.level, e.score)])
 			print("rifle round end: score %d, %d of %d, level %d%s" % [e.score, e.hits, e.count, e.level, " (level up)" if e.up else ""])
 		"near":
 			print("rifle near %s: lead %.2f m, rise %.2f m" % [e.target, e.lead, e.off.y])
@@ -397,7 +402,8 @@ func refresh_board() -> void:
 	var lines := ["RANGE   level %d" % world.level, "score %d   best %d" % [world.score, world.best]]
 	match world.phase:
 		"idle":
-			lines.append("both triggers or the START gong" if not world.played else "round over: %d of %d\nboth triggers or the gong again" % [world.hits, world.launched])
+			if not (game and game.quiet):
+				lines.append("both triggers or the START gong" if not world.played else "round over: %d of %d\nboth triggers or the gong again" % [world.hits, world.launched])
 		"stage":
 			lines.append("%s   %d / %d" % [RifleWorld.STAGES[world.stage].to_upper(), world.stage_hits, world.stage_count])
 		"break":

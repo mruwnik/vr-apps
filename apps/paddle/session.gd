@@ -1,7 +1,8 @@
 class_name PaddleSession
 extends RefCounted
 
-# One outing: the boat on a course, the meter, and the mode's goal. Free: lake laps, or down the river to its finish.
+# One outing: the boat on a course, the meter, and the mode's goal. Free: `laps` of the lake, or down the river to its
+# finish.
 # Intervals: hard and easy blocks with target split and rate, from the first stroke. Race: one lap of the lake or the
 # river to its finish, against a ghost of your best run (user://paddle_ghost_<course>_<boat>.json). The clock starts
 # at the first stroke; the outing ends at the river's finish, a race's lap or the last interval, with a summary.
@@ -15,12 +16,17 @@ var boat := PaddleBoat.new()
 var course := PaddleCourse.new()
 var meter := PaddleMeter.new()
 var mode := "free"
+var laps := 3
 var seat := Transform3D.IDENTITY
 var eye := EYE
-# Intervals: [{kind, seconds, split, rate}]; block is the current one, -1 before the first stroke, size() when done.
+# Intervals: [{kind, seconds, split, rate, [on_target]}]; block is the current one, -1 before the first stroke, size()
+# when done.
 var plan: Array = []
 var block := -1
 var block_left := 0.0
+var block_from_m := 0.0
+# meter.water_m when the clock started.
+var from_m := 0.0
 var clock := 0.0
 var running := false
 # The run finished (race): strokes after it don't start another.
@@ -43,8 +49,9 @@ func sit(head: Transform3D) -> void:
 	seat = Transform3D(turn, eye - turn * head.origin)
 
 
-func start(course_kind: String, session_mode: String, boat_kind := "kayak", current := 0.8, intervals := {}) -> void:
+func start(course_kind: String, session_mode: String, boat_kind := "kayak", current := 0.8, intervals := {}, free_laps := 3) -> void:
 	mode = session_mode
+	laps = free_laps
 	course = PaddleCourse.new(course_kind, current)
 	var travel := boat.travel
 	var paddle_m: float = boat.paddle_m if boat.kind == boat_kind else PaddleBoat.PRESETS[boat_kind].paddle_m
@@ -97,13 +104,15 @@ func tick(dt: float, left: Transform3D, right: Transform3D) -> String:
 		running = true
 		block = 0
 		block_left = plan[0].seconds if not plan.is_empty() else 0.0
+		block_from_m = meter.water_m
+		from_m = meter.water_m
 	var event := course.advance(boat)
 	if running:
 		clock += dt
 		record(dt)
 		if step_plan(dt):
 			event = "finish"
-	if event == "lap" and mode == "race the ghost":
+	if event == "lap" and (mode == "race the ghost" or (mode == "free" and course.laps >= laps)):
 		event = "finish"
 	if event == "finish":
 		if not running:
@@ -119,6 +128,9 @@ func step_plan(dt: float) -> bool:
 	block_left -= dt
 	if block_left > 0.0:
 		return false
+	var b: Dictionary = plan[block]
+	b.on_target = b.seconds / maxf(meter.water_m - block_from_m, 0.1) * 500.0 <= b.split
+	block_from_m = meter.water_m
 	block += 1
 	if block < plan.size():
 		block_left += plan[block].seconds
@@ -148,8 +160,15 @@ func finish() -> void:
 
 
 func summary() -> String:
-	var avg := clock / meter.distance_m * 500.0 if meter.distance_m > 1.0 else INF
-	return "%.2f km   avg %s /500m   %d strokes" % [meter.distance_m / 1000.0, PaddleMeter.clock(avg), meter.strokes]
+	var paddled := meter.water_m - from_m
+	var avg := clock / paddled * 500.0 if paddled > 1.0 else INF
+	var lines := ["%.2f km   %d strokes" % [meter.distance_m / 1000.0, meter.strokes], "avg %s /500m through the water" % PaddleMeter.clock(avg)]
+	if not plan.is_empty():
+		var on := func(kind: String) -> String:
+			var of := plan.filter(func(b: Dictionary) -> bool: return b.kind == kind)
+			return "%s %d/%d" % [kind, of.filter(func(b: Dictionary) -> bool: return b.get("on_target", false)).size(), of.size()]
+		lines.append("on target: %s   %s" % [on.call("hard"), on.call("easy")])
+	return "\n".join(lines)
 
 
 func race_verdict() -> String:

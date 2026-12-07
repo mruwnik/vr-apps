@@ -13,6 +13,12 @@ const TAIL_S := 2.0
 const CUT_MS := 125.0
 # tools/addsong.py drops maps in while the game runs; the song list picks them up this often.
 const RESCAN_S := 2.0
+const HOWTO := """HOW TO PLAY
+Both wands are blades: orange left, cyan right.
+Cut each block with its colour, along its arrow,
+as it reaches you, on the beat.
+Duck ceilings, lean round walls, miss the bombs."""
+const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
 
 @onready var view: Node3D = $View
 
@@ -28,6 +34,8 @@ var rescan_age := 0.0
 var slug := ""
 var playing := false
 var game: GameFlow
+var howto := HowToCard.new(HOWTO)
+var results: Results
 var lead_started_ms := 0
 var song_started := false
 var prev_now := 0.0
@@ -53,7 +61,11 @@ func _ready() -> void:
 	http.route("/head", head)
 	declare(schema())
 	game = GameFlow.adopt(self)
+	howto.follow(settings, game)
+	add_child(howto)
+	howto.face_from(HOWTO_AT)
 	SongPicker.adopt(self, game)
+	results = Results.adopt(self, game)
 	game.started.connect(func() -> void: play(settings.values.song))
 	game.stopped.connect(stop)
 
@@ -61,6 +73,7 @@ func _ready() -> void:
 static func schema() -> Array:
 	return [
 		GameFlow.action(),
+		HowToCard.SETTING,
 		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
 				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
 		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
@@ -160,7 +173,10 @@ func step(now: float, delta: float) -> void:
 	if world.over or now > music.duration + TAIL_S:
 		stop()
 	if game and game.state == "playing" and not playing:
-		game.finish("%s  score %d" % ["GAME OVER" if world.over else "song done", world.state().score])
+		howto.learned()
+		results.finish(world.tally().merged({"headline": "GAME OVER" if world.over else "SONG COMPLETE", "slug": settings.values.song,
+				"song": music.title if music.title != "" else settings.values.song, "difficulty": settings.values.difficulty,
+				"seconds": clampf(now, 0.0, music.duration)}))
 
 
 func puppet_cues(p: Puppet) -> void:
@@ -194,6 +210,7 @@ func play(new_slug: String) -> void:
 	world.health_max = 0 if v.no_fail else v.health
 	world.wall_top = v.wall_m
 	world.load_map(map, v.block_m)
+	game.beat_s = 60.0 / world.bpm
 	view.clear()
 	song_started = false
 	lead_started_ms = Time.get_ticks_msec()
@@ -293,6 +310,7 @@ func add_board() -> void:
 	board.modulate = Color(1.0, 0.92, 0.85)
 	board.outline_modulate = Color(0.06, 0.02, 0.1)
 	add_child(board)
+	HowToCard.back(board)
 
 
 func refresh_board() -> void:

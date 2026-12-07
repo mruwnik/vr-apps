@@ -15,9 +15,12 @@ head), times `throw_gain` (1.5). It then flies on the game clock: at full time a
 with the clock when you stand still, but while it is in the air the clock runs at least `throw_floor` (0.3; 0 = off). A thrown weapon is itself a hit. Spears are held like javelins (shaft along the
 hand, the grip a third of the way back from the centre of mass to the butt), fly point first and stick in walls and
 bodies when they arrive point-on hard enough. Score: a kill is worth 100 × style (shot 1, melee 1.5, thrown 2,
-severed ×1.5) × (1 + damage / 20, at most 3); a shot or throw that touches no enemy costs 25. A miss never ends the
-level; only death or a clear does, and the board shows the score, kills and misses. A step (trackpad click or stick flick) after death or a
-clear restarts. No locomotion: you move in the room.
+severed ×1.5) × (1 + damage / 20, at most 3); a shot or throw that touches no enemy costs 25, but the score never
+goes below 0. A miss never ends the level; only death or a clear does, and the board shows
+the score, kills and misses. Death holds 0.6 s, then a wipe names the blow and its side ("shot from behind", "struck
+from the left", "from above"), and the scene restarts. A safety net: from the third death in a row in one scene,
+each further death makes its enemies aim and wind up 1.3x slower (at most 2.5x), until a clear or another scene; after a clear both triggers held (GameFlow) play again, and
+after First Light they start the campaign. A how-to card stands right of the board until the first kill (HUD toggle). No locomotion: you move in the room.
 
 ## Engine
 
@@ -144,21 +147,22 @@ A quadruped is another file: tests drive a four-legged body through the same cod
   "items": [{"weapon": "pistol", "at": [x, y, z], "yaw": deg}],
   "waves": [{"id": "first", "trigger": {...}, "delay": s, "spawns": [
     {"body": "human", "ai": "gunner", "weapon": "pistol", "at": [x, z], "yaw": deg, "keep": 6.0}
-  ]}]
+  ], "items": [{"weapon": "pistol", "at": [x, y, z]}]}]
 }
 ```
 
 - Obstacles are boxes; `at` is the centre of the bottom face. Items rest where placed (on a table, say).
 - `player.at` is where the room's floor point under the wearer goes (recenter). `board` (optional, [x, y, z]): where
-  the score board stands, for scenes whose walls would hide the default spot. `gunless` (optional, true): this scene
-  deliberately has enemies that hold back (`keep` over 1.2 m) with no gun in reach; without it, test_campaign fails
-  such a level unless a gun lies within 1.3 m of the start or a gunner comes within 1.2 m (close enough to take its
-  gun). the wearer's rule: early scenes always leave a gun to hand.
+  the score board stands, for scenes whose walls would hide the default spot; `card` the same for the how-to card.
+  `lights` (optional, an obstacle id): lit on the campaign's last clear. `gunless` (optional, true): this scene
+  deliberately has enemies that hold back (`keep` over 1.2 m, or standing on a ledge) with no gun in reach; without
+  it, test_level fails such a level (`LullLevel.gun_in_reach`) unless a gun lies within 1.3 m of the start or a gunner
+  on the floor comes within 1.2 m (close enough to take its gun). the wearer's rule: early scenes always leave a gun to hand.
 - Triggers: `{"on": "start"}`, `{"on": "time", "t": s}` (game time since load), `{"on": "cleared", "wave": id}`
   (spawned and all dead), `{"on": "zone", "at": [x,y,z], "size": [w,h,d]}` (the head inside that box),
   `{"on": "broken", "obstacle": id}` (that obstacle's `id` is broken: glass shatters, someone comes through),
   `{"on": "any", "of": [triggers]}`. `delay` is game time from the trigger to the spawn. A wave that waits on itself
-  through `cleared` is an error.
+  through `cleared` is an error. A wave's `items` (optional) appear when it spawns; they count for the gun rule.
 - Spawn fields beyond body/ai/weapon/at/yaw override the AI preset. A shooting AI needs a weapon with a `gun`.
   `at` is [x, z] on the floor or [x, y, z] standing at height y (on a ledge or gallery; walking keeps that height, and
   give it a large `keep` so it stays up there). `state` (`aim`, `swing`, `cool`; default `walk`) starts it mid-action,
@@ -183,19 +187,19 @@ Each `level` is a level file in `campaigns/<name>/`. Play: the page's "campaign"
 scene, or any scene once unlocked, going on from there). A scene opens with an ink wipe (`veil.gd`, head-locked, no
 camera motion) carrying its `line`, the scene loading and the player recentred on its start while the view is
 covered (0.5 s in, 0.8 s held, 0.5 s out). A clear waits 0.8 s, then wipes to the next scene; the last clear wipes to
-`outro` and the board shows each scene's score, deaths and best, and the total (pad or stick: the campaign again).
-Death restarts the scene at once (in free play too); misses only cost score. Unlocks and bests are saved in
+`outro` and the board shows each scene's score, deaths and best, and the total (both triggers held: the campaign again).
+A death restarts the scene after its wipe (in free play too). Unlocks and bests are saved in
 `user://lull_progress.json`. `campaign.gd` (`LullCampaign`) holds the run; `test_campaign.gd` checks every scene:
 valid, the start clear, the items in reach, every enemy finds its way to the player standing at the start, and the
 scene clears.
 
 Ember Hour: dusk has stopped over the city, and you carry the last ember to the beacon on the sea wall. Between Floors
-(a lift, unarmed, a gunner already aiming in the doorway: take his gun), The Last Tram (the aisle, blade and club,
-the platform gunner through the open doors, one from behind), The Glasshouse (gunners beyond the glass; a pane that
-breaks lets a brawler in; hedges), Over the Roofs (spears and bricks across a railed gap, a lamp ward to step
-behind), The Bell Tower (gunners on the gallery behind and above, brawlers through the door behind), The Press Hall
+(a lift, unarmed, a gunner slow to aim in the doorway: take his gun; the how-to card inside the lift says how), The
+Last Tram (the aisle, blade and club, then the platform gunner through the open doors, then one from behind), The
+Glasshouse (gunners beyond the glass; a pane that breaks lets a brawler in; hedges), Over the Roofs (spears and bricks
+across a railed gap, a pistol landing on the parapet 6 s in, a lamp ward to step behind), The Bell Tower (gunners on the gallery behind and above, brawlers through the door behind), The Press Hall
 (a brawler winding up beside you at the start, paper bales that break), The Beacon (glass all round, everything,
-gunners on the lamp gallery).
+gunners on the lamp gallery; the last clear lights the lamp, and the score table stands ahead above the restart prompt).
 
 ## Routes and headless play
 

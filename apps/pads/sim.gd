@@ -38,6 +38,8 @@ const BENT := 0.6
 # to the stance eye, arriving on the beat.
 const HEAD_R := 0.11
 const GLOVE_R := 0.09
+# How close glove and head centres may pass, per defence setting: gentle lets a 9 cm duck or 7 cm lean clear it.
+const CLEAR_M := {"full": HEAD_R + GLOVE_R, "gentle": 0.07}
 const SWING_S := 0.4
 const COACH_Z := -1.0
 const SHOULDER := Vector3(0.2, -0.25, -0.9)
@@ -47,11 +49,12 @@ const HOOK_SWEEP_DEG := 120.0
 const STRAIGHT_TO := Vector3(0, -0.02, 0)
 
 # Effort: about 3 MET of footwork and guard, plus each punch a minute at full speed. Normal's ~52 a minute is
-# about 7 MET, the middle of the Compendium's boxing range (punching bag 5.5, sparring 7.8).
+# about 7 MET, the middle of the Compendium's boxing range (punching bag 5.5, sparring 7.8); sustained pad work is
+# no harder than sparring, hence the cap.
 const MET_BASE := 3.0
 const MET_PER_PUNCH := 0.08
 const MET_SPEED := 4.0
-const MET_MAX := 10.0
+const MET_MAX := 8.5
 
 
 static func fists(left: Transform3D, right: Transform3D) -> Dictionary:
@@ -138,10 +141,20 @@ static func hook_at(swing: String, turn: float) -> Vector3:
 
 
 # The head moved h0 -> h1 while the glove moved g0 -> g1 (all relative to the stance eye): did they touch?
-static func glove_hits(g0: Vector3, g1: Vector3, h0: Vector3, h1: Vector3) -> bool:
-	return Geometry3D.get_closest_point_to_segment(Vector3.ZERO, g0 - h0, g1 - h1).length() < HEAD_R + GLOVE_R
+static func glove_hits(g0: Vector3, g1: Vector3, h0: Vector3, h1: Vector3, clear: float = HEAD_R + GLOVE_R) -> bool:
+	return Geometry3D.get_closest_point_to_segment(Vector3.ZERO, g0 - h0, g1 - h1).length() < clear
 
 
 # METs from punches landed per minute and their mean speed.
 static func met(per_minute: float, speed: float) -> float:
 	return minf(MET_BASE + MET_PER_PUNCH * per_minute * clampf(speed / MET_SPEED, 0.5, 1.25), MET_MAX)
+
+
+# Metres from the mitt nearest the play-area edge to it, either stance, negative past it; to_room maps a world point
+# to the boundary's (x, z).
+static func room_margin(boundary: Array, to_room: Callable, stance: Vector3) -> float:
+	var margin := INF
+	for t: Vector3 in TARGETS.values():
+		for p in [t, target_for(t, true)]:
+			margin = minf(margin, Room.edge_distance(boundary, to_room.call(stance + p)))
+	return margin

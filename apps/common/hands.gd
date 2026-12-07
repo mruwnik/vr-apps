@@ -22,6 +22,8 @@ const BEND := [80.0, 90.0, 65.0]
 const THUMB := {"len": [0.040, 0.030], "w": 0.019, "spread": 40.0, "bend": [35.0, 55.0]}
 
 var rig: Node3D
+# The least curl, for an app whose wands stand for something held (a paddle shaft): the fingers close round it.
+var held := 0.0
 var last := {}
 var state := {}
 # True while a side's trigger belongs to something else (the HUD under its pointer): no grab, nor its release.
@@ -54,7 +56,7 @@ func curl(side: String) -> float:
 func step(delta: float) -> void:
 	for side in state:
 		var s: Dictionary = state[side]
-		var target: float = maxf(maxf(rig.axis(s.hand, "trigger"), rig.axis(s.hand, "grab")), 1.0 if rig.pressed(s.hand, "grab_click") else 0.0)
+		var target: float = maxf(maxf(rig.axis(s.hand, "trigger"), rig.axis(s.hand, "grab")), 1.0 if rig.pressed(s.hand, "grab_click") else held)
 		s.curl = lerpf(s.curl, target, 1.0 - exp(-SMOOTHING * delta))
 		for j in s.joints:
 			j.node.rotation.x = -deg_to_rad(j.bend) * s.curl

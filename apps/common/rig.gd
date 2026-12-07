@@ -53,7 +53,9 @@ func _ready() -> void:
 	for hand in [left, right]:
 		hand.button_pressed.connect(on_button.bind(hand))
 	var xr := XRServer.find_interface("OpenXR")
-	if xr == null or not xr.initialize():
+	# Started through the loading screen (boot.gd), the session already runs and its signals have gone by.
+	var adopted: bool = xr != null and xr.is_initialized()
+	if xr == null or not (adopted or xr.initialize()):
 		status.text = "OpenXR init FAILED"
 		push_error("OpenXR init failed")
 		return
@@ -64,6 +66,10 @@ func _ready() -> void:
 		xr.connect(state, func() -> void: session = state.trim_prefix("session_"); print("openxr ", session))
 	xr.session_begun.connect(match_refresh.bind(xr))
 	xr.session_begun.connect(show_chaperone)
+	if adopted:
+		session = Engine.get_meta("openxr_session", session)
+		match_refresh(xr)
+		show_chaperone.call_deferred()
 	XRServer.tracker_added.connect(func(_name: StringName, _type: int) -> void: follow_trackers())
 	follow_trackers()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -112,10 +118,17 @@ func _process(delta: float) -> void:
 func side(hand: XRController3D) -> String:
 	return "left" if hand.tracker == &"left_hand" else "right"
 
+# A side whose trigger belongs to something else (the HUD, set by it): the app sees it released; `raw` is the HUD's view.
+var captured: Callable = func(_side: String) -> bool: return false
+
 func axis(hand: XRController3D, name: String) -> float:
+	if name == "trigger" and captured.call(side(hand)):
+		return 0.0
 	return puppet.axis(side(hand), name) if puppet.drives() else hand.get_float(name)
 
-func pressed(hand: XRController3D, action: String) -> bool:
+func pressed(hand: XRController3D, action: String, raw := false) -> bool:
+	if action == "trigger_click" and not raw and captured.call(side(hand)):
+		return false
 	return puppet.pressed(side(hand), action) if puppet.drives() else hand.is_button_pressed(action)
 
 func tune_controls(values: Dictionary) -> void:
@@ -240,6 +253,8 @@ func set_brightness(b: float) -> void:
 
 func apply_brightness() -> void:
 	if environment:
+		# Godot ignores the adjustment unless it is enabled, and not every app's scene enables it.
+		environment.adjustment_enabled = true
 		environment.adjustment_brightness = brightness
 
 func set_room(config: Dictionary) -> void:
@@ -309,13 +324,21 @@ func state() -> Dictionary:
 	return {"x": p.x, "y": p.y, "z": p.z, "yaw": rad_to_deg(origin.global_basis.get_euler().y), "bright": brightness,
 			"head": [h.x, h.y, h.z], "fps": Engine.get_frames_per_second(), "session": session}
 
-# Ends the session and the instance before exiting, so the runtime tears this client down while nothing else is
-# connecting (hub.py waits for the exit before it starts the next app).
+# hub.py waits for the exit before it starts the next app, so the runtime tears this client down while nothing else
+# is connecting.
 func quit() -> void:
+	shut_down(get_tree(), func() -> void: OS.kill(OS.get_process_id()))
+
+
+# Godot 4.7's own teardown aborts in some apps ("double free or corruption", then systemd-coredump holds the exit for
+# seconds), so an app ends here instead: nodes that save on exit get NOTIFICATION_WM_CLOSE_REQUEST, the OpenXR session
+# and instance end (the runtime tears this client down in-band), and `end` kills the process.
+static func shut_down(tree: SceneTree, end: Callable) -> void:
+	tree.root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	var xr := XRServer.find_interface("OpenXR")
 	if xr != null and xr.is_initialized():
 		xr.uninitialize()
-	get_tree().quit()
+	end.call()
 
 func restore() -> void:
 	if not FileAccess.file_exists(SAVE):

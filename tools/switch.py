@@ -20,7 +20,7 @@ QUIT_TIMEOUT = 5
 TERM_TIMEOUT = 3
 # Monado (unpatched: patches/README.md) deadlocks when a client connects while it is still
 # tearing the previous one down; after a clean quit that teardown is a few ms, so this is ample.
-SETTLE = 0.5
+SETTLE = 0.2
 READY_TIMEOUT = 45
 
 

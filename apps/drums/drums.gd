@@ -8,17 +8,30 @@ const MAPS := "res://drums/maps/"
 const BEST := "user://drums_best.json"
 const RESCAN_S := 2.0
 const DESK_HEAD := Vector3(0, 1.65, 0)
-# The board stands this far ahead of the stance, its bottom line just under the eye; the legend below it.
+# The board's bottom edge stands this far ahead of the stance, just under the eye; the how-to card 55° to its left,
+# like the framework's cards, clear of GameFlow's prompt.
 const BOARD_AT := Vector3(0, -0.08, -1.8)
-const LEGEND_AT := Vector3(0, -0.45, -1.3)
+const LEGEND_AT := Vector3(-0.82, -0.3, -0.57)
+const LEGEND_SCALE := 0.75
 const BOARD_REFRESH_S := 0.2
+# A track number before a song's title ("05 - Amerika") is the file's, not the song's.
+static var track_number := RegEx.create_from_string("^\\d+\\s*[-.]\\s*")
 const HAPTIC_S := 0.04
 const MISS_BUZZ := 0.15
 const SOFT_SHOWN := 0.5
 const PULSE_POWER := 4.0
-# The workout set: a warm-up, then three songs at the chosen difficulty, a breather between.
-const SET := [["warmup-100", "easy"], ["stride-128", ""], ["drive-140", ""], ["surge-150", ""]]
+# The sets: a warm-up and a cool-down on easy round songs at the chosen difficulty, a breather between; about 13 and
+# 20 minutes.
+const SETS := {
+	"workout set": [["warmup-100", "easy"], ["stride-128", ""], ["drive-140", ""], ["surge-150", ""], ["groove-120", "easy"]],
+	"long set": [["warmup-100", "easy"], ["groove-120", ""], ["stride-128", ""], ["drive-140", ""], ["surge-150", ""], ["drive-140", ""],
+			["warmup-100", "easy"]],
+}
 const BREATHER_S := 15.0
+# While a song plays the workout layer gets DrumsSim.met from the hits over the last MET_WINDOW_S, or what the motion
+# model sees if that is more.
+const MET_WINDOW_S := 5.0
+const MET_EVERY_S := 1.0
 
 @onready var view: Node3D = $View
 
@@ -33,11 +46,16 @@ var chart: Dictionary = {}
 var clock := 0.0
 var game: GameFlow
 var placed := false
+var results: Results
 # The set: the index of the song playing (-1: one song), when the breather ends, and every song's result so far.
 var set_at := -1
 var breather_until := -INF
-var results: Array[Dictionary] = []
+var played: Array[Dictionary] = []
 var kcal_at_start := 0.0
+# Song times of recent hits, and of those on the low drums.
+var recent_hits: Array[float] = []
+var recent_squats: Array[float] = []
+var met_age := 0.0
 
 
 func _ready() -> void:
@@ -56,18 +74,21 @@ func _ready() -> void:
 	game = GameFlow.adopt(self)
 	game.started.connect(start)
 	game.stopped.connect(stop)
+	results = Results.adopt(self, game)
 	place()
 
 
 static func schema() -> Array:
 	return [
 		GameFlow.action(["place drums"]),
-		{"key": "song", "type": "choice", "label": "song", "default": "groove-120", "options": SongMaps.songs(DirAccess.get_files_at(MAPS))},
+		{"key": "song", "type": "choice", "label": "song", "default": "groove-120", "options": songs(),
+				"names": song_names(songs())},
 		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES},
-		{"key": "mode", "type": "choice", "label": "play", "default": "one song", "options": ["one song", "workout set"]},
+		{"key": "mode", "type": "choice", "label": "play", "default": "one song", "options": ["one song"] + SETS.keys()},
 		{"key": "min_strike", "type": "float", "label": "softest hit counted (m/s)", "min": 0.4, "max": 3.0, "step": 0.1, "default": DrumsSim.MIN_STRIKE},
 		{"key": "volume", "type": "float", "label": "drum volume", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.8},
-		{"key": "latency_ms", "type": "float", "label": "sound delay to make up (ms)", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0},
+		{"key": "latency_ms", "type": "float", "label": "latency ms (every rhythm game)", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0, "shared": true},
+		HowToCard.SETTING,
 		Backgrounds.setting(),
 	]
 
@@ -98,8 +119,8 @@ func place() -> void:
 
 
 func start() -> void:
-	results.clear()
-	set_at = 0 if settings.values.mode == "workout set" else -1
+	played.clear()
+	set_at = 0 if SETS.has(settings.values.mode) else -1
 	if not placed:
 		place()
 	play(current())
@@ -107,6 +128,8 @@ func start() -> void:
 
 func stop() -> void:
 	music.stop()
+	world.new_game([], world.stance)
+	view.stop()
 	set_at = -1
 	breather_until = -INF
 
@@ -115,7 +138,7 @@ func stop() -> void:
 func current() -> Array:
 	if set_at < 0:
 		return [settings.values.song, settings.values.difficulty]
-	var s: Array = SET[set_at]
+	var s: Array = SETS[settings.values.mode][set_at]
 	return [s[0], s[1] if s[1] != "" else settings.values.difficulty]
 
 
@@ -153,46 +176,98 @@ func _physics_process(delta: float) -> void:
 		if rig.tracking(hand):
 			tips[rig.side(hand)] = DrumsSim.tip(hand.global_transform)
 	world.step(clock, delta, tips)
+	met_age += delta
+	if music.playing and workout and met_age >= MET_EVERY_S:
+		met_age = 0.0
+		workout.met_hint(maxf(workout.motion_met(), drumming_met()))
 	for e: Dictionary in world.happened:
 		on_event(e)
 	world.happened.clear()
 
 
+func drumming_met() -> float:
+	recent_hits = recent_hits.filter(func(t: float) -> bool: return t > clock - MET_WINDOW_S)
+	recent_squats = recent_squats.filter(func(t: float) -> bool: return t > clock - MET_WINDOW_S)
+	return DrumsSim.met(recent_hits.size() / MET_WINDOW_S, recent_squats.size() / MET_WINDOW_S)
+
+
 func song_over() -> void:
 	music.stop()
-	results.append(result(current()))
-	if set_at >= 0 and set_at + 1 < SET.size():
+	if world.hits > 0 and settings.values.howto:
+		settings.change({"howto": false})
+	var song := current()
+	var note := [world.advice(song[1])]
+	if world.wrong > 0:
+		note.push_front("%d on the wrong part of the drum" % world.wrong)
+	var r := {"headline": "SONG COMPLETE", "slug": song[0], "song": song_title(song[0]), "difficulty": song[1], "score": world.score,
+			"timings": world.timings.duplicate(), "misses": world.misses, "max_combo": world.best_streak, "seconds": music.duration,
+			"full_combo": world.full_combo(), "note": "\n".join(note.filter(func(l: String) -> bool: return l != ""))}
+	if set_at < 0:
+		results.finish(r)
+		return
+	played.append(Results.complete(r, BEST, (workout.effort.kcal if workout else 0.0) - kcal_at_start))
+	if set_at + 1 < set_songs().size():
 		set_at += 1
 		breather_until = clock + BREATHER_S
 		return
-	game.finish(results.back().line if results.size() == 1 else "set done  score %d" % total("score"))
+	results.finish(set_result(played, settings.values.mode, settings.values.difficulty))
 	set_at = -1
 
 
-func total(key: String) -> float:
-	return results.reduce(func(a: float, r: Dictionary) -> float: return a + r[key], 0.0)
+func set_songs() -> Array:
+	return SETS.get(settings.values.mode, [])
 
 
-func result(song: Array) -> Dictionary:
-	var key := "%s:%s" % song
-	var best := Best.of(BEST, key)
-	var new_best := Best.offer(BEST, key, world.score)
-	return {"song": song_title(song[0]), "difficulty": song[1], "score": world.score, "best": maxi(best, world.score), "new_best": new_best,
-			"accuracy": world.accuracy(), "max_combo": world.best_streak, "full_combo": world.full_combo(), "timings": world.timings.duplicate(),
-			"misses": world.misses, "kcal": (workout.effort.kcal if workout else 0.0) - kcal_at_start, "seconds": music.duration,
-			"line": "%s  score %d%s" % [song_title(song[0]), world.score, "  new best!" if new_best else ""]}
+# The set as one result, kept as its own best: its songs' points, counts and time added up, their best combo, and its
+# best and weakest song by accuracy (two lines however long the set, so the board stays near eye height); the board's
+# kcal is the whole set's, counted from the start.
+static func set_result(parts: Array, mode: String, difficulty: String) -> Dictionary:
+	var sum := func(key: String) -> float: return parts.reduce(func(a: float, s: Dictionary) -> float: return a + s[key], 0.0)
+	var timings := {}
+	for k: String in ["on", "early", "late"]:
+		timings[k] = parts.reduce(func(a: int, s: Dictionary) -> int: return a + s.timings[k], 0)
+	return {"headline": "SET DONE", "slug": mode.replace(" ", "-"), "song": "%s · %d songs" % [mode.capitalize(), parts.size()],
+			"difficulty": difficulty, "score": int(sum.call("score")), "timings": timings, "misses": int(sum.call("misses")),
+			"max_combo": parts.map(func(s: Dictionary) -> int: return s.max_combo).max(), "seconds": sum.call("seconds"),
+			"full_combo": parts.all(func(s: Dictionary) -> bool: return s.full_combo),
+			"note": best_and_weakest(parts)}
 
 
-static func result_text(r: Dictionary) -> String:
-	return "%s · %s\nscore %d%s   best %d\naccuracy %d%%   max combo %d%s\non %d · early %d · late %d · miss %d\n%.1f kcal · %d:%02d" % [
-		r.song, r.difficulty, r.score, "  NEW BEST" if r.new_best else "", r.best, roundi(r.accuracy * 100.0), r.max_combo,
-		"   FULL COMBO" if r.full_combo else "", r.timings.on, r.timings.early, r.timings.late, r.misses, r.kcal,
-		int(r.seconds) / 60, int(r.seconds) % 60]
+static func best_and_weakest(parts: Array) -> String:
+	var ranked := parts.duplicate()
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.accuracy > b.accuracy)
+	var pct := func(s: Dictionary) -> int: return roundi(s.accuracy * 100.0)
+	if pct.call(ranked.front()) == pct.call(ranked.back()):
+		return "every song %d%%" % pct.call(ranked.front())
+	return "best: %s · %d%%\nweakest: %s · %d%%" % [ranked.front().song, pct.call(ranked.front()), ranked.back().song, pct.call(ranked.back())]
 
 
-func song_title(slug: String) -> String:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(music.songs_dir.path_join(slug + ".beats.json")))
-	return data.get("title", slug) if data is Dictionary else slug
+static func song_data(slug: String) -> Dictionary:
+	var dir := ProjectSettings.globalize_path("res://").path_join("../songs").simplify_path()
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(slug + ".beats.json")))
+	return data if data is Dictionary else {}
+
+
+static func song_title(slug: String) -> String:
+	return track_number.sub(song_data(slug).get("title", slug), "")
+
+
+# The songs with charts, slowest first.
+static func songs() -> Array:
+	var bpm := func(slug: String) -> float: return song_data(slug).get("bpm", 0.0)
+	var out := SongMaps.songs(DirAccess.get_files_at(MAPS))
+	out.sort_custom(func(a: String, b: String) -> bool: return [bpm.call(a), a] < [bpm.call(b), b])
+	return out
+
+
+# What the song picker shows: "Drive 140 · 140 bpm · 2:46".
+static func song_names(slugs: Array) -> Dictionary:
+	var out := {}
+	for slug: String in slugs:
+		var d := song_data(slug)
+		var s := int(d.get("duration", 0.0))
+		out[slug] = "%s · %d bpm · %d:%02d" % [song_title(slug), roundi(d.get("bpm", 0.0)), s / 60, s % 60] if d else slug
+	return out
 
 
 func on_event(e: Dictionary) -> void:
@@ -200,7 +275,7 @@ func on_event(e: Dictionary) -> void:
 		return
 	view.on_event(e)
 	match e.kind:
-		"hit", "big", "roll", "stray":
+		"hit", "big", "roll", "stray", "wrong":
 			sound.play("rim" if e.rim else "don", e.strength, e.pos)
 			rig.pulse(rig.left if e.side == "left" else rig.right, lerpf(0.3, 1.0, e.strength), HAPTIC_S)
 			on_hit(e)
@@ -215,7 +290,10 @@ func on_hit(e: Dictionary) -> void:
 	if workout == null:
 		return
 	workout.count("hit")
+	recent_hits.append(clock)
 	var pose: String = world.drums[e.drum].pose
+	if pose == "squat":
+		recent_squats.append(clock)
 	if pose != "stand":
 		workout.count(pose + "_hit")
 
@@ -225,8 +303,10 @@ func _process(delta: float) -> void:
 	var cam: Transform3D = rig.camera.global_transform if tracked else Transform3D(Basis.IDENTITY, DESK_HEAD)
 	var pulse := pow(1.0 - music.beat_phase(), PULSE_POWER) if music.playing else 0.0
 	view.sync(clock, delta, pulse, cam, music.playing)
-	view.legend.visible = game.state != "playing"
-	view.legend.position = world.stance + LEGEND_AT
+	if view.legend:
+		view.legend.visible = game.state != "playing" and settings.values.howto
+		view.legend.face_from(world.stance + LEGEND_AT, world.stance)
+		view.legend.scale = Vector3.ONE * LEGEND_SCALE
 	rescan_age += delta
 	if rescan_age > RESCAN_S:
 		rescan_age = 0.0
@@ -234,6 +314,7 @@ func _process(delta: float) -> void:
 		var songs := SongMaps.songs(DirAccess.get_files_at(MAPS))
 		if songs != e.options:
 			e.options = songs
+			e.names = song_names(songs)
 			apply_settings()
 	board_age += delta
 	if board_age > BOARD_REFRESH_S:
@@ -273,36 +354,36 @@ func status() -> Dictionary:
 	return {"song": music.title if music.title != "" else settings.values.song, "time": snappedf(clock, 0.1), "score": world.score,
 			"combo": "x%d (%d)" % [BeatJudge.combo_mult(world.streak), world.streak], "max_combo": world.best_streak, "hits": world.hits,
 			"misses": world.misses, "rolls": world.roll_hits, "strikes": world.strikes, "timing": world.last_timing,
-			"accuracy": "%d%%" % roundi(world.accuracy() * 100.0), "set": "%d/%d" % [set_at + 1, SET.size()] if set_at >= 0 else "",
+			"accuracy": "%d%%" % roundi(world.accuracy() * 100.0), "set": "%d/%d" % [set_at + 1, set_songs().size()] if set_at >= 0 else "",
 			"full_combo": world.full_combo() if not world.notes.is_empty() else false}.merged(game.status() if game else {})
 
 
+# Idle and after a song GameFlow's prompt and the shared results board say it all, so the board says nothing and its
+# plate (HowToCard.back) hides.
 func add_board() -> void:
-	board.pixel_size = 0.0018
-	board.font_size = 48
-	board.outline_size = 16
-	board.modulate = Color(1.0, 0.93, 0.8)
-	board.outline_modulate = Color(0.08, 0.04, 0.02)
+	board.pixel_size = 0.0024
+	board.font_size = 56
+	board.outline_size = 12
+	board.modulate = Color(1.0, 0.98, 0.92)
 	board.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(board)
+	HowToCard.back(board)
 
 
 func refresh_board() -> void:
-	board.position = world.stance + BOARD_AT
 	board.text = board_text()
+	board.position = world.stance + BOARD_AT
 
 
+@warning_ignore("integer_division")
 func board_text() -> String:
 	var song := current()
+	var of_set := "   %d of %d" % [set_at + 1, set_songs().size()] if set_at >= 0 else ""
 	if breather_until > -INF:
-		return "%s\nbreathe: %s next in %d s   (%d of %d)" % [result_text(results.back()), song_title(song[0]), ceili(breather_until - clock),
-				set_at + 1, SET.size()]
+		var r: Dictionary = played.back()
+		return "%s · %d · %d%%\nbreathe: %s in %d s%s" % [r.song, r.score, roundi(r.accuracy * 100.0), song_title(song[0]),
+				ceili(breather_until - clock), of_set]
 	if music.playing:
-		return "%s%s\n%d   %s" % [song_title(song[0]), "   %d of %d" % [set_at + 1, SET.size()] if set_at >= 0 else "", world.score,
-				world.last_timing]
-	if not results.is_empty():
-		var set_line := "\nset: %d songs, %d points, %.1f kcal" % [results.size(), total("score"), total("kcal")]
-		return result_text(results.back()) + ("" if results.size() == 1 else set_line)
-	if settings.values.mode == "workout set":
-		return "workout set, %s\n%s" % [settings.values.difficulty, " · ".join(SET.map(func(s: Array) -> String: return song_title(s[0])))]
-	return "%s · %s\nbest %d" % [song_title(song[0]), song[1], Best.of(BEST, "%s:%s" % song)]
+		var left := maxi(ceili(music.duration - clock), 0)
+		return "%s · %d:%02d left%s\n%d   %s" % [song_title(song[0]), left / 60, left % 60, of_set, world.score, world.last_timing]
+	return ""

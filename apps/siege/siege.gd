@@ -14,7 +14,7 @@ const BOARD_REFRESH_S := 0.2
 const SCHEMA := [
 	{"key": "bat_radius", "type": "float", "default": 0.05, "min": 0.02, "max": 0.15, "step": 0.005, "label": "bat radius m", "group": "bat"},
 	{"key": "bat_length", "type": "float", "default": 0.7, "min": 0.3, "max": 1.2, "step": 0.05, "label": "bat length m", "group": "bat"},
-	{"key": "hand", "type": "choice", "default": "right", "options": ["left", "right"], "label": "bat hand", "group": "bat"},
+	{"key": "hand", "type": "choice", "default": "dominant", "options": ["left", "right"], "label": "bat hand", "group": "bat"},
 	{"key": "haptics", "type": "bool", "default": true, "label": "haptics", "group": "bat"},
 	{"key": "period", "type": "float", "default": 4.0, "min": 1.5, "max": 8.0, "step": 0.5, "label": "each catapult lobs every s", "group": "bombs"},
 	{"key": "scatter", "type": "float", "default": 0.9, "min": 0.0, "max": 2.0, "step": 0.05, "label": "aim scatter m", "group": "bombs"},
@@ -57,6 +57,11 @@ func _ready() -> void:
 	game = GameFlow.adopt(self, "play")
 	game.started.connect(start)
 	game.stopped.connect(new_game)
+	# A circuit's break or end card: no practice bomb inviting a round.
+	game.quiet_changed.connect(func(on: bool) -> void:
+		howto.visible = settings.values.howto and not on
+		if on and not world.started:
+			world.bombs.clear())
 
 
 func _physics_process(delta: float) -> void:
@@ -65,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	if board_age > BOARD_REFRESH_S:
 		board_age = 0.0
 		refresh_board()
-	if paused():
+	if paused() or (game.quiet and not world.started):
 		return
 	world.player = rig.camera.global_position
 	var was_over := world.over()
@@ -205,6 +210,6 @@ func board_text() -> String:
 		return "GAME OVER\nscore %d   %s\nheld %d s, %d returned\n%d catapults wrecked" % [
 				world.score, "NEW BEST" if new_best else "best %d" % best, roundi(world.time), world.hits, world.kills]
 	if not world.started:
-		return "SIEGE\nbat the practice bomb\nback to start\nbest %d" % best
+		return "SIEGE\nbest %d" % best if game and game.quiet else "SIEGE\nbat the practice bomb\nback to start\nbest %d" % best
 	return "score %d   best %d\nwall %d / %d\ncatapults %d standing\nreturned %d%s" % [world.score, best, world.wall_alive(), SiegeWorld.WALL_SEGMENTS,
 			world.alive().size(), world.hits, "\nPAUSED" if paused() else ""]

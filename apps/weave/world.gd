@@ -46,6 +46,8 @@ var downs := 0
 var score := 0
 var streak := 0
 var best_streak := 0
+# Kills by BeatJudge.timing, for the results board.
+var timings := {"on": 0, "early": 0, "late": 0}
 var kills := 0
 var escaped := 0
 var dodged := 0
@@ -75,6 +77,7 @@ func new_game(map_events: Array, bpm: float, at: Vector3) -> void:
 		set(k, 0)
 	travel = 0.0
 	last_timing = ""
+	timings = {"on": 0, "early": 0, "late": 0}
 	head_prev = at
 	now = 0.0
 
@@ -270,6 +273,7 @@ func shoot(hand: String, origin: Vector3, dir: Vector3, t: float) -> Dictionary:
 	var points := BeatJudge.shot_points(offset)
 	streak = BeatJudge.streak_after(streak, points)
 	best_streak = maxi(best_streak, streak)
+	timings[timing] += 1
 	mult = BeatJudge.combo_mult(streak)
 	score += points * mult
 	kills += 1
@@ -278,6 +282,11 @@ func shoot(hand: String, origin: Vector3, dir: Vector3, t: float) -> Dictionary:
 	happened.append({"kind": "kill", "id": best.id, "hand": hand, "enemy": best.kind, "pos": best.pos, "points": points, "mult": mult,
 			"at": shot.arrive, "offset": offset, "timing": timing})
 	return {"hit": true, "kill": true, "offset": offset, "timing": timing, "points": points, "mult": mult}
+
+
+# The song's numbers for the results board (Results.finish): an enemy that got away is a miss.
+func tally() -> Dictionary:
+	return {"score": score, "timings": timings.duplicate(), "misses": escaped, "max_combo": best_streak}
 
 
 func accuracy() -> float:

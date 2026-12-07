@@ -23,14 +23,14 @@ const CRACK_S := 1.5
 const KICK_MPS := 0.8
 const KICK_WINDOW_S := 0.1
 const FEET_REACH_M := 0.6
-const ROPE_M := 2.0
+const ROPE_M := 1.0
 const FALL_MPS := 3.0
 const LET_GO_S := 0.15
 # Crampons in, you balance a moment longer before toppling off.
 const FEET_LET_GO_S := 0.5
 const FLOOR_EPS := 0.02
 const STRAIGHT_M := 0.35
-const PUMP_REST := -0.15
+const PUMP_REST := -0.3
 const PUMP_RECOVER := -0.08
 const PUMP_HANG := 0.02
 const PUMP_BENT := 0.07
@@ -38,6 +38,15 @@ const ONE_AXE := 2.0
 const FEET_SHARE := 0.5
 const PUMP_RESET := 0.5
 const FALL_PENALTY := 100
+# Effort on the wall beyond what head and wand motion show (standing in the room, no body weight on the arms):
+# holding still, moving, at par pace (8 m a minute, every route's par: a pull and squat-stand every ~6 s), and a cap
+# where unloaded arm work tops out.
+const STILL_MPS := 0.05
+const PAR_MPS := 8.0 / 60.0
+const STILL_MET := 2.5
+const WALL_MET := 3.5
+const PAR_MET := 5.5
+const MAX_MET := 6.0
 # Topping out steps you back from the lip onto the plateau, at walking pace.
 const TOP_STEP_M := 1.2
 const TOP_STEP_MPS := 1.0
@@ -45,21 +54,26 @@ const TOP_STEP_MPS := 1.0
 const TOP_REST_S := 2.0
 const SIGN_MPS := 2.0
 const SIGN_HALF := Vector2(0.3, 0.2)
-const SIGNS := {"again": Vector3(-0.35, 1.45, -0.65), "next": Vector3(0.35, 1.45, -0.65)}
+# Waist high, a chop down, clear of GameFlow's prompt at eye height.
+const SIGNS := {"again": Vector3(-0.35, 1.15, -0.65), "next": Vector3(0.35, 1.15, -0.65)}
 # Each a different read: ribbon is the lesson (one brittle patch beside the line), curtain zig-zags between brittle
-# bands that each leave one side clear, pillar has a brittle bulge in the middle to go round and rests every 5 m.
+# bands that each leave one side clear, pillar has a brittle bulge in the middle to go round and rests every 5 m,
+# cascade is the long one that ends the session. Pars are about 1.5x the ideal puppet's time.
 const ROUTES := [
-	{"name": "ribbon", "height": 6.0, "par_s": 90.0, "brittle": [Rect2(0.7, 3.0, 0.8, 0.9)], "ledges": []},
-	{"name": "curtain", "height": 12.0, "par_s": 200.0, "brittle": [Rect2(-1.6, 2.6, 1.8, 0.9), Rect2(-0.2, 5.6, 1.8, 0.9),
+	{"name": "ribbon", "height": 6.0, "par_s": 45.0, "brittle": [Rect2(0.7, 3.0, 0.8, 0.9)], "ledges": []},
+	{"name": "curtain", "height": 12.0, "par_s": 90.0, "brittle": [Rect2(-1.6, 2.6, 1.8, 0.9), Rect2(-0.2, 5.6, 1.8, 0.9),
 			Rect2(-1.6, 9.2, 1.8, 0.9)], "ledges": [4.0, 8.0]},
-	{"name": "pillar", "height": 20.0, "par_s": 360.0, "brittle": [Rect2(-0.6, 2.6, 1.2, 1.0), Rect2(-1.6, 7.0, 1.3, 1.6),
+	{"name": "pillar", "height": 20.0, "par_s": 150.0, "brittle": [Rect2(-0.6, 2.6, 1.2, 1.0), Rect2(-1.6, 7.0, 1.3, 1.6),
 			Rect2(0.3, 11.5, 1.3, 1.6), Rect2(-0.7, 16.5, 1.4, 1.0)], "ledges": [5.0, 10.0, 15.0]},
+	{"name": "cascade", "height": 30.0, "par_s": 230.0, "brittle": [Rect2(-1.6, 3.0, 1.8, 1.0), Rect2(-0.2, 8.0, 1.8, 1.2),
+			Rect2(-0.7, 13.0, 1.4, 1.2), Rect2(-0.6, 19.0, 1.2, 1.0), Rect2(-0.2, 24.0, 1.8, 1.2)], "ledges": [10.0, 20.0],
+			"steep": [Rect2(-2.0, 14.0, 4.0, 4.0), Rect2(-2.0, 25.0, 4.0, 3.5)]},
 ]
 
 var route_index := 0
 var route: Dictionary
 var bite_mps := 3.0
-var max_mps := 1.5
+var max_mps := 2.0
 var fall_mps := FALL_MPS
 
 var lift := Vector3.ZERO
@@ -81,10 +95,21 @@ var unsupported_s := 0.0
 var head_trail: Array = []
 var clock := 0.0
 var top_s := 0.0
+# Summed over the routes topped since the session began; it ends once every route is topped.
+var session := {}
 
 
 func _init(p_route := 0) -> void:
+	new_session()
 	restart(p_route)
+
+
+func new_session() -> void:
+	session = {"topped": [], "time_s": 0.0, "falls": 0, "climbed_m": 0.0}
+
+
+func session_done() -> bool:
+	return ROUTES.all(func(r: Dictionary) -> bool: return session.topped.has(r.name))
 
 
 func restart(p_route := route_index) -> void:
@@ -145,6 +170,14 @@ func on_floor() -> bool:
 
 func brittle_at(world: Vector3) -> bool:
 	return route.brittle.any(func(r: Rect2) -> bool: return r.has_point(Vector2(world.x, world.y)))
+
+
+func steep_at(world: Vector3) -> bool:
+	return route.get("steep", []).any(func(r: Rect2) -> bool: return r.has_point(Vector2(world.x, world.y)))
+
+
+func on_steep() -> bool:
+	return anchored().any(func(s: String) -> bool: return steep_at(axes[s].at))
 
 
 func anchored() -> Array:
@@ -329,11 +362,13 @@ func fall(dt: float) -> Array:
 func pump_rate(on: Array, head: Vector3, hands: Dictionary) -> float:
 	if on.is_empty():
 		return PUMP_REST
-	if on.size() == 2 and (feet or on_floor()):
+	var standing := feet or on_floor()
+	# Steep ice leans out over you: standing on both axes is no rest there.
+	if on.size() == 2 and standing and not on_steep():
 		return PUMP_RECOVER
 	var above: float = on.reduce(func(sum: float, s: String) -> float: return sum + hands[s].origin.y - head.y, 0.0) / on.size()
 	var bend := clampf((STRAIGHT_M - above) / STRAIGHT_M, 0.0, 1.0)
-	return lerpf(PUMP_HANG, PUMP_BENT, bend) * (ONE_AXE if on.size() == 1 else 1.0) * (FEET_SHARE if feet or on_floor() else 1.0)
+	return lerpf(PUMP_HANG, PUMP_BENT, bend) * (ONE_AXE if on.size() == 1 else 1.0) * (FEET_SHARE if standing else 1.0)
 
 
 func top_out() -> Array:
@@ -343,6 +378,10 @@ func top_out() -> Array:
 	for side in ["left", "right"]:
 		release(side)
 	score = running_score()
+	session.topped.append(route.name)
+	session.time_s += time_s
+	session.falls += falls
+	session.climbed_m += climbed_m
 	return [{"kind": "top", "score": score, "time_s": time_s}]
 
 
@@ -366,6 +405,19 @@ func choose(side: String, hand: Transform3D, dt: float) -> Array:
 		if absf(hit.x) <= SIGN_HALF.x and absf(hit.y) <= SIGN_HALF.y and (tip - from).length() >= SIGN_MPS * dt:
 			return [{"kind": "choose", "what": what, "side": side}]
 	return []
+
+
+# gain: the recent rate of height gained (m/s). 0 off the wall.
+func met(gain: float) -> float:
+	if state not in ["climbing", "rope"] or (anchored().is_empty() and on_floor()):
+		return 0.0
+	if gain < STILL_MPS:
+		return STILL_MET
+	return minf(WALL_MET + (PAR_MET - WALL_MET) * gain / PAR_MPS, MAX_MET)
+
+
+func pace_s() -> float:
+	return lift.y / route.height * route.par_s - time_s
 
 
 func running_score() -> int:

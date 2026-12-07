@@ -1,0 +1,10 @@
+{
+  "name": "Boxing and paddle",
+  "description": "About 19 minutes: pad rounds standing, then a lake paddle seated, twice over.",
+  "steps": [
+    {"app": "pads", "minutes": 4, "settings": {"rounds": 1, "round_s": 240, "guide": false}, "rest_s": 20},
+    {"app": "paddle", "minutes": 5, "settings": {"course": "lake", "mode": "free"}, "rest_s": 20},
+    {"app": "pads", "minutes": 4, "settings": {"rounds": 1, "round_s": 240, "guide": false}, "rest_s": 20},
+    {"app": "paddle", "minutes": 5, "settings": {"course": "lake", "mode": "free"}}
+  ]
+}

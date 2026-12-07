@@ -214,6 +214,9 @@ func test_the_pump_meter() -> void:
 	rest.move(["head"], Vector3(0, 0, 0.15), 0.3)
 	assert_true(rest.sim.feet, "feet set")
 	assert_true(rate.call(rest) < 0.0, "both axes and the feet: it recovers")
+	rest.sim.route = rest.sim.route.duplicate()
+	rest.sim.route.steep = [Rect2(-2, 0, 4, 10)]
+	assert_true(rate.call(rest) > 0.0, "but not on steep ice")
 
 
 func test_pumping_out_rips_the_axes_and_drops_you_onto_the_rope() -> void:
@@ -226,11 +229,13 @@ func test_pumping_out_rips_the_axes_and_drops_you_onto_the_rope() -> void:
 	assert_true(c.sim.state == "rope" and c.sim.falls == 1, "caught: %s, %d falls" % [c.sim.state, c.sim.falls])
 	var again := c.swing("left", wall(-0.2, 2.2))
 	assert_true(kinds(again).has("skid"), "still pumped, the axe won't hold")
+	c.wait(1.0)
+	assert_true(kinds(c.swing("left", wall(-0.2, 2.2))).has("bite"), "a short rest on the rope and it holds again")
 
 
 func test_a_fall_is_caught_a_rope_length_down_or_by_the_ground() -> void:
 	# lift when letting go -> lift where it ends, state
-	for case in [[5.0, 5.0 - IcefallSim.ROPE_M, "rope"], [1.2, 0.0, "climbing"]]:
+	for case in [[5.0, 5.0 - IcefallSim.ROPE_M, "rope"], [IcefallSim.ROPE_M - 0.3, 0.0, "climbing"]]:
 		var c := hanging()
 		c.sim.shift(Vector3(0, case[0] - c.sim.lift.y, 0))
 		c.hold.left = false
@@ -278,19 +283,14 @@ func puppet_climb(route: int, seconds: float) -> Array:
 	return [s, head]
 
 
-func test_the_puppet_tops_out_on_route_1() -> void:
-	var s: IcefallSim = puppet_climb(0, 240.0)[0]
-	assert_true(s.state == "top", "at %.1f m of %.0f after %.0f s, %d falls, pump %.2f" % [s.lift.y, s.route.height, s.time_s, s.falls, s.pump])
-	assert_true(s.score > 0, "scored %d" % s.score)
-
-
-# Regression (review, 2026-12-07): on the pillar the puppet fell at the brittle bulge, its head sank 0.35 m with
-# each fall, and it ended up skidding weak swings from the floor. Now it goes round the bulge and keeps standing up.
-func test_the_puppet_climbs_round_the_pillars_brittle_bulge() -> void:
-	var run := puppet_climb(2, 120.0)
-	var s: IcefallSim = run[0]
-	assert_true(s.peak_m > 8.0, "got to %.1f m, %d falls" % [s.peak_m, s.falls])
-	assert_true(run[1] > 1.3, "head at %.2f m" % run[1])
+# Pars are a target: the ideal puppet beats each, but not by much more than a fit human could match.
+func test_the_puppet_tops_every_route_a_little_under_par() -> void:
+	for route in IcefallSim.ROUTES.size():
+		var s: IcefallSim = puppet_climb(route, 400.0)[0]
+		assert_true(s.state == "top", "%s: at %.1f m of %.0f after %.0f s, %d falls, pump %.2f" % [s.route.name, s.lift.y,
+				s.route.height, s.time_s, s.falls, s.pump])
+		assert_true(s.time_s < s.route.par_s and s.time_s > s.route.par_s / 1.6, "%s: %.0f s, par %.0f" % [s.route.name,
+				s.time_s, s.route.par_s])
 
 
 # One scripted session (two placements, a pull, a kick, a squat-stand, a long hang, a release) at several tick rates.
@@ -342,6 +342,65 @@ func test_top_out_steps_onto_the_plateau_and_a_swing_at_a_sign_moves_on() -> voi
 	var hit := c.swing("right", c.sim.sign_at("next") - c.sim.lift)
 	var chosen := hit.filter(func(e: Dictionary) -> bool: return e.kind == "choose")
 	assert_true(chosen.size() == 1 and chosen[0].what == "next", "chose %s" % [chosen])
+
+
+# Seconds ahead of an even climb that would top out on par (behind is negative).
+func test_pace_against_par() -> void:
+	var sim := IcefallSim.new(0)
+	sim.time_s = sim.route.par_s / 2.0
+	sim.lift.y = sim.route.height / 2.0
+	assert_near(sim.pace_s(), 0.0, 1e-3, "halfway at half par")
+	sim.lift.y = sim.route.height * 0.75
+	assert_near(sim.pace_s(), sim.route.par_s / 4.0, 1e-3, "a quarter of par ahead")
+
+
+# Through the ice there's only the back of the world: the view fades to black over the first few centimetres.
+func test_the_head_in_the_ice_blacks_out_the_view() -> void:
+	var camera := Node3D.new()
+	var c := IcefallComfort.new(camera)
+	var black := func() -> float: return smoothstep(c.mat.get_shader_parameter("inner"),
+			c.mat.get_shader_parameter("inner") + c.mat.get_shader_parameter("feather"), 0.0)
+	c.feel(0.0, DT, -0.05)
+	assert_true(not c.vignette.visible, "out of the ice, still: clear")
+	c.feel(0.0, DT, IcefallComfort.DARK_M)
+	assert_true(c.vignette.visible and black.call() == 1.0, "in the ice: black straight ahead too")
+	c.free()
+	camera.free()
+
+
+# The effort the wall asks beyond what the head and wands show: nothing off it, a little holding still, more the
+# faster you gain height, par pace about 5.5 MET, capped.
+func test_the_met_estimate_from_the_climb() -> void:
+	var par := IcefallSim.PAR_MPS
+	# state, height, anchored, gain (m/s) -> MET
+	for case in [["ready", 0.0, false, 0.0, 0.0], ["climbing", 0.0, false, 0.0, 0.0], ["top", 6.0, false, 0.0, 0.0],
+			["falling", 3.0, false, -3.0, 0.0], ["climbing", 2.0, true, 0.0, IcefallSim.STILL_MET],
+			["rope", 2.0, false, 0.0, IcefallSim.STILL_MET], ["climbing", 0.0, true, par * 0.5, 4.5],
+			["climbing", 2.0, true, par, 5.5], ["climbing", 2.0, true, par * 3.0, IcefallSim.MAX_MET]]:
+		var c := hanging()
+		c.sim.state = case[0]
+		c.sim.shift(Vector3(0, case[1] - c.sim.lift.y, 0))
+		c.sim.axes.left.held = case[2]
+		c.sim.axes.right.held = case[2]
+		assert_near(c.sim.met(case[3]), case[4], 0.01, "%s" % [case])
+
+
+# Every route topped in turn ends the session, with its time and falls summed; the next session starts afresh.
+func test_topping_every_route_ends_the_session_with_its_totals() -> void:
+	var sim := IcefallSim.new(0)
+	var times := 0.0
+	for route in IcefallSim.ROUTES.size():
+		assert_true(not sim.session_done(), "not done before %s" % IcefallSim.ROUTES[route].name)
+		sim.restart(route)
+		sim.falls = 1
+		sim.time_s = 10.0 * (route + 1)
+		times += sim.time_s
+		sim.top_out()
+	assert_true(sim.session_done(), "done after the last")
+	assert_true(sim.session.falls == IcefallSim.ROUTES.size(), "falls %d" % sim.session.falls)
+	assert_near(sim.session.time_s, times, 0.1, "time")
+	sim.new_session()
+	assert_true(not sim.session_done() and sim.session.falls == 0, "afresh")
 
 
 # The how-to shows one step at a time and moves on only when that step is done.

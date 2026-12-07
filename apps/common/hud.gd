@@ -29,6 +29,7 @@ var since_flush := 0.0
 func _init(p_app: Node3D) -> void:
 	app = p_app
 	rig = app.rig
+	rig.captured = captures
 	add_to_group("hud")
 	view.size = PIXELS
 	view.disable_3d = true
@@ -139,7 +140,7 @@ func _process(delta: float) -> void:
 		aim(side)
 	for side in pointers:
 		var p: Dictionary = pointers[side]
-		var pressed: bool = rig.pressed(p.hand, "trigger_click")
+		var pressed: bool = rig.pressed(p.hand, "trigger_click", true)
 		if pressed and not p.was and p.px != null:
 			active = side
 		p.was = pressed
@@ -178,7 +179,7 @@ func aim(side: String) -> void:
 
 # The active pointer's motion and trigger as mouse events; pressing on the grip moves the HUD instead.
 func drive(p: Dictionary) -> void:
-	var pressed: bool = rig.pressed(p.hand, "trigger_click")
+	var pressed: bool = rig.pressed(p.hand, "trigger_click", true)
 	if not moving.is_empty():
 		if pressed:
 			global_transform = moving.hand.global_transform * moving.rel

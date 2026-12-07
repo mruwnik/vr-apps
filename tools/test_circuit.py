@@ -1,4 +1,5 @@
 import json
+import urllib.parse
 
 import pytest
 
@@ -29,9 +30,11 @@ def test_parse_rejects_bad_circuits(bad):
         circuit.parse("x", bad, APPS)
 
 
-def test_the_shipped_circuits_parse():
-    found = circuit.load_all(circuit.CIRCUITS, {"slash", "woodcut", "siege"})
-    assert {"quick", "full-body"} <= set(found)
+# Every circuit file parses against the apps that exist (load_all skips a broken one silently, so this is where it fails).
+@pytest.mark.parametrize("path", sorted(circuit.CIRCUITS.glob("*.json")), ids=lambda p: p.stem)
+def test_every_shipped_circuit_parses(path):
+    apps = {p.parent.name for p in (circuit.ROOT / "apps").glob("*/*.tscn") if p.stem == p.parent.name}
+    assert circuit.parse(path.stem, json.loads(path.read_text()), apps).steps
 
 
 class Fake:
@@ -89,8 +92,8 @@ def test_runner_sequences_steps_and_rests():
     switches = [e for e in fake.log if e[0] == "switch"]
     assert switches == [("switch", "slash"), ("switch", "woodcut")]
     i = fake.log.index(("switch", "slash"))
-    assert fake.log[i + 1] == ("app", "/settings?difficulty=easy")
-    assert fake.log[i + 2] == ("app", "/act?key=game&v=start")
+    assert fake.log[i + 1:i + 4] == [("app", "/settings"), ("app", "/settings?difficulty=easy"),
+                                     ("app", "/act?key=game&v=start")]
     assert fake.t == pytest.approx(5 + 60 + 10 + 5 + 30)
     pushes = fake.pushes()
     assert any("phase=rest" in p and "next=woodcut" in p for p in pushes)
@@ -116,6 +119,54 @@ def test_skip_ends_the_current_step_and_stop_ends_the_circuit():
     assert fake.t < 60
     assert "phase=done" in fake.pushes()[-1]
     assert r.status()["state"] == "stopped"
+
+
+# Each step starts its app's game itself; the step's clock starts when play does, after the count-in.
+def test_a_step_starts_the_game_and_counts_from_play():
+    fake = Fake()
+    answer = fake.app
+    fake.app = lambda path: answer(path) or ({"count_in": 2.0} if path == "/workout/go" else None)
+    run(fake, two_steps())
+    i = fake.log.index(("switch", "woodcut"))
+    assert fake.log[i + 1] == ("app", "/workout/go")
+    assert fake.t == pytest.approx(5 + 2 + 60 + 10 + 5 + 2 + 30)
+
+
+# A song playing at the step's end plays out, up to OVERRUN more; the break then falls between songs.
+@pytest.mark.parametrize("song_s, worked", [(0, 60), (25, 85), (500, 60 + circuit.OVERRUN)])
+def test_a_song_playing_at_the_end_of_work_plays_out(song_s, worked):
+    fake = Fake()
+    answer = fake.app
+    fake.app = lambda path: {"song": fake.t < 5 + 60 + song_s} if "phase=work" in path and "app=slash" in path \
+        else answer(path)
+    run(fake, two_steps())
+    rests = [i for i, (kind, p) in enumerate(fake.log) if kind == "app" and "phase=rest" in p]
+    assert rests
+    assert fake.t - 5 - 10 - 5 - 30 == pytest.approx(worked, abs=1)
+
+
+# A step's settings hold for the step only: the wearer's own come back before the next app.
+def test_step_settings_are_restored_after_the_step():
+    fake = Fake()
+    answer = fake.app
+    fake.app = lambda path: answer(path) or ({"values": {"difficulty": "hard", "song": "x"}} if path == "/settings" else None)
+    run(fake, two_steps())
+    paths = [p for kind, p in fake.log if kind == "app"]
+    split = next(i for i, p in enumerate(paths) if p.startswith("/workout/split"))
+    assert paths.index("/settings") < paths.index("/settings?difficulty=easy")
+    assert paths.index("/settings?difficulty=hard") > split
+    assert fake.log.index(("app", "/settings?difficulty=hard")) < fake.log.index(("switch", "woodcut"))
+
+
+# Skipping work goes straight to the next app: whoever skips wants to move on, not stand through a break.
+def test_skipping_work_skips_its_break():
+    fake = Fake()
+    holder = {}
+    fake.on_sleep = lambda f: f.t == pytest.approx(5 + 3) and holder["r"].skip()
+    holder["r"] = runner(fake, two_steps())
+    holder["r"].run()
+    assert not any("phase=rest" in p and "app=slash" in p for p in fake.pushes())
+    assert fake.t == pytest.approx(5 + 3 + 5 + 30)
 
 
 def test_status_says_where_the_circuit_is():
@@ -146,6 +197,9 @@ def test_circuit_summary_totals_its_steps():
     assert s["kcal"] == 20.0 and s["active_s"] == 80.0 and s["steps_done"] == 2 and s["steps"] == 2
     assert s["duration_s"] == pytest.approx(5 + 60 + 10 + 5 + 30)
     assert "kcal=20" in fake.pushes()[-1]
+    per = json.loads(urllib.parse.parse_qs(urllib.parse.urlsplit(fake.pushes()[-1]).query)["per"][0])
+    assert per == [{"app": "x", "duration_s": 60.0, "kcal": 10.0}] * 2
+    assert any("app=woodcut" in p and "kcal_done=10.0" in p and "s_done=60.0" in p for p in fake.pushes())
 
 
 @pytest.mark.parametrize("argv, port, scale, godot", [

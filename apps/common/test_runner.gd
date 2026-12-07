@@ -32,6 +32,10 @@ func _initialize() -> void:
 		paths.append(a)
 	if paths.is_empty():
 		paths = find_tests("res://")
+	# Test processes get their own user:// (settings, logs, workouts.jsonl), never the wearer's; gone after the run.
+	var data := ProjectSettings.globalize_path("res://").path_join("../.testdata/tests-%d" % OS.get_process_id()).simplify_path()
+	DirAccess.make_dir_recursive_absolute(data)
+	OS.set_environment("XDG_DATA_HOME", data)
 	var total := 0
 	var failed := 0
 	for path in paths:
@@ -39,6 +43,7 @@ func _initialize() -> void:
 		total += counts[0]
 		failed += counts[1]
 	print("%d tests, %d failed" % [total, failed])
+	OS.execute("rm", ["-rf", data])
 	quit(1 if failed > 0 else 0)
 
 

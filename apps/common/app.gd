@@ -14,6 +14,11 @@ var body: Body
 # Set before declare by apps that hang guns at PistolPose: the controls tab then shows the grip angle.
 var holds_pistols := false
 var workout: Workout
+var sfx := Sfx.new()
+# Why the game is paused ("hud", "count"): the tree is paused while any reason holds (pause_for).
+var pause_reasons := {}
+# Set false before declare where the world should run on under the HUD (a layout tool tuned through it).
+var pause_with_hud := true
 
 
 func _ready() -> void:
@@ -30,10 +35,13 @@ func _ready() -> void:
 
 # Loads user://<app>.json over the schema's defaults (format in settings.gd) and applies it now and on every change.
 func declare(schema: Array) -> void:
-	settings = Settings.new(schema + Controls.schema(holds_pistols, Controls.stick_seen()) + Workout.SCHEMA, "user://%s.json" % http.app_name())
+	settings = Settings.new(schema + Controls.schema(holds_pistols, Controls.stick_seen()) + Workout.SCHEMA + [Sfx.SETTING], "user://%s.json" % http.app_name())
 	settings.changed.connect(apply_settings)
 	settings.changed.connect(func() -> void: rig.tune_controls(settings.values))
 	rig.tune_controls(settings.values)
+	add_child(sfx)
+	sfx.volume = settings.values.cue_volume
+	settings.changed.connect(func() -> void: sfx.volume = settings.values.cue_volume)
 	apply_settings()
 	# Every app gets hands (apps that build their own keep theirs) and the arms.
 	if get_tree().get_first_node_in_group("hands") == null:
@@ -52,6 +60,26 @@ func declare(schema: Array) -> void:
 	rig.origin.add_child(hud)
 	hud.add_routes(http)
 	rig.menu_pressed.connect(func(_hand: XRController3D) -> void: hud.toggle())
+	hud.visibility_changed.connect(func() -> void: hud_shown(hud.visible))
+	for n: Node in [rig, http, hud, body, workout, get_tree().get_first_node_in_group("hands")]:
+		if n:
+			n.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func hud_shown(open: bool) -> bool:
+	return pause_for("hud", open and pause_with_hud)
+
+
+# Pauses the tree while any reason is on ("hud", GameFlow's "count"); the rig, page, HUD,
+# hands, arms and workout run on. Returns whether it is paused now.
+func pause_for(reason: String, on: bool) -> bool:
+	if on:
+		pause_reasons[reason] = true
+	else:
+		pause_reasons.erase(reason)
+	if is_inside_tree():
+		get_tree().paused = not pause_reasons.is_empty()
+	return not pause_reasons.is_empty()
 
 
 func apply_settings() -> void:
@@ -72,4 +100,6 @@ func state() -> Dictionary:
 	var s: Dictionary = rig.state().merged({"name": http.app_name(), "app": status()})
 	if workout:
 		s.workout = workout.live()
+	if not pause_reasons.is_empty():
+		s.paused = pause_reasons.keys()
 	return s

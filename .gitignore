@@ -17,6 +17,8 @@ apps/.godot/
 songs/
 assets/backgrounds/
 assets/textures/
+# compressed scans (Materials.compressed)
+*.s3tc
 
 # agents' review images (/snap, /clip); stray ones in the root too
 snapshots/

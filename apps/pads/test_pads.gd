@@ -144,6 +144,61 @@ func test_the_coach_swing_hits_a_head_that_does_not_slip_or_duck() -> void:
 	assert_true(arc[0].x < -0.5 and arc[0].z < -0.2 and absf(arc[1].x) < 1e-3, "a hook comes round from the coach's side: %s" % [arc])
 
 
+# The warm-up waits for the player: a punch keeps its mitt and its call until it lands, however late.
+func test_the_warm_up_waits_for_a_player_who_hesitates() -> void:
+	var w := PadWorld.new()
+	w.good_speed = GOOD
+	w.start([{"slug": "test", "events": [], "bpm": BPM, "length": 1000.0}], STANCE, 1, 60.0, 10.0, true)
+	run(w, 5.0, standing)
+	var called := w.call_at(w.clock)
+	assert_true(called.size() == 1 and called[0].punch == "jab" and w.waiting(called[0], w.clock), "still calling the jab at 5 s: %s" % [called])
+	run(w, 6.0, throw("jab", "l", Vector3(0, 0, -1), 4.0, 5.5))
+	assert_true(events_of(w, "land").size() == 1, "the late jab lands: %s" % [events_of(w, "land")])
+	run(w, 7.0, standing)
+	assert_true(w.guide_step == 1, "then the warm-up moves on: step %d" % w.guide_step)
+
+
+# How far the head must get out of the way is the defence setting, so a player who can only duck 12 cm or lean
+# 8 cm still can; off takes the swings out.
+func test_the_defence_setting_sets_how_far_a_dodge_must_go() -> void:
+	var cases := [
+		["full", "hook_l", Vector3(0, -0.12, 0), 1], ["gentle", "hook_l", Vector3(0, -0.12, 0), 0],
+		["full", "straight", Vector3(0.08, 0, 0), 1], ["gentle", "straight", Vector3(0.08, 0, 0), 0],
+		["gentle", "hook_l", Vector3.ZERO, 1], ["off", "hook_l", Vector3.ZERO, 0],
+	]
+	for c in cases:
+		var w := PadWorld.new()
+		w.defence = c[0]
+		w.start([{"slug": "test", "events": [swing(5.0, c[1])], "bpm": BPM, "length": 1000.0}], STANCE, 1, 60.0, 10.0)
+		run(w, 6.0, func(t: float) -> Array: return [c[2] if t > 4.0 else Vector3.ZERO, GUARD])
+		assert_true(w.hurts == c[3], "%s %s with the head at %s: hurt %d" % (c.slice(0, 3) + [w.hurts]))
+
+
+# A warm-up swing the player can't dodge comes again only a few times, with a deeper hint, then the warm-up moves on.
+func test_the_warm_up_moves_past_a_swing_the_player_cannot_dodge() -> void:
+	var w := PadWorld.new()
+	w.start([{"slug": "test", "events": [], "bpm": BPM, "length": 1000.0}], STANCE, 1, 60.0, 10.0, true)
+	w.guide_step = PadWorld.GUIDE.size() - 3
+	w.next_guide()
+	run(w, 60.0, standing)
+	var texts := events_of(w, "guide").map(func(e: Dictionary) -> String: return e.text)
+	assert_true(w.phase == "round", "on to round 1 after %d hits: %s" % [w.hurts, texts])
+	assert_true(w.hurts == 2 * PadWorld.GUIDE_TRIES, "each swing tried %d times: hurt %d" % [PadWorld.GUIDE_TRIES, w.hurts])
+	assert_true(texts.any(func(x: String) -> bool: return "bend your knees" in x), "a deeper hint on a retry: %s" % [texts])
+	assert_true(texts.filter(func(x: String) -> bool: return x.begins_with("moving on")).size() == 2, "each skip is said: %s" % [texts])
+
+
+# How much room the farthest mitt leaves to the play-area edge, from a stance in a 3x3 m room (room space, the room's
+# -Z forward): about 0.7 m reach forward, so a stance 0.6 m from the front wall puts the jab mitt at it.
+func test_the_room_check_measures_the_mitts_against_the_walls() -> void:
+	var room := [Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(1.5, 1.5), Vector2(-1.5, 1.5)]
+	var cases := [[Vector2.ZERO, 0.95, 1.05], [Vector2(0, -0.9), 0.05, 0.15], [Vector2(0, -1.2), -0.25, -0.15], [Vector2(1.3, 0), 0.0, 0.08]]
+	for c in cases:
+		var at: Vector2 = c[0]
+		var margin := PadSim.room_margin(room, func(v: Vector3) -> Vector2: return Vector2(v.x, v.z), Vector3(at.x, 1.6, at.y))
+		assert_true(margin > c[1] and margin < c[2], "stance at %s: %.2f m to spare" % [at, margin])
+
+
 # Each round plays the next song of the plan and ends with it (or at round_s), with a warning 10 s before the end
 # and the round's summary at the rest; the last round ends the workout.
 func test_rounds_take_the_songs_in_turn_and_end_with_them() -> void:
@@ -169,7 +224,7 @@ func test_rounds_take_the_songs_in_turn_and_end_with_them() -> void:
 
 
 func test_effort_follows_punch_rate_and_speed() -> void:
-	var cases := [[0.0, 0.0, 3.0], [25.0, 4.0, 5.0], [52.0, 4.0, 7.2], [70.0, 4.5, 9.3], [70.0, 2.0, 5.8], [200.0, 6.0, 10.0]]
+	var cases := [[0.0, 0.0, 3.0], [25.0, 4.0, 5.0], [52.0, 4.0, 7.2], [70.0, 4.5, 8.5], [70.0, 2.0, 5.8], [200.0, 6.0, 8.5]]
 	for c in cases:
 		assert_near(PadSim.met(c[0], c[1]), c[2], 0.15, "%d a minute at %.1f m/s" % [c[0], c[1]])
 

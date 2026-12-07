@@ -112,7 +112,7 @@ static func schema() -> Array:
 		f.call("peak_lb", "peak lb", 20, 80, 1, 40, "bow"),
 		f.call("draw_in", "draw in", 24, 32, 0.25, 28, "bow"),
 		f.call("length_in", "bow length in", 30, 80, 1, 68, "bow"),
-		{"key": "bow_hand", "type": "choice", "label": "bow hand", "options": ["left", "right"], "default": "right", "group": "bow"},
+		{"key": "bow_hand", "type": "choice", "label": "bow hand", "options": ["left", "right"], "default": "off-hand", "group": "bow"},
 		{"key": "haptics", "type": "bool", "default": true, "group": "bow"},
 		{"key": "arrow", "type": "choice", "options": Arrows.names(), "default": "carbon_target", "group": "arrow"},
 		f.call("mass_gr", "arrow gr", 250, 700, 5, 350, "arrow"),

@@ -18,6 +18,8 @@ var combo := 0
 var max_combo := 0
 var cuts := 0
 var misses := 0
+# Cuts by BeatJudge.timing (the cut's time against the block's), for the results board.
+var timings := {"on": 0, "early": 0, "late": 0}
 var over := false
 var events: Array[Dictionary] = []
 var next_note := 0
@@ -45,6 +47,7 @@ func new_game() -> void:
 	max_combo = 0
 	cuts = 0
 	misses = 0
+	timings = {"on": 0, "early": 0, "late": 0}
 	over = false
 	next_note = 0
 	next_bomb = 0
@@ -113,6 +116,7 @@ func slash(n: Dictionary, now: float, dt: float, blades: Dictionary) -> void:
 			lose_note("bad", n, verdict.why)
 			return
 		cuts += 1
+		timings[BeatJudge.timing(now - n.t)] += 1
 		combo += 1
 		max_combo = maxi(max_combo, combo)
 		score += verdict.score
@@ -163,6 +167,11 @@ func hurt(kind: String) -> void:
 		return
 	health -= 1
 	over = health <= 0
+
+
+# The song's numbers for the results board (Results.finish): a bad cut is a miss too.
+func tally() -> Dictionary:
+	return {"score": score, "timings": timings.duplicate(), "misses": misses, "max_combo": max_combo}
 
 
 func state() -> Dictionary:

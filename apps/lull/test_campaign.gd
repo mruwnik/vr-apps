@@ -80,6 +80,16 @@ func test_the_start_is_clear_and_the_items_are_within_reach() -> void:
 					"%s: %s at %s is out of reach" % [s[1], it.weapon, p])
 
 
+# The board and the how-to card stand where the player sees them from the start, not behind a wall.
+func test_the_board_and_the_card_are_in_sight_from_the_start() -> void:
+	for s in scenes():
+		var w := LullWorld.new(LullCatalog.shared())
+		w.load_level(s[2])
+		var eye := w.spawn_point() * STAND
+		for spot in [["board", LullApp.board_spot(s[2], false)], ["card", LullApp.card_spot(s[2])]]:
+			assert_true(w.line_clear(eye, w.spawn_point() * spot[1], ["sight"]), "%s: the %s at %s is hidden" % [s[1], spot[0], spot[1]])
+
+
 # Every enemy gets to where it can attack the player standing at the start, and dies there; the scene then clears.
 # A wave that only a zone could trigger, or an enemy that never finds a way in, fails this.
 func test_each_scene_clears_with_every_enemy_reaching_the_player() -> void:

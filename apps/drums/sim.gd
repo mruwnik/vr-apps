@@ -54,3 +54,15 @@ static func cross(drum: Dictionary, from: Vector3, to: Vector3, dt: float) -> Di
 
 static func strength(speed: float, min_strike := MIN_STRIKE) -> float:
 	return clampf((speed - min_strike) / (FULL_STRIKE - min_strike), 0.0, 1.0)
+
+
+# Drumming's effort (MET) from hits and hits on the low drums a second: MET_BASE for taiko-style drumming, more the
+# faster, at most MET_CAP until a real session or a heart-rate strap says otherwise.
+const MET_BASE := 3.5
+const MET_PER_HIT_HZ := 0.4
+const MET_PER_SQUAT_HZ := 0.6
+const MET_CAP := 6.0
+
+
+static func met(hit_hz: float, squat_hz: float) -> float:
+	return minf(MET_BASE + MET_PER_HIT_HZ * hit_hz + MET_PER_SQUAT_HZ * squat_hz, MET_CAP)

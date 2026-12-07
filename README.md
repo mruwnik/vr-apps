@@ -91,25 +91,25 @@ All apps are one Godot project in `apps/`, each in `apps/<app>/<app>.tscn`, on t
 <!-- apps -->
 | app | what |
 |---|---|
-| [Archery](apps/archery/) | Target archery on a daylit lane with physically modelled bows |
 | [Beatshot](apps/beatshot/) | Rhythm shooter on a rail: targets land in front of you on the beat |
 | [Drum Circle](apps/drums/) | Rhythm drumming workout: big drums all round you, low, high and to the sides, played with the wands as sticks |
 | [Ghosts](apps/ghosts/) | Club and lantern: parry ghosts, then banish them |
-| [Icefall](apps/icefall/) | Climb frozen waterfalls with two ice axes: pull-downs and squats |
-| [Lull](apps/lull/) | Time moves only as fast as you do: still, the world all but stops. |
-| [Moor](apps/moor/) | Night moor with base stations drawn as lighthouses |
+| [Icefall](apps/icefall/) | Climb frozen waterfalls with two ice axes: pull-downs and squats, four routes against par |
 | [Paddle](apps/paddle/) | Kayak or canoe with the wands as your paddle: buoy intervals, a river, your ghost |
 | [Pad Work](apps/pads/) | Boxing pad work on the beat: a coach calls combos, you punch the mitts and slip the swings |
-| [Rifle Range](apps/rifle/) | A rimfire rifle at an outdoor range: steel plates, a running target, trap, crossers and springing teal |
-| [Room setup](apps/room/) | Floor, boundary, forward and furniture, with buttons in the air. |
 | [Siege](apps/siege/) | Bat catapult bombs back at the catapults from a castle wall |
 | [Signs](apps/signs/) | Draw spell signs in the air to fight off enemies |
 | [Slash](apps/slash/) | Rhythm melee: cut blocks along their arrows with two blades |
-| [Soar](apps/soar/) | Fly as an Andean condor over a mountain ridge, arms as wings |
 | [Swim](apps/swim/) | Swim lengths or explore a reef, your arms as the strokes |
-| [Van](apps/van/) | A camper van conversion at 1:1, sized, toggled and clash-checked |
 | [Weave](apps/weave/) | Rhythm shooter on a rail: weave through glowing bullets on the beat and shoot back |
 | [Woodcut](apps/woodcut/) | Fell a tree with an axe, then split the rounds |
+| [Archery](apps/archery/) | Target archery on a daylit lane with physically modelled bows |
+| [Lull](apps/lull/) | Time moves only as fast as you do: still, the world all but stops. |
+| [Rifle Range](apps/rifle/) | A rimfire rifle at an outdoor range: steel plates, a running target, trap, crossers and springing teal |
+| [Moor](apps/moor/) | Night moor with base stations drawn as lighthouses |
+| [Soar](apps/soar/) | Fly as an Andean condor over a mountain ridge, arms as wings |
+| [Room setup](apps/room/) | Floor, boundary, forward and furniture, with buttons in the air. |
+| [Van](apps/van/) | A camper van conversion at 1:1, sized, toggled and clash-checked |
 <!-- /apps -->
 
 ## Tests

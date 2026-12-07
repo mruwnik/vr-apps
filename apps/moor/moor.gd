@@ -23,6 +23,8 @@ func _ready() -> void:
 	http.panel = "res://moor/panel.html"
 	declare([{"key": "ground", "type": "action", "options": ["forget"], "label": "glowing ground"},
 			{"key": "board", "type": "choice", "options": ["welcome", "dev journal"], "default": "welcome", "label": "board"}])
+	# The moor is where a session starts: the menu opens on the workouts.
+	hud.panel.show_tab("workout")
 
 func apply_settings() -> void:
 	night.journal = settings.values.board == "dev journal"

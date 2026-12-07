@@ -168,14 +168,35 @@ static func scan_path(e: Dictionary, kind: String) -> String:
 	return ProjectSettings.globalize_path("res://").path_join("../assets/textures/%s/%s_%s_%s.jpg" % [e.id, e.id, kind, e.resolution]).simplify_path()
 
 
-# About 25 ms for a 2k map.
+# Compressing takes up to 0.5 s for a 2k map, so the result is kept next to the scan: format, width and height as u32,
+# then the mipmapped data.
 static func compressed(path: String, normal: bool) -> Texture2D:
 	if not FileAccess.file_exists(path):
 		return null
+	var cache := compressed_cache(path)
+	var f := FileAccess.open(cache, FileAccess.READ) if FileAccess.get_modified_time(cache) >= FileAccess.get_modified_time(path) else null
+	if f:
+		var format := f.get_32()
+		var w := f.get_32()
+		var h := f.get_32()
+		var cached_img := Image.create_from_data(w, h, true, format, f.get_buffer(f.get_length() - 12))
+		if not cached_img.is_empty():
+			return ImageTexture.create_from_image(cached_img)
 	var img := Image.load_from_file(path)
 	img.generate_mipmaps(normal)
 	img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
+	var out := FileAccess.open(cache + ".part", FileAccess.WRITE)
+	out.store_32(img.get_format())
+	out.store_32(img.get_width())
+	out.store_32(img.get_height())
+	out.store_buffer(img.get_data())
+	out.close()
+	DirAccess.rename_absolute(cache + ".part", cache)
 	return ImageTexture.create_from_image(img)
+
+
+static func compressed_cache(path: String) -> String:
+	return path.get_basename() + ".s3tc"
 
 
 static func metal() -> Material:

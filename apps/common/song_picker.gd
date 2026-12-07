@@ -33,6 +33,11 @@ static func adopt(app: Node3D, flow: GameFlow) -> SongPicker:
 	return picker
 
 
+# The prompt also shows while a song is paused under the HUD; the picker only between songs.
+func _process(_delta: float) -> void:
+	visible = not playing.call()
+
+
 static func next(songs: Array, current: String, dir: int) -> String:
 	var i := songs.find(current)
 	return songs[0] if i < 0 else songs[posmod(i + dir, songs.size())]

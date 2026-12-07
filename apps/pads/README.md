@@ -13,13 +13,20 @@ leaning sideways stays on its arc) or a straight drives at your face (slip eithe
   it (everything within 1 m of it). Headless: `VR_HTTP_PORT=8463 ./run.sh pads --xr-mode off`, then
   `/act?key=game&v=start`; stop it with `fuser -k 8463/tcp`.
 - The session: a warm-up first (setting, on by default): one of each punch, each waiting until you land it, then a
-  hook to duck and a straight to slip, each until you dodge it, with the instruction under the coach. Then rounds:
+  hook to duck and a straight to slip, each until you dodge it or it has hit you 3 times (the retries say "duck lower:
+  bend your knees", then "moving on: practise ducking in the rounds"), with the instruction under the coach. A
+  punch's mitt stays up and lit however long you take. Then rounds:
   each round is one song from its top and ends with it (or at "longest round", 180 s), with the trainer's clapper
   10 s before the end and a bell at each start and end. "mix" (default) takes warmup-100, stride-128, drive-140 and
   surge-150 in turn, rising in tempo. The rest (60 s) shows that round's summary: share of punches good, the most
   common fault, swings slipped and taken.
+- A how-to card (common HowToCard) stands left of the coach while not playing, until a workout ends with a good
+  punch; the HUD's "how-to card" brings it back. The best score per songs, difficulty, rounds and coach swings is kept
+  (common Best, user://pads_best.json) and shown on the board and at the end.
 - Settings: songs, difficulty, stance (orthodox or southpaw: the maps are mirrored, the right hand leads), warm-up,
-  punch numbers, rounds (3), longest round, rest, good punch speed (3 m/s), latency.
+  punch numbers, rounds (3), longest round, rest, good punch speed (3 m/s), latency (shared by every rhythm game),
+  coach swings: full (the head clears the glove by 0.2 m: a 20 cm duck), gentle (0.07 m: a 9 cm duck or 7 cm lean)
+  or off.
 - Judging (`sim.gd`): a fist lands when it enters a lit mitt (0.16 m from its centre) heading at it (within 60°) at
   1 m/s or more; after landing it lands nothing else for 0.35 s, so a follow-through does not hit the next mitt.
   Speed is the fist's over its last two frames. The kind is the direction of travel: forward is a straight, across
@@ -33,12 +40,17 @@ leaning sideways stays on its arc) or a straight drives at your face (slip eithe
 - Defence: the glove (0.09 m) against the headset (a 0.11 m ball round the eye), swept frame by frame like weave's
   bullets. A hook swings on a 0.9 m arc round the coach's shoulder, 120° in 0.4 s; a straight goes from the coach's
   other shoulder to your eye in 0.4 s. A hit costs 100 points; a slipped swing earns 25. Nothing ends a round early.
-- Board: about 28° right, a little above the eye: round, clock (red in the last 10 s), score, combo, counts; the rest's summary; the
-  colour legend while idle.
+- Room: with a room set up (apps/room), the ring's ropes stand inside the play area's walls, and the board warns in
+  red when a mitt from the stance (up to 0.52 m forward, 0.16 m aside) comes within 0.35 m of the boundary.
+- End: score and best, share good, swings slipped and hit, kcal (the workout layer's) and time.
+- Board: about 40° right on a dark plate, clear of the mitts: round, clock (red in the last 10 s), score, combo,
+  counts; the rest's summary; song and best while idle. Mitts face half toward you, so a hook's face shows. A long
+  call is shrunk to about 60° wide.
 - Effort: each landed punch counts under its name in the workout layer, a good one also as "good", each round end
   as "round". During the warm-up and rounds the app hints METs from the last 20 s of punches: 3 + 0.08 per punch a
-  minute, scaled by speed over 4 m/s (normal, about 52 a minute: about 7 MET; the Compendium has punching bag 5.5,
-  sparring 7.8), because the motion model reads honest pad work as moderate.
+  minute, scaled by speed over 4 m/s, at most 8.5 (normal, about 52 a minute: about 7 MET; the Compendium has
+  punching bag 5.5, sparring 7.8), or the motion model's own reading if that is higher: the motion model alone reads
+  honest pad work as moderate.
 - Haptics: a firm tick on the fist that lands a good punch, a light one for a weak punch, both long when hit.
 - Headless instruments: `/world` (phase, round, clock, score, counts per punch), `/head?x=&y=&z=` (`clear=1`), and
   the puppet: `/puppet?on=1` then start. Its fists draw back along each punch's line and drive through the mitt on
@@ -47,7 +59,8 @@ leaning sideways stays on its arc) or a straight drives at your face (slip eithe
   punches, swings and score, `cues.gd` the puppet, `view.gd` the ring, coach and feedback, `sound.gd` the bell and
   clapper, `pads.gd` the scene, settings, flow and routes.
 - Tests: `test_pads.gd` (classification, judging and a southpaw's calls, landing from frames, misses, the swing hit
-  test, rounds from the plan with warning and summary, effort, and a perfect puppet through every groove-120 map and
+  test and the defence setting, a warm-up that waits for a hesitating player and moves past a swing they can't dodge,
+  the room check, rounds from the plan with warning and summary, effort, and a perfect puppet through every groove-120 map and
   through the warm-up and a whole round of warmup-100), `tools/test_padmap.py`.
 
 ## Songs and maps

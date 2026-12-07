@@ -21,6 +21,9 @@ const RAISED := Color(0.2, 0.21, 0.23)
 const LIT := Color(0.28, 0.42, 0.62)
 const ON := Color(0.16, 0.45, 0.26)
 
+# app.json "kind", in the order the apps tab lists them (tools/hub.py KINDS too); unset is a workout.
+const KINDS := {"workout": "workouts", "game": "games", "calm": "calm", "tool": "tools"}
+
 var settings: Settings
 var act: Callable
 var rig: Node3D
@@ -125,13 +128,16 @@ static func catalog(root := "res://") -> Array:
 	var ids := Array(DirAccess.get_directories_at(root)).filter(func(d: String) -> bool:
 		return FileAccess.file_exists(root + d + "/" + d + ".tscn"))
 	ids.sort()
-	return ids.map(func(id: String) -> Dictionary:
+	var found := ids.map(func(id: String) -> Dictionary:
 		var json := root + id + "/app.json"
 		var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(json)) if FileAccess.file_exists(json) else {}
 		var d: Dictionary = info if info is Dictionary else {}
 		var shot := root + id + "/screenshot.jpg"
 		return {"id": id, "name": d.get("name", id), "summary": d.get("summary", ""), "description": d.get("description", ""),
-				"screenshot": shot if FileAccess.file_exists(shot) else ""})
+				"screenshot": shot if FileAccess.file_exists(shot) else "", "kind": d.get("kind", "workout")})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return [KINDS.keys().find(a.kind), a.id] < [KINDS.keys().find(b.kind), b.id])
+	return found
 
 
 # Apps on the side, like a picker tab; the selected one (first the running one) shows its description and Start.
@@ -143,6 +149,8 @@ func show_apps() -> void:
 		group = maxi(0, apps.find_custom(func(a: Dictionary) -> bool: return a.id == current_app))
 	list_scroll.visible = true
 	for i in apps.size():
+		if i == 0 or apps[i].kind != apps[i - 1].kind:
+			list.add_child(label(KINDS.get(apps[i].kind, apps[i].kind)))
 		var b := button(apps[i].name + (" ▸" if apps[i].id == current_app else ""), show_tab.bind("apps", i))
 		b.toggle_mode = true
 		b.set_pressed_no_signal(i == group)
@@ -191,6 +199,8 @@ func show_general() -> void:
 	body.add_child(slider({"key": "brightness", "type": "float", "min": 0.05, "max": 1.0, "step": 0.01},
 			func(v: float) -> void: rig.set_brightness(v)))
 	setters.brightness.call(rig.brightness)
+	if settings.values.has("cue_volume"):
+		body.add_child(control(settings.entry("cue_volume")))
 	body.add_child(label(Room.summary(rig.room) + "\nset up with the room app"))
 	if avatar == null:
 		return

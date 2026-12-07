@@ -1,0 +1,10 @@
+{
+  "name": "Swim, pads, paddle",
+  "description": "About 17 minutes of mostly upper-body cardio: pool lengths, pads, a paddle, pads again.",
+  "steps": [
+    {"app": "swim", "minutes": 5, "settings": {"place": "pool", "goal": "open"}, "rest_s": 20},
+    {"app": "pads", "minutes": 3, "settings": {"rounds": 1, "round_s": 180, "guide": false}, "rest_s": 20},
+    {"app": "paddle", "minutes": 5, "settings": {"course": "lake", "mode": "free"}, "rest_s": 20},
+    {"app": "pads", "minutes": 3, "settings": {"rounds": 1, "round_s": 180, "guide": false}}
+  ]
+}

@@ -7,27 +7,29 @@ extends RefCounted
 # - hand speed: mean of both hands' speed relative to the head (arm work, not walking), m/s
 # - head floor speed: horizontal head speed (walking about the room), m/s
 # - head rise rate: upward head travel per second (squats, ducks), m/s; descents are free
-# Every position passes a backlash ("rope") filter first, so tracking jitter and the head's walking bob add nothing.
+# Every position passes a backlash ("rope") filter first: only travel beyond SLACK counts, so tracking jitter, a shaky
+# player's tremor (the puppet's 3 cm RMS reads ~1.5, idle) and the head's walking bob add nothing, while a real movement
+# (a punch, a swing, a step) loses just the slack at each turn. Sampled at 30 Hz so a quick punch's path isn't cut short.
 # Anchors, Ainsworth et al. 2011 Compendium of Physical Activities (Med Sci Sports Exerc 43(8):1575-81):
 #   standing quietly 1.3 (REST); walking 2.0-2.5 mph 2.8-3.0 (WALK: +1.7 per m/s); boxing, punching bag 5.5 and
-#   sparring 7.8 (ARM: about 1.2 and 1.9 m/s mean hand speed); calisthenics (squats, jumping jacks), vigorous 8.0.
+#   sparring 7.8 (ARM: about 1.0 and 1.6 m/s mean hand speed after the slack); calisthenics (squats, jumping jacks), vigorous 8.0.
 #   Arm-only work tops out at sparring (ARM_MAX): arm-cranking peaks well below leg work, and chopping wood runs about
 #   4.5-8. No real session has checked these yet, so the arm term errs low.
 # LIFT is physics, not a fit: raising the body at v m/s costs g*v W/kg of work at ~25% muscular efficiency, and 1 MET
-# is ~1.17 W/kg; 0.4 m squats every 2 s give ~7.2 MET, near the Compendium's 8.0.
+# is ~1.17 W/kg; full squats (head 0.5 m down) every 2 s give ~8, the Compendium's 8.0.
 # kcal/min = MET * 3.5 * kg / 200 (ACSM). Zones: sedentary < 1.5 (Tremblay et al. 2017, SBRN), light < 3,
 # moderate < 6, vigorous >= 6 (2018 Physical Activity Guidelines for Americans).
 
-const SAMPLE := 0.1
+const SAMPLE := 1.0 / 30.0
 const REST := 1.3
-const ARM := 3.5
+const ARM := 4.0
 const ARM_MAX := 6.0
 const WALK := 1.7
 const LIFT := 9.81 / 0.25 / 1.17
 const MAX := 14.0
-# Rope lengths: hand and head jitter, and the head's 4-5 cm walking bob.
-const SLACK := 0.01
-const BOB := 0.025
+# Rope lengths: tremor and jitter up to a few cm (hands, head across the floor), and the head's 4-5 cm walking bob.
+const SLACK := 0.05
+const BOB := 0.04
 # Seconds the shown MET averages over: steady enough to read, quick enough that the zone follows a 3-minute interval.
 const SMOOTH := 3.0
 const ZONES := [[1.5, "idle"], [3.0, "light"], [6.0, "moderate"], [INF, "vigorous"]]

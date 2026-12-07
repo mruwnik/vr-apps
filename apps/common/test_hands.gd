@@ -52,6 +52,10 @@ func test_curl_follows_trigger_axis_smoothed() -> void:
 	run(c, 1.0)
 	assert_near(c.hands.curl("right"), 1.0, 0.02, "fist")
 	assert_near(c.hands.curl("left"), 0.0, 0.01, "other hand open")
+	c.hands.held = 0.75
+	run(c, 1.0)
+	assert_near(c.hands.curl("left"), 0.75, 0.02, "an app's held grip (a paddle shaft) closes the hand at rest")
+	assert_near(c.hands.curl("right"), 1.0, 0.02, "the trigger still makes a fist")
 	dispose(c)
 
 
@@ -90,4 +94,17 @@ func test_thumbs_follow_the_hand_a_wand_is_in() -> void:
 	assert_true(thumb_x.call("left") < 0.0 and thumb_x.call("right") > 0.0, "left wand in the right hand")
 	c.hands.hold(false)
 	assert_true(thumb_x.call("left") > 0.0 and thumb_x.call("right") < 0.0, "back again")
+	dispose(c)
+
+
+# While the HUD has a trigger (pointing at the panel), the app doesn't see it; the HUD reads it raw.
+func test_a_trigger_at_the_hud_is_not_the_apps() -> void:
+	var c := make()
+	c.rig.captured = func(side: String) -> bool: return side == "right"
+	c.rig.puppet.press("right", "trigger_click", 0.0, 1.0)
+	c.rig.puppet.press("left", "trigger_click", 0.0, 1.0)
+	run(c, 0.2)
+	assert_true(not c.rig.pressed(c.rig.right, "trigger_click") and c.rig.axis(c.rig.right, "trigger") == 0.0, "captured: the app sees nothing")
+	assert_true(c.rig.pressed(c.rig.right, "trigger_click", true), "the HUD sees it")
+	assert_true(c.rig.pressed(c.rig.left, "trigger_click"), "the other hand is the app's")
 	dispose(c)

@@ -9,6 +9,7 @@ func test_left_and_right_cycle_through_the_songs_and_wrap() -> void:
 
 
 func test_a_flick_changes_the_song_only_between_games() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_song_picker.json"))
 	var settings := Settings.new([{"key": "song", "type": "choice", "default": "a", "options": ["a", "b"], "names": {"b": "B 120"}}], "user://test_song_picker.json")
 	var picker := SongPicker.new(settings, func() -> bool: return false)
 	picker.flicked(null, Vector2(1, 0))
@@ -17,6 +18,7 @@ func test_a_flick_changes_the_song_only_between_games() -> void:
 	assert_true(settings.values.song == "b", "up and down leave it")
 	picker.playing = func() -> bool: return true
 	picker.flicked(null, Vector2(-1, 0))
-	assert_true(settings.values.song == "b", "not while a song plays")
+	picker._process(0.0)
+	assert_true(settings.values.song == "b" and not picker.visible, "not while a song plays, paused or not, and hidden")
 	picker.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_song_picker.json"))

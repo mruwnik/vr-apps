@@ -9,7 +9,9 @@ extends Node3D
 
 const ICE_DEEP := Color(0.35, 0.62, 0.78)
 const ICE_PALE := Color(0.86, 0.95, 1.0)
-const BRITTLE := Color(1.0, 1.0, 1.0, 0.9)
+const BRITTLE := Color(0.93, 0.96, 1.0)
+const CRAZE := Color(0.45, 0.6, 0.72)
+const STEEP := Color(0.12, 0.35, 0.6)
 const SNOW := Color(0.95, 0.97, 1.0)
 const ROCK := Color(0.36, 0.33, 0.31)
 const STEEL := Color(0.75, 0.78, 0.82)
@@ -124,15 +126,28 @@ static func ice() -> StandardMaterial3D:
 	return m
 
 
+# Matte, crazed with fine cracks: plates of frost rather than a painted white patch.
 static func frost() -> StandardMaterial3D:
 	var n := FastNoiseLite.new()
 	n.noise_type = FastNoiseLite.TYPE_CELLULAR
-	n.frequency = 0.04
+	n.frequency = 0.02
 	n.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	var m := glow(BRITTLE, 0.15)
-	m.albedo_texture = noise_texture(n, [Color(0.4, 0.5, 0.6), BRITTLE, BRITTLE])
-	m.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	var m := glow(BRITTLE, 0.08)
+	m.albedo_texture = noise_texture(n, [CRAZE, CRAZE, BRITTLE, BRITTLE, BRITTLE])
+	m.normal_enabled = true
+	m.normal_texture = noise_texture(n, [], true)
+	m.roughness = 0.85
+	m.uv1_scale = Vector3(0.6, 0.6, 0.6)
 	m.uv1_triplanar = true
+	return m
+
+
+# Darker, glassier ice that leans out: no rest for the arms on it.
+static func steep() -> StandardMaterial3D:
+	var m := ice()
+	m.albedo_color = STEEP
+	m.emission = STEEP
+	m.roughness = 0.05
 	return m
 
 
@@ -187,6 +202,10 @@ func build(route: Dictionary) -> void:
 	for r: Rect2 in route.brittle:
 		var c := r.get_center()
 		built.add_child(box(Vector3(r.size.x, r.size.y, 0.03), Vector3(c.x, c.y, face + 0.015), frost()))
+	for r: Rect2 in route.get("steep", []):
+		var c := r.get_center()
+		built.add_child(box(Vector3(r.size.x, r.size.y, 0.02), Vector3(c.x, c.y, face + 0.01), steep()))
+		built.add_child(text("STEEP", Vector3(-w / 2.0 + 0.05, r.position.y + 0.5, face + 0.4), 96, Color(0.6, 0.85, 1.0)))
 	for y: float in route.ledges:
 		built.add_child(box(Vector3(w, 0.15, LEDGE_M), Vector3(0, y - 0.075, face + LEDGE_M / 2.0), glow(SNOW, 0.15)))
 		icicles(Vector3(-w / 2.0, y - 0.15, face + LEDGE_M - 0.1), Vector3(w / 2.0, y - 0.15, face + LEDGE_M - 0.1), 20, 0.35)

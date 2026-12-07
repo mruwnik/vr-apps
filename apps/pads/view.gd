@@ -24,7 +24,8 @@ const CHAR_EM := 0.55
 const PIXEL := 0.0022
 const CALL_SIZE := 56
 const CALL_BIG := 72
-const RING_HALF := 2.5
+# The call row is shrunk to this width, about 60° at the coach, so the word to throw is never off to the side.
+const CALL_MAX_W := 1.15
 
 const MITT_RIM := Color(0.08, 0.08, 0.09)
 const MITT := Color(0.8, 0.12, 0.1)
@@ -33,7 +34,7 @@ const GOOD := Color(0.35, 0.95, 0.45)
 const WEAK := Color(1.0, 0.55, 0.15)
 const HURT := Color(1.0, 0.25, 0.25)
 const SWING := Color(0.7, 0.3, 1.0)
-const FISTS := {"l": Color(0.3, 0.55, 1.0), "r": Color(0.95, 0.95, 0.95)}
+const FISTS := {"l": Color(0.5, 0.75, 1.0), "r": Color(0.95, 0.95, 0.95)}
 const SHIRT := Color(0.18, 0.2, 0.24)
 const SHORTS := Color(0.1, 0.16, 0.38)
 const SKIN := Color(0.78, 0.6, 0.48)
@@ -55,6 +56,8 @@ var popups := {}
 var flash := {}
 var cue_until := -INF
 var mitt_at := {}
+# The ring's ropes stand inside the play area's walls when the room is set up, about where they are.
+var ring_half := ring_size(Room.boundary(Room.load_config(Room.path())))
 
 
 func _ready() -> void:
@@ -167,19 +170,23 @@ func build_coach() -> void:
 
 
 # A ring on the room's centre (5 x 5 m of canvas, posts and three ropes) in a dim gym with a few lamps.
+static func ring_size(boundary: Array) -> float:
+	return clampf(Room.edge_distance(boundary, Vector2.ZERO), 1.0, 2.5) if boundary.size() >= 3 else 2.5
+
+
 func ring() -> Node3D:
 	var root := Node3D.new()
 	put(root, box(Vector3(14, 0.02, 14)), Color(0.3, 0.2, 0.13), Vector3(0, -0.012, 0))
-	put(root, box(Vector3(RING_HALF * 2 + 0.6, 0.02, RING_HALF * 2 + 0.6)), Color(0.12, 0.14, 0.2), Vector3(0, -0.004, 0))
-	put(root, box(Vector3(RING_HALF * 2, 0.02, RING_HALF * 2)), Color(0.6, 0.64, 0.7), Vector3(0, 0.0, 0))
+	put(root, box(Vector3(ring_half * 2 + 0.6, 0.02, ring_half * 2 + 0.6)), Color(0.12, 0.14, 0.2), Vector3(0, -0.004, 0))
+	put(root, box(Vector3(ring_half * 2, 0.02, ring_half * 2)), Color(0.6, 0.64, 0.7), Vector3(0, 0.0, 0))
 	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	for k in 4:
-		var c: Vector2 = corners[k] * RING_HALF
+		var c: Vector2 = corners[k] * ring_half
 		put(root, cylinder(0.05, 1.35), Color(0.75, 0.75, 0.78), Vector3(c.x, 0.67, c.y))
 		put(root, box(Vector3(0.16, 0.9, 0.16)), [Color(0.75, 0.1, 0.1), Color(0.1, 0.25, 0.75)][k % 2], Vector3(c.x, 0.85, c.y))
-		var n: Vector2 = corners[(k + 1) % 4] * RING_HALF
+		var n: Vector2 = corners[(k + 1) % 4] * ring_half
 		for h in [0.5, 0.85, 1.2]:
-			var rope := mesh(cylinder(0.018, RING_HALF * 2), [Color(0.9, 0.9, 0.9), Color(0.8, 0.12, 0.12), Color(0.15, 0.25, 0.8)][int(h * 3) % 3])
+			var rope := mesh(cylinder(0.018, ring_half * 2), [Color(0.9, 0.9, 0.9), Color(0.8, 0.12, 0.12), Color(0.15, 0.25, 0.8)][int(h * 3) % 3])
 			rope.position = Vector3((c.x + n.x) / 2.0, h, (c.y + n.y) / 2.0)
 			rope.basis = along(Vector3(n.x - c.x, 0, n.y - c.y).normalized())
 			root.add_child(rope)
@@ -255,15 +262,18 @@ func sync(t: float, fists: Dictionary, delta: float) -> void:
 	var playing := world.phase in ["round", "guide"]
 	var calling := world.call_at(t) if playing else []
 	var s_now := world.swing_now() if playing else {}
+	if not playing:
+		flash.clear()
 	var swing_side := "" if s_now.is_empty() else ("l" if s_now.swing == "hook_l" else "r")
 	for s: String in mitts:
 		var target: Vector3 = st + IDLE[s]
 		var face := Vector3(0, 0, 1)
 		var live := false
 		for p in calling:
-			if p.state == "pending" and p.hand == s and p.t > t - PadSim.LATE_S:
+			if p.hand == s and world.waiting(p, t):
 				target = p.pos
-				face = -PadCues.dir(p.punch, p.hand)
+				# Half toward the stance, so a hook's mitt shows its face rather than its edge.
+				face = (Vector3.BACK - PadCues.dir(p.punch, p.hand)).normalized()
 				live = t >= p.t - PadSim.EARLY_S
 				break
 		var m: Node3D = mitts[s]
@@ -288,7 +298,7 @@ func sync(t: float, fists: Dictionary, delta: float) -> void:
 		if world.clock > cue_until:
 			cue.text = "DUCK!" if s_now.swing != "straight" else "SLIP!"
 			cue.modulate = SWING
-	elif world.clock > cue_until:
+	elif world.clock > cue_until or not playing:
 		cue.text = ""
 	cue.position = st + CUE_AT
 	guide.visible = world.phase == "guide"
@@ -315,17 +325,20 @@ func show_call(calling: Array, t: float) -> void:
 		return "%d %s" % [PadSim.NUMBERS[p.punch], w] if numbers else w)
 	var next := -1
 	for i in calling.size():
-		if calling[i].state == "pending" and calling[i].t > t - PadSim.LATE_S:
+		if world.waiting(calling[i], t):
 			next = i
 			break
 	var sizes := range(calling.size()).map(func(i: int) -> int: return CALL_BIG if i == next else CALL_SIZE)
 	var widths := range(calling.size()).map(func(i: int) -> float: return (words[i].length() + 2) * CHAR_EM * sizes[i] * PIXEL)
-	var x: float = -widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / 2.0
+	var total: float = widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	var k := minf(1.0, CALL_MAX_W / total)
+	var x := -total * k / 2.0
 	for i in calling.size():
 		var p: Dictionary = calling[i]
 		var l := label(sizes[i], FISTS[p.hand])
 		l.text = words[i]
-		var w: float = widths[i]
+		l.pixel_size *= k
+		var w: float = widths[i] * k
 		if p.state != "pending":
 			l.modulate.a = 0.45
 		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED

@@ -49,7 +49,7 @@ func test_circuit_banner() -> void:
 		[c.merged({"left": 25.0, "next": ""}, true), 0.0, "last step: 0:25 left"],
 		[c.merged({"left": 25.0}, true), Workout.STALE + 1, ""],
 		[done, 20.0, "Quick ten done · 9:41 · 85 kcal"],
-		[done.merged({"completed": "0"}, true), 0.0, "Quick ten stopped · 9:41 · 85 kcal"],
+		[done.merged({"completed": "0"}, true), 0.0, "workout stopped · Quick ten · 9:41 · 85 kcal"],
 		[done, Workout.DONE_SHOW + 1, ""],
 	]
 	for t in cases:
@@ -63,6 +63,37 @@ func test_circuit_line() -> void:
 	assert_true(Workout.circuit_line(c.merged({"phase": "rest", "left": 10.0}, true), 0.0) == "break 0:10 → woodcut",
 			Workout.circuit_line(c.merged({"phase": "rest", "left": 10.0}, true), 0.0))
 	assert_true(Workout.circuit_line(c, Workout.STALE + 1) == "", "stale")
+
+
+# A game that ends mid-step (a tree felled, a siege lost) starts again once its result has shown; a rhythm game starts no
+# new song in a step's last minute (the step ends with the song, or the break comes early).
+func test_a_finished_game_replays_during_work() -> void:
+	var cases := [
+		[120.0, 1.0, false, false],
+		[120.0, Workout.RESULT_SHOW, false, true],
+		[20.0, Workout.RESULT_SHOW, false, true],
+		[120.0, Workout.RESULT_SHOW, true, true],
+		[Workout.LAST_SONG - 1, Workout.RESULT_SHOW, true, false],
+	]
+	for t in cases:
+		assert_true(Workout.replay(t[0], t[1], t[2]) == t[3], "%s" % [t])
+
+
+# During a circuit the wrist counts the whole circuit so far, not the step: kcal and time pick up where the logged
+# steps left off.
+func test_the_wrist_counts_the_circuit_so_far() -> void:
+	var c := {"phase": "work", "left": 84.0, "step": "2", "steps": "3", "kcal_done": "30.4", "s_done": "400"}
+	assert_true(Workout.wrist("moderate", 12.2, 180.0, {}, 0.0) == "moderate  12 kcal  3:00", Workout.wrist("moderate", 12.2, 180.0, {}, 0.0))
+	assert_true(Workout.wrist("moderate", 12.2, 180.0, c, 0.0) == "moderate  43 kcal  9:40\nstep 2/3 · 1:24 left",
+			Workout.wrist("moderate", 12.2, 180.0, c, 0.0))
+
+
+# A finished circuit's card: its name, time and kcal, a line a step, and the way home.
+func test_the_end_card_sums_up_each_step() -> void:
+	var per := JSON.stringify([{"app": "slash", "duration_s": 190, "kcal": 14.4}, {"app": "woodcut", "duration_s": 185, "kcal": 11.6}])
+	var c := {"phase": "done", "name": "Quick ten", "duration": "581", "kcal": "38", "completed": "1", "per": per}
+	assert_true(Workout.card_text(c, 20.0) == "Quick ten done\n9:41 · 38 kcal\nslash  3:10 · 14 kcal\nwoodcut  3:05 · 12 kcal\nback to the moor in 0:20 · both triggers: now",
+			Workout.card_text(c, 20.0))
 
 
 # The weekly goal counts guideline-active minutes (moderate and up) over the last 7 days, circuit summaries aside; the

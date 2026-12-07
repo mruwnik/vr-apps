@@ -72,8 +72,8 @@ func test_choice_names_notes_and_page_only_entries() -> void:
 
 
 const APPS := [
-	{"id": "moor", "name": "Moor", "summary": "a night walk", "description": "Walk the moor.", "screenshot": ""},
-	{"id": "van", "name": "Van", "summary": "camper layout", "description": "Lay out the van.", "screenshot": ""},
+	{"id": "moor", "name": "Moor", "summary": "a night walk", "description": "Walk the moor.", "screenshot": "", "kind": "calm"},
+	{"id": "van", "name": "Van", "summary": "camper layout", "description": "Lay out the van.", "screenshot": "", "kind": "tool"},
 ]
 
 
@@ -91,7 +91,7 @@ func test_apps_tab_lists_apps_beside_details_and_start() -> void:
 	panel.switch_app.connect(started.append)
 	panel.show_tab("apps")
 	assert_true(panel.list_scroll.visible, "apps on the side")
-	assert_true(texts(panel.list) == ["Moor", "Van ▸"], "names, the running one marked: %s" % [texts(panel.list)])
+	assert_true(texts(panel.list) == ["calm", "Moor", "tools", "Van ▸"], "names under their kinds, the running one marked: %s" % [texts(panel.list)])
 	assert_true("Lay out the van." in texts(panel.body), "the running app selected first: %s" % [texts(panel.body)])
 	panel.show_tab("apps", 0)
 	assert_true("Walk the moor." in texts(panel.body), "the selected app's description")
@@ -137,10 +137,10 @@ func test_catalog_reads_app_json() -> void:
 	DirAccess.make_dir_recursive_absolute(root + "common")
 	for f in [root + "moor/moor.tscn", root + "bare/bare.tscn"]:
 		FileAccess.open(f, FileAccess.WRITE).store_string("")
-	FileAccess.open(root + "moor/app.json", FileAccess.WRITE).store_string(JSON.stringify({"name": "Moor", "summary": "s", "description": "d"}))
+	FileAccess.open(root + "moor/app.json", FileAccess.WRITE).store_string(JSON.stringify({"name": "Moor", "summary": "s", "description": "d", "kind": "calm"}))
 	var c := HudPanel.catalog(root)
 	assert_true(c == [
-		{"id": "bare", "name": "bare", "summary": "", "description": "", "screenshot": ""},
-		{"id": "moor", "name": "Moor", "summary": "s", "description": "d", "screenshot": ""},
+		{"id": "bare", "name": "bare", "summary": "", "description": "", "screenshot": "", "kind": "workout"},
+		{"id": "moor", "name": "Moor", "summary": "s", "description": "d", "screenshot": "", "kind": "calm"},
 	], "%s" % [c])
 	OS.move_to_trash(ProjectSettings.globalize_path(root))

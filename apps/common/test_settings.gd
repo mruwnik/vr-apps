@@ -63,3 +63,23 @@ func test_shared_entries_carry_across_apps() -> void:
 func test_numbers_format_by_step_with_their_unit() -> void:
 	for c in [[108.0, 1.0, "", "108"], [6.0, 0.5, "m/s", "6.0 m/s"], [0.3, 0.05, "", "0.30"], [0.0125, 0.005, "m", "0.013 m"], [3.0, 0.25, "", "3.00"]]:
 		assert_true(Settings.fmt(c[0], c[1], c[2]) == c[3], "%s step %s: %s" % [c[0], c[1], Settings.fmt(c[0], c[1], c[2])])
+
+
+# Apps' hand settings default from the shared dominant hand (or its other hand) until set in the app.
+func test_hand_settings_follow_the_dominant_hand_until_chosen() -> void:
+	var shared_path := "user://test_shared.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(shared_path))
+	fresh()
+	var schema := Controls.SCHEMA + [
+		{"key": "club", "type": "choice", "options": ["right", "left"], "default": "dominant"},
+		{"key": "bow", "type": "choice", "options": ["right", "left"], "default": "off-hand"},
+	]
+	var s := Settings.new(schema, PATH, shared_path)
+	assert_true(s.values.club == "right" and s.values.bow == "left", "right-handed by default: %s" % s.values)
+	s.change({"dominant_hand": "left"})
+	assert_true(s.values.club == "left" and s.values.bow == "right", "follow the dominant hand: %s" % s.values)
+	s.change({"bow": "left"})
+	var again := Settings.new(schema, PATH, shared_path)
+	assert_true(again.values.club == "left" and again.values.bow == "left", "a hand set in the app stays: %s" % again.values)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(shared_path))

@@ -14,11 +14,19 @@ const BOARD_AT := Vector3(0, 0.6, -2.5)
 const BOARD_TILT_DEG := 25.0
 const BOARD_REFRESH_S := 0.2
 const PULSE_POWER := 4.0
+const HOWTO := """HOW TO PLAY
+A pistol in each hand: the trigger fires.
+Shoot each target as it lands, on the beat:
+on time scores most and builds the combo.
+Dodge bolts, duck bars, lean round walls."""
+const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
 
 @onready var view: Node3D = $View
 
 var world := BeatshotWorld.new()
 var game: GameFlow
+var howto := HowToCard.new(HOWTO)
+var results: Results
 var music := Music.new()
 var pistols: Array[Node3D] = []
 var board := Label3D.new()
@@ -41,7 +49,11 @@ func _ready() -> void:
 	http.route("/head", set_head)
 	declare(schema())
 	game = GameFlow.adopt(self)
+	howto.follow(settings, game)
+	add_child(howto)
+	howto.face_from(HOWTO_AT)
 	SongPicker.adopt(self, game)
+	results = Results.adopt(self, game)
 	game.started.connect(start)
 	game.stopped.connect(music.stop)
 
@@ -49,6 +61,7 @@ func _ready() -> void:
 static func schema() -> Array:
 	return [
 		GameFlow.action(),
+		HowToCard.SETTING,
 		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
 				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
 		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
@@ -103,7 +116,10 @@ func tick(delta: float) -> float:
 	if music.playing:
 		step(clock, delta)
 	elif game and game.state == "playing":
-		game.finish("%s  score %d" % ["GAME OVER" if world.over() else "song done", world.score])
+		howto.learned()
+		results.finish(world.tally().merged({"headline": "GAME OVER" if world.over() else "SONG COMPLETE", "slug": settings.values.song,
+				"song": music.title if music.title != "" else settings.values.song, "difficulty": settings.values.difficulty,
+				"seconds": minf(clock, music.duration)}))
 	drain()
 	view.sync(pulse(), clock, delta)
 	return clock
@@ -166,6 +182,7 @@ func start() -> void:
 	world.beats = music.beats
 	apply_settings()
 	world.new_game(map.events, music.bpm if music.bpm > 0.0 else map.bpm, head())
+	game.beat_s = world.beat_s
 	music.play(0.0)
 
 
@@ -225,6 +242,7 @@ func add_board() -> void:
 	board.modulate = Color(1.0, 0.93, 0.8)
 	board.outline_modulate = Color(0.17, 0.16, 0.42)
 	add_child(board)
+	HowToCard.back(board)
 
 
 func refresh_board() -> void:

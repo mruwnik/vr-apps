@@ -5,6 +5,7 @@ const STANCE := Vector3(0, 1.65, 0)
 const DT := 1.0 / 90.0
 const FAST := 4.0
 const STROKE_S := 0.2
+const VIEW := preload("res://drums/view.gd")
 
 
 func world_with(notes: Array) -> DrumsWorld:
@@ -90,14 +91,42 @@ func test_notes_are_judged_by_timing_and_build_the_combo() -> void:
 	assert_near(x.accuracy(), 0.5, 1e-6, "one of two notes hit")
 
 
-func test_rim_notes_want_the_rim_and_faces_want_the_face() -> void:
+# The wrong part of the drum (the skin for a rim note, the rim for a skin note) is a partial: fewer points and no combo
+# step, but not a miss, so the combo holds. Only the right part counts towards a full combo.
+func test_the_wrong_part_of_the_drum_scores_a_little_and_keeps_the_combo() -> void:
 	var r: float = DrumsSim.layout.drums.mid.r + DrumsSim.layout.rim * 0.5
-	var w := world_with([note(2.0, "rim"), note(3.0)])
-	play(w, [["right", "mid", 2.0], ["right", "mid", 3.0, FAST, r], ["left", "side_l", 4.0]])
-	assert_true(w.misses == 2, "wrong part: both missed (%d)" % w.misses)
+	var w := world_with([note(1.0), note(2.0, "rim"), note(3.0), note(4.0)])
+	play(w, [["right", "mid", 1.0], ["left", "mid", 2.0], ["right", "mid", 3.0, FAST, r], ["left", "mid", 4.0]])
+	var wrong := events_of(w, "wrong")
+	var hit := events_of(w, "hit")
+	assert_true(w.misses == 0 and wrong.size() == 2 and w.wrong == 2 and hit.size() == 2, "misses %d, wrong %d, hits %d" % [w.misses, wrong.size(), hit.size()])
+	assert_true(w.streak == 2 and hit.back().streak == 2, "the combo held through: %d" % w.streak)
+	assert_true(wrong.all(func(e: Dictionary) -> bool: return e.points > 0 and e.points < hit.front().points), "partial points %s" % [wrong])
+	assert_true(not w.full_combo(), "no full combo")
 	var ok := world_with([note(2.0, "rim"), note(3.0)])
 	play(ok, [["right", "mid", 2.0, FAST, r], ["right", "mid", 3.0]])
-	assert_true(events_of(ok, "hit").size() == 2, "right part: both hit")
+	assert_true(events_of(ok, "hit").size() == 2 and ok.full_combo(), "right part: both hit")
+
+
+# A steady lean to one side (a lagging headset, or a player behind the beat) shows as a latency hint; a scatter round
+# the beat does not. A weak song on anything above easy suggests easy.
+@warning_ignore("integer_division")
+func test_the_advice_points_a_steady_lean_at_latency_and_a_weak_song_at_easy() -> void:
+	var cases := [[0.13, 0.0, "normal", "130 ms late"], [-0.09, 0.0, "hard", "90 ms early"], [0.0, 0.04, "normal", ""],
+			[0.0, 0.04, "easy", ""]]
+	for c: Array in cases:
+		var notes := []
+		for i in 20:
+			notes.append(note(2.0 + i * 0.5))
+		var w := world_with(notes)
+		play(w, range(20).map(func(i: int) -> Array: return ["right" if i % 2 else "left", "mid", 2.0 + i * 0.5 + c[0] + c[1] * (1 if i % 2 else -1)]))
+		var advice := w.advice(c[2])
+		assert_true((advice == c[3] or advice.contains(c[3])) and advice.contains("latency") == (c[3] != ""), "%s: %s" % [c, advice])
+	var weak := world_with(range(10).map(func(i: int) -> Dictionary: return note(2.0 + i)))
+	play(weak, range(6).map(func(i: int) -> Array: return ["right" if i % 2 else "left", "mid", 2.0 + i]))
+	weak.close(20.0)
+	assert_true(weak.advice("normal").contains("easy") and weak.advice("easy") == "", "60%%: %s" % weak.advice("normal"))
+	assert_true(weak.last_timing == "miss", "a miss replaces the last hit's timing: %s" % weak.last_timing)
 
 
 func test_a_big_hit_wants_both_sticks_together() -> void:
@@ -158,3 +187,47 @@ func test_the_perfect_puppet_full_combos_every_chart() -> void:
 				events_of(w, "miss").slice(0, 3)])
 		assert_true(off.is_empty(), "%s: hits off the beat %s" % [f, off.slice(0, 3)])
 		p.free()
+
+
+# Drumming's effort for the workout layer: taiko-style drumming is about 3.5 MET at rest between hits, more the faster
+# you hit and squat, and never above the cap until a real session says otherwise.
+func test_drumming_effort_grows_with_hits_and_squats_up_to_a_cap() -> void:
+	var mets := [DrumsSim.met(0.0, 0.0), DrumsSim.met(2.0, 0.0), DrumsSim.met(2.0, 1.0), DrumsSim.met(8.0, 4.0)]
+	assert_true(mets[0] == DrumsSim.MET_BASE and mets[0] < mets[1] and mets[1] < mets[2] and mets[3] == DrumsSim.MET_CAP, "%s" % [mets])
+
+
+# Quitting mid-song: the cues, edge arrows and floaters go with the song instead of hanging in the air.
+func test_quitting_mid_song_clears_cues_arrows_and_floaters() -> void:
+	var view: Node3D = VIEW.new()
+	view.world = world_with([note(1.0), note(1.2, "don", "side_l"), note(1.4, "rim")])
+	view.build()
+	var camera := Node3D.new()
+	view.add_arrows(camera)
+	view.on_event({"kind": "miss", "drum": "mid"})
+	view.sync(0.5, DT, 0.0, Transform3D(Basis.IDENTITY, STANCE), true)
+	assert_true(view.cues.size() == 3 and view.popups.size() == 1 and view.arrows.values().any(func(a: Label3D) -> bool: return a.visible),
+			"mid-song: cues %d, floaters %d" % [view.cues.size(), view.popups.size()])
+	view.world.new_game([], STANCE)
+	view.stop()
+	view.sync(0.5 + DT, DT, 0.0, Transform3D(Basis.IDENTITY, STANCE), false)
+	assert_true(view.cues.is_empty() and view.popups.is_empty() and view.bursts.is_empty()
+			and not view.arrows.values().any(func(a: Label3D) -> bool: return a.visible),
+			"after quitting: cues %d, floaters %d" % [view.cues.size(), view.popups.size()])
+	camera.free()
+	view.free()
+
+
+# A set ends on its own summary: its songs' points, counts and time added up, kept as the set's own best, and its best
+# and weakest song by accuracy (two lines, however long the set, so the board stays near eye height).
+func test_a_set_sums_its_songs_into_its_own_result() -> void:
+	var song := func(title: String, score: int, misses: int, combo: int) -> Dictionary:
+		return {"song": title, "score": score, "timings": {"on": 8, "early": 1, "late": 1}, "misses": misses, "max_combo": combo,
+				"seconds": 150.0, "full_combo": misses == 0, "accuracy": 10.0 / (10 + misses)}
+	var r := preload("res://drums/drums.gd").set_result([song.call("Warm-up 100", 1000, 0, 10), song.call("Surge 150", 3000, 5, 40)],
+			"workout set", "hard")
+	assert_true(r.slug == "workout-set" and r.difficulty == "hard" and r.score == 4000 and r.misses == 5 and r.max_combo == 40, "%s" % r)
+	assert_true(r.timings == {"on": 16, "early": 2, "late": 2} and r.seconds == 300.0 and not r.full_combo, "%s" % r)
+	assert_true(r.note == "best: Warm-up 100 · 100%\nweakest: Surge 150 · 67%", r.note)
+	var even := preload("res://drums/drums.gd").set_result([song.call("Warm-up 100", 1000, 0, 10), song.call("Surge 150", 3000, 0, 40)],
+			"workout set", "hard")
+	assert_true(even.note == "every song 100%", even.note)

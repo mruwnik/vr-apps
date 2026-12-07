@@ -1,5 +1,6 @@
 {
   "name": "Archery",
   "summary": "Target archery on a daylit lane with physically modelled bows",
-  "description": "Shoot at target butts from 18 to 90 m on a grass lane, with wind and gusts. One wand is the bow grip; with the other, hold the trigger near the nock to grab the string, draw, and release the trigger to loose. Longbow, recurve, horsebow and compound bows and several arrows are modelled with real draw-force curves and drag, and hits are scored on ten-ring faces."
+  "description": "Shoot at target butts from 18 to 90 m on a grass lane, with wind and gusts. One wand is the bow grip; with the other, hold the trigger near the nock to grab the string, draw, and release the trigger to loose. Longbow, recurve, horsebow and compound bows and several arrows are modelled with real draw-force curves and drag, and hits are scored on ten-ring faces.",
+  "kind": "game"
 }

@@ -9,8 +9,10 @@ const FLASH_S := 1.5
 const TEXT := "menu: apps & settings\nhold menu: recenter"
 const NO_ROOM := "\nno room set up yet:\nmenu > apps > Room setup"
 const SAVE := "user://hints.json"
-# Above the wand's trackpad, toward the wearer.
-const AT := Vector3(0.0, 0.07, 0.06)
+# The workout readout's anchor on the left wand (workout.gd); both are billboards, so the hint stands RISE_PX above it
+# on screen, its text growing upward, clear of the readout however the wand is turned.
+const AT := Vector3(0.0, 0.07, 0.03)
+const RISE_PX := 45.0
 
 var rig: Node3D
 var labels := {}
@@ -20,6 +22,8 @@ var idle := 0.0
 var notes := {}
 # Room setup turns this off: it is where the nudge points.
 var nudge_room := true
+# True once a game has been played (GameFlow sets it): no idle hints over fists and paddles, and not idle time.
+var busy: Callable = func() -> bool: return false
 
 
 func _init(p_rig: Node3D, save := SAVE) -> void:
@@ -38,6 +42,8 @@ func _init(p_rig: Node3D, save := SAVE) -> void:
 		l.no_depth_test = true
 		l.render_priority = 10
 		l.position = AT
+		l.offset.y = RISE_PX
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		l.visible = false
 		(rig.left if side == "left" else rig.right).add_child(l)
 		labels[side] = l
@@ -61,11 +67,12 @@ func _process(delta: float) -> void:
 
 
 func step(delta: float) -> void:
-	idle += delta
+	var playing: bool = busy.call()
+	idle = 0.0 if playing else idle + delta
 	teaching = teaching or idle >= IDLE_S
 	for side: String in labels:
 		var left: float = notes.get(side, 0.0) - delta
 		notes[side] = left
-		labels[side].visible = left > 0.0 or teaching
+		labels[side].visible = left > 0.0 or (teaching and not playing)
 		if left <= 0.0:
 			labels[side].text = TEXT + (NO_ROOM if nudge_room and rig.room.is_empty() else "")

@@ -1,5 +1,6 @@
 {
   "name": "Moor",
   "summary": "Night moor with base stations drawn as lighthouses",
-  "description": "A night moor under stars and a faint moon. The base stations appear as lighthouse towers at their tracked poses with sweeping fans, and the lantern on each wand flares when a fan crosses it. The ground glows where you have walked, which also makes it a quick tracking check."
+  "description": "A night moor under stars and a faint moon. The base stations appear as lighthouse towers at their tracked poses with sweeping fans, and the lantern on each wand flares when a fan crosses it. The ground glows where you have walked, which also makes it a quick tracking check.",
+  "kind": "calm"
 }

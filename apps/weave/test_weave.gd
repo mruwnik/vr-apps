@@ -113,6 +113,20 @@ func test_shooting_an_enemy_scores_on_the_nearest_beat_and_builds_the_combo() ->
 	assert_near(w.accuracy(), 0.75, 1e-6, "accuracy")
 
 
+# The results board's numbers: a scripted song shot on, on, early and late, with the last enemy let go.
+func test_a_song_tallies_its_timings_misses_and_best_combo() -> void:
+	var w := world_with([-40.0, -20.0, 0.0, 20.0, 40.0].map(func(az: float) -> Dictionary: return sentry(10.0 + (az + 40.0) / 20.0, [], {"kind": "wisp", "az": az})))
+	var t := 7.0
+	for shot in [[10.0, 10.0], [11.02, 11.0], [11.9, 12.0], [13.1, 13.0]]:
+		run(w, t, shot[0])
+		t = shot[0]
+		var e: Dictionary = w.enemies().filter(func(x: Dictionary) -> bool: return x.t == shot[1])[0]
+		w.shoot("r", GUN, (e.pos - GUN).normalized(), t)
+	run(w, t, 17.0)
+	var r := w.tally()
+	assert_true(r.timings == {"on": 2, "early": 1, "late": 1} and r.misses == 1 and r.max_combo == 2 and r.score == w.score, "%s" % [r])
+
+
 func test_a_brute_takes_two_bullets() -> void:
 	var w := world_with([sentry(10.0, [[0, 0], [0, 0]], {"kind": "brute"})])
 	run(w, 7.0, 10.0)

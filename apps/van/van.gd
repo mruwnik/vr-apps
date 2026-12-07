@@ -97,6 +97,8 @@ func _ready() -> void:
 	backgrounds = Backgrounds.new($WorldEnvironment.environment, $Sun, [$Scenery], $Scenery.GROUND_Y, Vector3(1.5, floor_y + 1.6, 0))
 	add_child(backgrounds)
 	Fitout.migrate_file("user://%s.json" % http.app_name())
+	# Tuned live through the HUD: the world keeps running under it.
+	pause_with_hud = false
 	declare(schema())
 	http.panel = "res://van/panel.html"
 	place(HOME)
@@ -108,7 +110,7 @@ func _ready() -> void:
 
 func schema() -> Array:
 	var out: Array = [
-		{"key": "vehicle", "type": "choice", "label": "base vehicle", "options": Vehicles.ids(), "labels": Vehicles.labels(), "default": Vehicles.DEFAULT},
+		{"key": "vehicle", "type": "choice", "label": "base vehicle", "options": Vehicles.ids(), "names": Vehicles.names(), "default": Vehicles.DEFAULT},
 		{"key": "station", "type": "action", "label": "stand at", "options": STATIONS.map(func(s: Dictionary) -> String: return s.name)},
 		{"key": "slide", "type": "action", "label": "slide one step", "options": ["forward", "rearward"]},
 		{"key": "slide_step", "type": "float", "label": "pad step m (0 = glide while held)", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.2},

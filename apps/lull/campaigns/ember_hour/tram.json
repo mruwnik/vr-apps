@@ -55,8 +55,8 @@
 		},
 		{
 			"id": "rear",
-			"trigger": {"on": "cleared", "wave": "aisle"},
-			"delay": 2.5,
+			"trigger": {"on": "cleared", "wave": "platform"},
+			"delay": 1.5,
 			"spawns": [
 				{"body": "human", "ai": "brawler", "weapon": "club", "at": [0.0, 4.4], "yaw": 0}
 			]

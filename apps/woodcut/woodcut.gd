@@ -4,8 +4,8 @@ const AxeScript := preload("res://woodcut/axe.gd")
 const GRIP_SAVE := "user://axe.json"
 # Beyond the tree and to its left: in view beside the trunk, clear of both sides the tree is marked to fall to.
 const BOARD_AT := Vector3(-1.6, 1.7, -3.9)
-const BEST_SAVE := "user://woodcut_best.json"
-const AGAIN := "pull both triggers for a new tree"
+# Fewest swings per tree size (Best.least).
+const BEST_SAVE := "user://woodcut_swings.json"
 const VERDICTS := [[10.0, "on the mark"], [25.0, "close"], [INF, "wide of the mark"]]
 const HOW_TO := ["One trigger: hatchet. Both: felling axe.", "Fell the tree where the orange arrows on the bark point (the flag).",
 		"1. Notch on the arrow side: a flat cut, then a sloped roof down onto it.", "2. Back cut on the other side, a hand above the notch floor."]
@@ -33,9 +33,8 @@ var board := Label3D.new()
 var board_age := 0.0
 var last_phase := "standing"
 var last_strike := {}
-var best := {}
-# This size's best before the tree just finished: the board compares with it.
-var record := {}
+# This size's fewest swings before the tree just finished, or null: the board compares with it.
+var record: Variant = null
 var backgrounds: Backgrounds
 var game: GameFlow
 
@@ -56,7 +55,6 @@ func _ready() -> void:
 	axe.struck.connect(on_strike)
 	axe.calibrated.connect(save_grip)
 	load_grip()
-	best = load_best()
 	add_board()
 	http.panel = "res://woodcut/panel.html"
 	http.route("/swing", swing)
@@ -158,22 +156,14 @@ func status() -> Dictionary:
 			"last": last_strike.get("kind", "")}.merged(game.status())
 
 
+# The board has the result; the prompt only says how to go again, so the two don't stack the same lines.
 func finish_tree() -> void:
-	game.finish("felled %.0f° off the flag: %s\n%d swings  %.0f s" % [sim.error_deg, verdict(sim.error_deg), sim.swings, sim.elapsed_s])
+	game.finish()
 
 
 func keep_best() -> void:
-	var size: String = settings.values.size
-	record = best.get(size, {})
-	if record and record.swings <= sim.swings:
-		return
-	best[size] = {"swings": sim.swings, "s": roundi(sim.elapsed_s)}
-	FileAccess.open(BEST_SAVE, FileAccess.WRITE).store_string(JSON.stringify(best))
-
-
-static func load_best() -> Dictionary:
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BEST_SAVE)) if FileAccess.file_exists(BEST_SAVE) else {}
-	return d if d is Dictionary else {}
+	record = Best.least(BEST_SAVE, settings.values.size)
+	Best.offer_least(BEST_SAVE, settings.values.size, sim.swings)
 
 
 func save_grip(g: Basis) -> void:
@@ -252,9 +242,9 @@ static func verdict(error_deg: float) -> String:
 	return VERDICTS[VERDICTS.find_custom(func(v: Array) -> bool: return error_deg <= v[0])][1]
 
 
-# How to fell until the first hit, then progress, then the fall's verdict and the tree's result against `best`
-# (this size's fewest swings before it: {"swings", "s"}).
-static func board_lines(s: WoodcutSim, best_tree: Dictionary) -> PackedStringArray:
+# How to fell until the first hit, then progress, then the fall's verdict and the tree's result against `fewest`
+# (this size's fewest swings before it, or null).
+static func board_lines(s: WoodcutSim, fewest: Variant) -> PackedStringArray:
 	var out := PackedStringArray(["WOODCUT"])
 	if s.phase == "standing" and s.swings == 0:
 		out.append_array(HOW_TO)
@@ -271,9 +261,9 @@ static func board_lines(s: WoodcutSim, best_tree: Dictionary) -> PackedStringArr
 			out.append_array([fell, "", "split the rounds on the block:", "%d / %d" % [s.rounds_done, WoodcutSim.ROUND_COUNT], "strike down along the dark line"])
 		"done":
 			var against := "first tree of this size"
-			if best_tree and s.swings < best_tree.swings:
-				against = "NEW BEST (was %d swings)" % best_tree.swings
-			elif best_tree:
-				against = "best %d swings  %.0f s" % [best_tree.swings, best_tree.s]
-			out.append_array(["DONE", fell, "%d swings  %.0f s" % [s.swings, s.elapsed_s], against, "", AGAIN])
+			if fewest != null and s.swings < fewest:
+				against = "NEW BEST (was %d swings)" % fewest
+			elif fewest != null:
+				against = "best %d swings" % fewest
+			out.append_array(["DONE", fell, "%d swings  %.0f s" % [s.swings, s.elapsed_s], against])
 	return out

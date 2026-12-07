@@ -132,3 +132,46 @@ func test_distance_swum_does_not_depend_on_the_tick_rate() -> void:
 	assert_true(dist[1] > 5.0, "swam somewhere: %s" % [dist])
 	assert_near(dist[0] / dist[1], 1.0, 0.02, "45 vs 90 Hz %s" % [dist])
 	assert_near(dist[2] / dist[1], 1.0, 0.02, "144 vs 90 Hz %s" % [dist])
+
+
+# Interval sets rest at the wall: the swimmer hangs there until the send-off, so every length is a whole pool.
+func test_interval_rests_hold_you_at_the_wall_and_every_length_is_a_whole_pool() -> void:
+	var sim := swimmer()
+	var pool := SwimPool.new()
+	pool.set_name = "4 x 1 length on 1:00"
+	pool.start(sim)
+	var head := Transform3D(Basis.IDENTITY, sim.anchor + Vector3.UP * sim.shoulder_drop)
+	var dt := 1.0 / 60.0
+	var drift := 0.0
+	var rested := 0.0
+	for i in int(200.0 / dt):
+		var t := i * dt
+		var hands := ["left", "right"].map(func(s: String) -> Transform3D: return SwimCues.room_pose(sim, SwimCues.hand("crawl", s, t)))
+		var was := pool.resting
+		var z := sim.body.pos.z
+		sim.step(dt, head, hands[0], hands[1], false)
+		pool.update(sim, dt)
+		drift = maxf(drift, absf(sim.body.pos.z - z) if was and pool.resting else 0.0)
+		rested += dt if pool.resting else 0.0
+	var whole := (SwimPool.LENGTH - 2.0 * SwimPool.TOUCH_M) / sim.body.speed_cap
+	assert_true(pool.rep >= 3, "reps done: %d" % pool.rep)
+	assert_true(rested > 60.0, "rested %.0f s" % rested)
+	assert_true(drift < 1e-6, "moved %.3f m in one tick while resting" % drift)
+	assert_true(pool.times.all(func(s: float) -> bool: return s >= whole), "length times %s (a whole pool takes >= %.1f s)" % [pool.times, whole])
+	assert_true(pool.splits.all(func(m: float) -> bool: return m >= SwimPool.LENGTH - 2.0 * SwimPool.TOUCH_M - 0.2), "length distances %s" % [pool.splits])
+	pool.free()
+
+
+func test_a_session_ends_at_its_goal() -> void:
+	for c in [["10 min", 0.5, 600.0], ["500 m", 1.25, 400.0], ["250 m", 1.0, 250.0]]:
+		var s := SwimSession.new()
+		s.start(c[0])
+		var t := 0.0
+		while not s.done() and t < 2000.0:
+			s.update(0.1, c[1])
+			t += 0.1
+		assert_near(t, c[2], 0.15, "%s at %s m/s" % [c[0], c[1]])
+	var open := SwimSession.new()
+	open.start("open")
+	open.update(5000.0, 2.0)
+	assert_true(not open.done(), "an open swim goes on")

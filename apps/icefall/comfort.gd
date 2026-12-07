@@ -12,6 +12,9 @@ const ATTACK_S := 0.08
 const RELEASE_S := 0.5
 const RING_M := 2.5
 const RING_Y := 1.6
+const FEATHER := 0.3
+# The head this far into the ice sees only black.
+const DARK_M := 0.08
 # The vignette is for the wearer's eyes: the spectator (stream, snapshots) leaves this layer out.
 const LAYER := 1 << 19
 
@@ -31,6 +34,7 @@ func _init(camera: Node3D) -> void:
 	sphere.height = 0.3
 	vignette.mesh = sphere
 	mat.shader = SHADER
+	mat.set_shader_parameter("feather", FEATHER)
 	mat.render_priority = 100
 	vignette.material_override = mat
 	vignette.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -50,12 +54,13 @@ func _init(camera: Node3D) -> void:
 	add_child(ring)
 
 
-# speed: how fast the world moves past the wearer (m/s), dt real time.
-func feel(speed: float, dt: float) -> float:
+# speed: how fast the world moves past the wearer (m/s), dt real time, into_m how far the head is into the ice.
+func feel(speed: float, dt: float, into_m := 0.0) -> float:
 	var want := clampf(speed / FULL_MPS, 0.0, 1.0)
 	level = lerpf(level, want, 1.0 - exp(-dt / (ATTACK_S if want > level else RELEASE_S)))
-	mat.set_shader_parameter("inner", lerpf(OPEN, CLOSED, level * strength))
-	vignette.visible = level * strength > 0.01
+	var dark := clampf(into_m / DARK_M, 0.0, 1.0)
+	mat.set_shader_parameter("inner", lerpf(lerpf(OPEN, CLOSED, level * strength), -FEATHER, dark))
+	vignette.visible = level * strength > 0.01 or dark > 0.0
 	ring_mat.albedo_color.a = 0.5 if always else 0.5 * level
 	ring.visible = horizon and ring_mat.albedo_color.a > 0.01
 	return level

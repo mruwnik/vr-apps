@@ -115,7 +115,7 @@ func add_lighthouse(s: Dictionary) -> void:
 	station.add_child(light)
 
 	var label := Label3D.new()
-	label.text = "%d%s" % [s.serial, "\nreference" if s.reference else ""]
+	label.text = "base station" + ("\n(reference)" if s.reference else "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.002
 	label.font_size = 32

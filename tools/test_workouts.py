@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 import circuit
 import workouts
 
@@ -65,3 +67,29 @@ def test_log_path_follows_the_app_port(monkeypatch):
     monkeypatch.delenv("VR_WORKOUTS", raising=False)
     assert workouts.log_path(8081) == workouts.LIVE_LOG
     assert workouts.log_path(8179) == workouts.ROOT / ".testdata/8179/godot/app_userdata/vive-hello/workouts.jsonl"
+
+
+# Each day's bar carries its value, so a tall bar reads as a number without hovering.
+def test_bars_label_their_values():
+    days = workouts.per_day([session("siege", "2026-12-01T10:00:00", 1.75, 40)], "2026-12-01", days=2)
+    svg = workouts.bars(days, "kcal", "kcal per day", "kcal")
+    assert ">40</text>" in svg and ">0</text>" not in svg
+
+
+# A circuit run is compared with the last run of the same circuit; the week's kcal sit beside its active minutes.
+def test_circuit_runs_compare_with_the_last_run_and_the_week_totals():
+    def run(start, kcal, secs):
+        return {"type": "circuit", "id": "quick", "name": "Quick ten", "start": start, "duration_s": secs, "kcal": kcal,
+                "active_s": 300, "steps_done": 3, "steps": 3, "completed": True}
+
+    sessions = [session("siege", "2026-12-01T09:00:00", 5, 100), run("2026-12-01T10:00:00", 40, 600),
+                session("slash", "2026-12-02T09:00:00", 5, 60), run("2026-12-02T10:00:00", 46, 590)]
+    page = workouts.page(sessions, "2026-12-02", circuits=[], running=None)
+    assert "+6 kcal vs last" in page
+    assert "160 kcal" in page
+
+
+@pytest.mark.parametrize("minutes, shown", [(28.5, "29 min"), (9.67, "10 min")])
+def test_circuit_length_rounds_like_the_headset(minutes, shown):
+    c = circuit.parse("c", {"name": "C", "steps": [{"app": "slash", "minutes": minutes}]}, {"slash"})
+    assert shown in workouts.page([], "2026-12-01", circuits=[c], running=None)

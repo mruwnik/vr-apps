@@ -63,6 +63,8 @@ func _ready() -> void:
 	rig.set_room({})
 	rig.chaperone.visible = false
 	rig.hints.nudge_room = false
+	# Tuned live through the HUD: the world keeps running under it.
+	pause_with_hud = false
 	declare(schema())
 	build()
 	http.panel = "res://room/panel.html"

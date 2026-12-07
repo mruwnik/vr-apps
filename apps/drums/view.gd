@@ -4,7 +4,7 @@ extends Node3D
 # colour (Okabe-Ito colours, safe for colour-blind players): a solid ring for the skin, a dashed ring on the rim, a
 # double ring for both sticks, a filled disc for a roll. Hits burst and name their timing at the drum, misses flash red,
 # combos call out their milestones, and an arrow at the edge of the view points to a cue on a drum out of sight. While
-# no song plays a legend card teaches the cues.
+# no song plays a how-to card teaches the cues.
 
 # Cues on drums further from the forward view come sooner, and high drums' cues start smaller so they stay by their drum.
 const APPROACH_S := {"stand": 1.4, "squat": 1.4, "reach": 1.8, "turn": 2.2}
@@ -22,7 +22,19 @@ const SKIN_MARK := Color(0.55, 0.16, 0.1)
 const SHELL := Color(0.45, 0.22, 0.1)
 const BAND := Color(0.12, 0.08, 0.06)
 const KIND_COLOUR := {"don": Color(0.9, 0.38, 0.0), "rim": Color(0.35, 0.7, 0.9), "big": Color(0.95, 0.9, 0.25), "roll": Color(0.0, 0.62, 0.45)}
-const KIND_WORD := {"don": "skin", "rim": "rim", "big": "both sticks", "roll": "roll: drum fast till it ends"}
+const KIND_WORD := {"don": "skin", "rim": "rim", "big": "both sticks", "roll": "roll"}
+const HOWTO := """DRUM CIRCLE
+Hit a drum with the stick tip as its ring lands.
+skin: solid ring
+rim: dashed ring, hit the edge
+both sticks: double ring
+roll: filled disc, drum fast
+Low: squat. High: reach. Sides: turn.
+Harder hits score more."""
+const LEGEND_ICON_EM := 1.2
+# The card is lit like its text, flat; lightened, the icons hold up on a dim headset.
+const LEGEND_LIGHTEN := 0.35
+const LEGEND_TUBE := 0.28
 const HIT_GLOW := Color(1.0, 0.9, 0.6)
 const MISS_GLOW := Color(1.0, 0.08, 0.04)
 const MISS_SKIN := Color(0.35, 0.03, 0.02)
@@ -40,14 +52,13 @@ var popups: Array[Dictionary] = []
 var bursts: Array[Dictionary] = []
 var lanterns: Array[Dictionary] = []
 var arrows := {}
-var legend := Node3D.new()
+var legend: HowToCard
 var combo_label := label(56, 0.0022)
 var scenery := Node3D.new()
 
 
 func _ready() -> void:
 	add_child(scenery)
-	add_child(legend)
 	add_child(combo_label)
 
 
@@ -87,10 +98,11 @@ func build() -> void:
 	build_legend()
 
 
-# A post from the back of the shell straight down to the floor, behind the drum from the player.
+# A post from the back of the shell straight down to the floor, behind the drum from the player. The high drums go
+# without: their posts would stand in the forward view.
 func add_stand(d: Dictionary) -> void:
 	var back: Vector3 = d.centre - d.normal * SHELL_DEPTH * 0.8
-	if back.y < 0.15:
+	if back.y < 0.15 or d.pose == "reach":
 		return
 	scenery.add_child(part(cylinder(0.02, back.y), Vector3(back.x, back.y / 2.0, back.z), BAND))
 
@@ -119,21 +131,32 @@ func build_stage() -> void:
 		lanterns.append({"glow": glow, "light": light})
 
 
+# The how-to card's cue lines have the cue itself beside them, in a column the plate grows on its left, unshaded so it
+# keeps its colour as bright as the text.
 func build_legend() -> void:
-	for c in legend.get_children():
-		c.queue_free()
-	var row := 0
+	if legend != null:
+		legend.queue_free()
+	legend = HowToCard.new(HOWTO)
+	add_child(legend)
+	var lines := HOWTO.split("\n")
+	var em := legend.label.font_size * legend.label.pixel_size
+	var column := em * (LEGEND_ICON_EM + 0.4)
+	var size := HowToCard.fit(legend.back_plate, legend.label) + Vector2(column, 0)
+	(legend.back_plate.mesh as QuadMesh).size = size
+	legend.back_plate.position.x = -column / 2.0
 	for kind: String in KIND_COLOUR:
-		var y := -row * 0.11
-		var mark := cue_mesh(kind)
-		mark.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3.ONE * 0.04), Vector3(-0.3, y, 0))
+		var i := Array(lines).find_custom(func(l: String) -> bool: return l.begins_with(KIND_WORD[kind]))
+		var mark := cue_mesh(kind, LEGEND_TUBE)
+		mark.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3.ONE * em * LEGEND_ICON_EM / 2.0),
+				Vector3(-size.x / 2.0 - column / 2.0 + HowToCard.MARGIN + em * LEGEND_ICON_EM / 2.0, ((lines.size() - 1) / 2.0 - i) * 1.25 * em, 0.01))
+		for m: MeshInstance3D in mark.get_children():
+			var mat: StandardMaterial3D = m.material_override
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.emission_enabled = false
+			mat.albedo_color = Color(mat.albedo_color.lightened(LEGEND_LIGHTEN), 1.0)
+			mat.no_depth_test = true
+			mat.render_priority = 2
 		legend.add_child(mark)
-		var word := label(48, 0.0018)
-		word.text = KIND_WORD[kind]
-		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		word.position = Vector3(-0.22, y, 0)
-		legend.add_child(word)
-		row += 1
 
 
 static func face_basis(n: Vector3) -> Basis:
@@ -181,27 +204,27 @@ static func part(mesh: Mesh, at: Vector3, colour: Color, glow := 0.0) -> MeshIns
 
 
 # A cue of radius 1 in the xz plane: solid ring (skin), dashed ring (rim), double ring (both sticks), ring round a
-# filled disc (roll).
-static func cue_mesh(kind: String) -> Node3D:
+# filled disc (roll); tube: the rings' width.
+static func cue_mesh(kind: String, tube := 0.1) -> Node3D:
 	var colour: Color = KIND_COLOUR[kind]
 	var root := Node3D.new()
 	match kind:
 		"don":
-			root.add_child(part(torus(0.9, 1.0), Vector3.ZERO, colour, 2.5))
+			root.add_child(part(torus(1.0 - tube, 1.0), Vector3.ZERO, colour, 0.9))
 		"rim":
 			for k in DASHES:
 				var a := TAU * k / DASHES
 				var box := BoxMesh.new()
-				box.size = Vector3(0.3, 0.06, 0.08)
-				var dash := part(box, Vector3(cos(a), 0, sin(a)), colour, 2.5)
+				box.size = Vector3(0.3, 0.06, tube * 0.8)
+				var dash := part(box, Vector3(cos(a), 0, sin(a)), colour, 0.9)
 				dash.rotation = Vector3(0, PI / 2.0 - a, 0)
 				root.add_child(dash)
 		"big":
-			root.add_child(part(torus(0.9, 1.0), Vector3.ZERO, colour, 2.5))
-			root.add_child(part(torus(0.68, 0.78), Vector3.ZERO, colour, 2.5))
+			root.add_child(part(torus(1.0 - tube, 1.0), Vector3.ZERO, colour, 0.9))
+			root.add_child(part(torus(0.78 - tube * 1.2, 0.78 - tube * 0.2), Vector3.ZERO, colour, 0.9))
 		"roll":
-			root.add_child(part(torus(0.9, 1.0), Vector3.ZERO, colour, 2.5))
-			root.add_child(part(cylinder(0.9, 0.01), Vector3.ZERO, Color(colour, 0.45), 1.0))
+			root.add_child(part(torus(1.0 - tube, 1.0), Vector3.ZERO, colour, 0.9))
+			root.add_child(part(cylinder(1.0 - tube, 0.01), Vector3.ZERO, Color(colour, 0.45), 1.0))
 	return root
 
 
@@ -246,11 +269,25 @@ func on_event(e: Dictionary) -> void:
 		"roll":
 			flashes[id] = [HIT_GLOW, FLASH_S * 0.6]
 			popup(at, "%d" % e.count, KIND_COLOUR.roll, 0.7, 0.35)
+		"wrong":
+			flashes[id] = [HIT_GLOW, FLASH_S * 0.5]
+			popup(at, "wrong part +%d" % e.points, Color(0.8, 0.8, 0.8), 0.9)
 		"miss":
 			flashes[id] = [MISS_GLOW, FLASH_S * 1.5]
 			popup(at, "miss", MISS_GLOW, 1.1)
 		"tap":
 			popup(at, "soft", Color(0.8, 0.8, 0.8), 0.8)
+
+
+# The song stopped: its floaters and bursts go now rather than hanging where they were.
+func stop() -> void:
+	for p in popups:
+		p.label.queue_free()
+	popups.clear()
+	for b in bursts:
+		b.node.queue_free()
+	bursts.clear()
+	flashes.clear()
 
 
 func popup(at: Vector3, text: String, colour: Color, size: float, life := POPUP_S) -> void:

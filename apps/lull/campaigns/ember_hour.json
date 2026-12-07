@@ -2,7 +2,7 @@
 	"format": "lull-campaign/1",
 	"name": "Ember Hour",
 	"scenes": [
-		{"level": "lift", "line": "Dusk has stopped. So has the lift."},
+		{"level": "lift", "line": "Dusk has stopped, and so has the lift.\nYou carry the last ember."},
 		{"level": "tram", "line": "The last tram, toward the harbour."},
 		{"level": "glasshouse", "line": "Through the glasshouse."},
 		{"level": "rooftops", "line": "Over the roofs."},

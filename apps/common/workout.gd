@@ -21,6 +21,12 @@ const WARN := 30.0
 const STALE := 10.0
 # The end of a circuit shows this long.
 const DONE_SHOW := 30.0
+# A game over mid-step shows its result this long, then the game plays again.
+const RESULT_SHOW := 5.0
+# No new song this close to a step's end (the runner lets a song in play finish).
+const LAST_SONG := 60.0
+# A finished circuit's card shows this long, then the headset goes back to the moor (both triggers go sooner).
+const HOME_AFTER := 20.0
 const CIRCUITS := "res://common/circuits/"
 const READOUT := "workout_readout"
 # Guideline activity: 150 moderate-or-vigorous minutes a week (2018 Physical Activity Guidelines for Americans).
@@ -52,6 +58,14 @@ var since_tab := 0.0
 var hub_said := ""
 var readout := Label3D.new()
 var banner_label := Label3D.new()
+# The app's game (GameFlow.adopt sets it): a circuit step starts it, replays it when it ends, quiets it in breaks.
+var game: GameFlow
+var over_for := 0.0
+var songs: Array = []
+var card := Label3D.new()
+var card_plate := HowToCard.plate()
+var home_in := 0.0
+var home_armed := false
 
 
 const SCHEMA := [
@@ -131,8 +145,8 @@ static func banner(c: Dictionary, since: float) -> String:
 	if c.get("phase") == "done":
 		if since > DONE_SHOW:
 			return ""
-		return "%s %s · %s · %d kcal" % [c.name, "done" if c.completed == "1" else "stopped", clock_text(float(c.duration)),
-				int(c.kcal)]
+		var line := "%s · %d kcal" % [clock_text(float(c.duration)), int(c.kcal)]
+		return "%s done · %s" % [c.name, line] if c.completed == "1" else "workout stopped · %s · %s" % [c.name, line]
 	if c.is_empty() or since > STALE:
 		return ""
 	var left: float = float(c.left) - since
@@ -143,6 +157,29 @@ static func banner(c: Dictionary, since: float) -> String:
 	if c.next == "":
 		return "last step: %s left" % clock_text(left)
 	return "next: %s in %s" % [c.next, clock_text(left)]
+
+
+static func replay(left: float, p_over_for: float, rhythm: bool) -> bool:
+	return p_over_for >= RESULT_SHOW and (not rhythm or left >= LAST_SONG)
+
+
+# The wrist: the zone, then the session's kcal and time, or the circuit's so far (kcal_done, s_done: its logged steps).
+static func wrist(zone: String, kcal: float, seconds: float, c: Dictionary, since: float) -> String:
+	var step := circuit_line(c, since)
+	if step != "":
+		kcal += float(c.get("kcal_done", 0))
+		seconds += float(c.get("s_done", 0))
+	return "%s  %d kcal  %s%s" % [zone, roundi(kcal), clock_text(seconds), "\n" + step if step != "" else ""]
+
+
+# The card at a finished circuit's end, from the runner's done push (per: [{app, duration_s, kcal}] as JSON).
+static func card_text(c: Dictionary, home_left: float) -> String:
+	var lines := ["%s done" % c.name, "%s · %d kcal" % [clock_text(float(c.duration)), int(c.kcal)]]
+	var per: Variant = JSON.parse_string(c.get("per", "[]"))
+	for s in per if per is Array else []:
+		lines.append("%s  %s · %d kcal" % [s.get("app", ""), clock_text(float(s.get("duration_s", 0))), roundi(float(s.get("kcal", 0)))])
+	lines.append("back to the moor in %s · both triggers: now" % clock_text(home_left))
+	return "\n".join(lines)
 
 
 # The wrist's circuit line.
@@ -168,12 +205,25 @@ func _init(p_app: Node) -> void:
 	readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	readout.font_size = 32
 	readout.pixel_size = 0.0008
-	readout.position = Vector3(0, 0.07, 0.03)
+	readout.position = Hints.AT
 	rig.left.add_child(readout)
 	banner_label.font_size = 56
 	banner_label.pixel_size = 0.001
 	banner_label.position = Vector3(0, 0.2, -1.0)
 	rig.camera.add_child(banner_label)
+	card.font_size = 64
+	card.pixel_size = 0.001
+	card.outline_size = 8
+	card.modulate = Color(1.0, 0.95, 0.8)
+	card.no_depth_test = true
+	card.render_priority = 120
+	card.visible = false
+	var m := card_plate.material_override as StandardMaterial3D
+	m.no_depth_test = true
+	m.render_priority = 119
+	card_plate.position.z = -0.01
+	card.add_child(card_plate)
+	add_child(card)
 
 
 # --- what apps call ---
@@ -230,8 +280,67 @@ func _process(_delta: float) -> void:
 	if since_checkpoint >= CHECKPOINT:
 		since_checkpoint = 0.0
 		checkpoint()
+	play_on(delta)
+	go_home(delta)
 	refresh()
 	refresh_tab(delta)
+
+
+# During a step's work, a game that ended plays again; a break or the end card quiets it.
+func play_on(delta: float) -> void:
+	if game == null:
+		return
+	var phase: String = circuit.get("phase", "") if clock - circuit_at < STALE or home_in > 0.0 else ""
+	var quiet := phase == "rest" or home_in > 0.0
+	if game.quiet != quiet:
+		game.quiet = quiet
+	over_for = over_for + delta if game.state == "over" else 0.0
+	if phase == "work" and replay(float(circuit.left) - (clock - circuit_at), over_for, not music().is_empty()):
+		over_for = 0.0
+		game.count_in_start()
+
+
+func music() -> Array:
+	if songs.is_empty():
+		songs = app.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Music)
+	return songs
+
+
+# A song in play: the runner lets it finish before the break.
+func song_playing() -> bool:
+	return game != null and game.state == "playing" and music().any(func(m: Music) -> bool: return m.playing)
+
+
+# Starts a circuit step's game; the seconds of count-in before play.
+func go() -> float:
+	over_for = 0.0
+	return game.count_in_start() if game else 0.0
+
+
+func go_home(delta: float) -> void:
+	if home_in <= 0.0:
+		return
+	var l: bool = rig.pressed(rig.left, "trigger_click")
+	var r: bool = rig.pressed(rig.right, "trigger_click")
+	home_armed = home_armed or not (l or r)
+	home_in -= delta
+	card.text = card_text(circuit, home_in)
+	HowToCard.fit(card_plate, card)
+	card.global_transform = GameFlow.placed(rig.camera.global_transform, card.global_transform, false, false)
+	if home_in > 0.0 and not (l and r and home_armed):
+		return
+	home_in = 0.0
+	card.visible = false
+	app.hud.switch_app("moor")
+
+
+func show_card() -> void:
+	home_in = HOME_AFTER
+	home_armed = false
+	card.text = card_text(circuit, home_in)
+	HowToCard.fit(card_plate, card)
+	card.global_transform = GameFlow.placed(rig.camera.global_transform, card.global_transform, true, false)
+	card.visible = true
 
 
 func sample(dt: float) -> void:
@@ -251,14 +360,11 @@ func refresh() -> void:
 	readout.visible = app.settings.values.get(READOUT, true)
 	var zone := Effort.zone(effort.met)
 	readout.modulate = ZONE_COLOURS[zone]
-	var line := "%s  %d kcal  %s" % [zone, roundi(effort.kcal), clock_text(effort.seconds)]
+	var line := wrist(zone, effort.kcal, effort.seconds, circuit, clock - circuit_at)
 	if clock - hr.at < HR_FRESH:
 		line += "\n♥ %d" % hr.bpm
-	var c := circuit_line(circuit, clock - circuit_at)
-	if c != "":
-		line += "\n" + c
 	readout.text = line
-	banner_label.text = banner(circuit, clock - circuit_at)
+	banner_label.text = "" if card.visible else banner(circuit, clock - circuit_at)
 	banner_label.visible = banner_label.text != ""
 
 
@@ -337,7 +443,8 @@ func add_routes(http: Node) -> void:
 		heart_rate(int(q.get("bpm", 0)))
 		return {"bpm": hr.bpm})
 	# The hub's circuit runner (tools/circuit.py), every second: name, run, app, next, phase (work|rest), left (s), step,
-	# steps; at the end phase=done with duration, kcal, completed. A break pauses the app; off=1 clears.
+	# steps, kcal_done, s_done; at the end phase=done with duration, kcal, completed, per. off=1 clears. The reply says
+	# whether a song is in play (the runner lets it finish).
 	http.route("/workout/circuit", func(q: Dictionary) -> Dictionary:
 		var was: String = circuit.get("phase", "")
 		circuit = {} if q.get("off") == "1" else q.merged({"left": q.get("left", "0"), "next": q.get("next", ""),
@@ -347,17 +454,21 @@ func add_routes(http: Node) -> void:
 			circuit_name = q.get("name", circuit_name)
 			circuit_run = q.get("run", circuit_run)
 		if circuit.get("phase", "") != was:
-			rest(circuit.get("phase", "") == "rest")
 			rebuild_tab()
-		return circuit)
+		# A game still in play when the break comes (a cut song, a half-felled tree) ends, and the world runs on so what
+		# was in flight clears instead of hanging frozen over the banner.
+		if circuit.get("phase", "") == "rest" and game and game.state == "playing":
+			game.stop()
+		if circuit.get("phase", "") == "done" and circuit.get("completed") == "1" and was != "done":
+			show_card()
+		elif circuit.get("phase", "") != "done":
+			home_in = 0.0
+			card.visible = false
+		return circuit.merged({"song": song_playing()}))
+	http.route("/workout/go", func(_q: Dictionary) -> Dictionary: return {"count_in": go()})
 	# The runner ends a step: this app logs it now (however short) and starts a fresh session.
 	http.route("/workout/split", func(q: Dictionary) -> Dictionary: return split(int(q.get("step", 0))))
 
-
-# A circuit's break pauses the app the way an open HUD does.
-func rest(on: bool) -> void:
-	if app.has_method("pause_for"):
-		app.pause_for("rest", on)
 
 
 # --- the HUD's workout tab ---
@@ -389,7 +500,7 @@ func build_tab(panel: HudPanel) -> void:
 	else:
 		for c in circuits():
 			var steps: Array = c.steps.map(func(s: Dictionary) -> String: return "%s %s" % [s.app, clock_text(float(s.minutes) * 60)])
-			panel.body.add_child(panel.button("%s · %d min" % [c.name, roundi(c.minutes)], hub.bind("/circuit/start?name=" + c.id.uri_encode())))
+			panel.body.add_child(panel.button("start %s · %d min" % [c.name, roundi(c.minutes)], hub.bind("/circuit/start?name=" + c.id.uri_encode())))
 			panel.body.add_child(panel.label(" → ".join(steps) + ("\n" + c.description if c.description != "" else "")))
 	if hub_said != "":
 		panel.body.add_child(panel.label(hub_said))

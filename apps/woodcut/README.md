@@ -9,7 +9,7 @@ Fell a marked tree with an axe, then split the rounds. Standing, 2 x 1.5 m; the 
 - Page: settings (tree size: small/medium/large trunk radius 0.12/0.15/0.25 m; medium fells in about 30-70 swings, large in 80-180), new tree, axe grip calibration (records the lead wand's roll at the next impact; user://axe.json). Headless routes: `/newtree?bearing=&radius=` (radius for that tree only), `/swing?from=&to=&ms=&edge=` (impact); `/state` has the score under "app".
 - Board (beyond the tree, left, clear of both fall sides): how to fell until the first hit, then progress; after the
   fall the error from the flag in plain words ("felled 8° off the flag: on the mark", within 10° / close within 25°);
-  when done swings, time and this size's fewest swings (user://woodcut_best.json).
+  when done swings, time and this size's fewest swings (Best.least, user://woodcut_swings.json).
 - Puppet: `/puppet?on=1` plays a competent woodcutter (`cues.gd`).
 
 ## Look

@@ -97,6 +97,8 @@ def bars(days: list[dict], key: str, title: str, unit: str, line: float = 0, lin
         marks.append(f'<g><title>{d["day"]}: {d[key]:g} {unit}</title>'
                      f'<rect x="{x}" y="{top}" width="{w - 2}" height="{h}" fill="transparent"/>'
                      f'<rect x="{x + 4}" y="{base - bh:.1f}" width="{w - 10}" height="{bh:.1f}" rx="3" fill="#6cc07f"/>'
+                     + (f'<text x="{x + w / 2 - 1}" y="{base - bh - 3:.1f}" fill="#ccc" font-size="9" '
+                        f'text-anchor="middle">{d[key]:.0f}</text>' if round(d[key]) else "") +
                      f'<text x="{x + w / 2 - 1}" y="{base + 14}" fill="#999" font-size="10" text-anchor="middle">'
                      f'{d["day"][8:]}</text></g>')
     width = 8 + w * len(days)
@@ -112,6 +114,15 @@ def bars(days: list[dict], key: str, title: str, unit: str, line: float = 0, lin
             f'{"".join(marks)}</svg>')
 
 
+def vs_last(before: list[dict], run: dict) -> str:
+    """This circuit run against the last run of the same circuit: kcal and time."""
+    last = next((s for s in reversed(before) if s.get("id") == run.get("id")), None)
+    if last is None:
+        return "first run"
+    dt = run.get("duration_s", 0) - last.get("duration_s", 0)
+    return f'{run.get("kcal", 0) - last.get("kcal", 0):+.0f} kcal vs last · {"+" if dt >= 0 else "-"}{mmss(abs(dt))}'
+
+
 def form(path: str, label: str, cls: str = "s") -> str:
     return f'<form method="post" action="{html.escape(path)}"><button class={cls}>{label}</button></form>'
 
@@ -121,7 +132,9 @@ def page(sessions: list[dict], today: str, circuits: list, running: dict | None,
     days = per_day(sessions, today)
     w = week(sessions, today)
     share = min(w["minutes"] / w["goal"], 1)
-    head = (f'<p><b>{w["minutes"]:g}</b> of {w["goal"]} active minutes in the last 7 days · today {w["today"]:g} · '
+    week_kcal = sum(d["kcal"] for d in days[-7:])
+    head = (f'<p><b>{w["minutes"]:g}</b> of {w["goal"]} active minutes in the last 7 days · {week_kcal:.0f} kcal · '
+            f'today {w["today"]:g} · '
             f'streak {w["streak"]} day{"" if w["streak"] == 1 else "s"}</p>'
             f'<div class=goal><div style="width:{share * 100:.0f}%"></div></div>'
             '<p class=note>Active means moderate effort or harder (3 MET and up), estimated from how your head and '
@@ -133,28 +146,32 @@ def page(sessions: list[dict], today: str, circuits: list, running: dict | None,
         run = (f'<div class=warn>{e(running["name"])}: step {running["step"]}/{running["steps"]} '
                f'{e(running["app"])}, {e(what)}, {mmss(running["left"])} left'
                f'<div class=row>{form("/circuit/skip", "skip this step")}{form("/circuit/stop", "stop")}</div></div>')
+    stopped = ""
+    if running and running["state"] == "stopped" and running.get("reason"):
+        stopped = f'<div class=flash>workout stopped: {e(running["reason"])} ({e(running["name"])}, step {running["step"]})</div>'
     starts = ""
     if not run:
         def chain(c) -> str:
             return " → ".join(f'{e(s.app)} {mmss(s.minutes * 60)}' + (f' (break {s.rest_s:g} s)' if s.rest_s and i + 1 < len(c.steps) else "")
                               for i, s in enumerate(c.steps))
-        starts = "".join(f'<div class=card><b>{e(c.name)}</b> · {c.minutes():.0f} min<p>{e(c.description)}</p>'
+        starts = "".join(f'<div class=card><b>{e(c.name)}</b> · {int(c.minutes() + 0.5)} min<p>{e(c.description)}</p>'
                          f'<p class=note>{chain(c)}</p>{form(f"/circuit/start?name={c.id}", "Start", "b")}</div>'
                          for c in circuits) or "<p>no circuits</p>"
     done = [s for s in sessions if s.get("type") == "circuit"]
     circ_rows = "".join(f'<tr><td>{e(s["start"][:16].replace("T", " "))}</td><td>{e(s.get("name", ""))}</td>'
                         f'<td>{mmss(s.get("duration_s", 0))}</td><td>{s.get("kcal", 0):.0f}</td>'
                         f'<td>{s.get("steps_done", 0)}/{s.get("steps", 0)}</td>'
-                        f'<td>{"done" if s.get("completed") else "stopped"}</td></tr>' for s in reversed(done[-10:]))
+                        f'<td>{"done" if s.get("completed") else "stopped"}</td><td>{vs_last(done[:i], s)}</td></tr>'
+                        for i, s in reversed(list(enumerate(done))[-10:]))
     circ_table = ('<h2>past circuits</h2><table><tr><th>start</th><th>circuit</th><th>time</th><th>kcal</th>'
-                  f'<th>steps</th><th></th></tr>{circ_rows}</table>') if circ_rows else ""
+                  f'<th>steps</th><th></th><th></th></tr>{circ_rows}</table>') if circ_rows else ""
     rows = "".join(f'<tr><td>{e(s["start"][:16].replace("T", " "))}</td><td>{e(s.get("app", ""))}</td>'
                    f'<td>{mmss(s.get("duration_s", 0))}</td><td>{mmss(s.get("active_s", 0))}</td>'
                    f'<td>{s.get("kcal", 0):.0f}</td><td>{s.get("avg_met", 0):.1f}</td><td>{s.get("peak_met", 0):.1f}</td>'
                    f'<td>{e(s.get("circuit", ""))}</td></tr>' for s in reversed(sessions_only(sessions)[-30:]))
     table = ('<table><tr><th>start</th><th>app</th><th>time</th><th>active</th><th>kcal</th><th>avg MET</th>'
              f'<th>peak</th><th>circuit</th></tr>{rows}</table>') if rows else '<p>no sessions logged yet</p>'
-    return (f'<h2>workouts</h2>{flash}{run}{head}'
+    return (f'<h2>workouts</h2>{flash}{stopped}{run}{head}'
             f'{bars(days, "minutes", "active minutes per day", "min", GOAL / 7, "goal pace")}'
             f'{bars(days, "kcal", "kcal per day", "kcal")}<h2>circuits</h2>{starts}{circ_table}'
             f'<h2>sessions</h2>{table}')

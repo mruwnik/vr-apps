@@ -74,7 +74,7 @@ static func drive(p: Puppet, sim: SwimSim, kind: String) -> void:
 
 
 # The app's puppet: takes the lesson (presses on through the intro, dives with a grip held looking down), else
-# swims the `puppet stroke` setting; on the reef it turns its head toward the nearest thing not yet found and dives
+# starts a swim and swims `app.puppet_stroke`; on the reef it turns its head toward the nearest thing not yet found and dives
 # when over it.
 static func run(p: Puppet, app: Node) -> void:
 	var sim: SwimSim = app.sim
@@ -83,7 +83,14 @@ static func run(p: Puppet, app: Node) -> void:
 		app.restart(Transform3D(Basis.IDENTITY, p.home))
 	var lesson: SwimLesson = app.lesson
 	var id: String = lesson.current().get("id", "")
-	var kind: String = lesson.ghost() if lesson.ghost() != "" else app.settings.values.puppet_stroke
+	var kind: String = lesson.ghost() if lesson.ghost() != "" else app.puppet_stroke
+	# Outside the lesson, start a swim with both triggers held (GameFlow), once each time it isn't playing.
+	if app.flow.state != "playing" and not p.memo.has("starting"):
+		p.memo.starting = true
+		for side in ["left", "right"]:
+			p.press(side, "trigger_click", p.time + 1.0, 1.0)
+	if app.flow.state == "playing":
+		p.memo.erase("starting")
 	var pitch := 0.0
 	var yaw := 0.0
 	match id:

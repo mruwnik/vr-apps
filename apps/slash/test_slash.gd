@@ -162,6 +162,17 @@ func test_bomb_touch_resets_combo_and_costs_health() -> void:
 		assert_true(w.combo == 0 and w.health == 9, "%d Hz: combo %d health %d" % [roundi(1.0 / dt), w.combo, w.health])
 
 
+# The results board's numbers: a scripted song cut on, on, early and late (the blade where the block is then), with the
+# last block let go.
+func test_a_song_tallies_its_timings_misses_and_best_combo() -> void:
+	var w := world([note(2.0), note(3.0), note(4.0), note(5.0), note(6.0)])
+	for cut in [[2.0, -1.0], [3.0, -1.0], [3.85, -1.9], [5.1, -0.5]]:
+		swipe(w, "r", Vector3(-0.9, 1.5, cut[1]), Vector3(0.35, 1.5, cut[1]), cut[0])
+	run(w, HEAD, 7.0)
+	var r := w.tally()
+	assert_true(r.timings == {"on": 2, "early": 1, "late": 1} and r.misses == 1 and r.max_combo == 4 and r.score == w.score, "%s" % [r])
+
+
 func test_a_note_left_alone_is_a_miss_when_it_passes() -> void:
 	var w := world([note(1.0)])
 	w.combo = 3

@@ -1,8 +1,9 @@
 """Workout circuits: apps/common/circuits/<id>.json, run by the hub (hub.py /circuit/...).
 
 Format: {"name", "description", "steps": [{"app", "minutes", "rest_s": 0, "settings": {key: value}, "act": [[key, value]]}]}
-A step switches to its app, applies its settings (/settings, saved like any change) and presses its actions (/act), works
-for its minutes counted from when the app is ready, then rests rest_s in the same app (none after the last step). The
+A step switches to its app, applies its settings (/settings; the wearer's own are put back after the step) and presses its actions (/act),
+starts the app's game (/workout/go: a count-in, then play), works for its minutes counted from play (a song playing at
+the end plays out, up to OVERRUN), then rests rest_s in the same app (none after the last step, none after a skip). The
 runner pushes its state to the app every second (/workout/circuit, workout.gd shows "next: …" and the rest countdown).
 """
 import argparse
@@ -23,6 +24,8 @@ import workouts
 ROOT = Path(__file__).resolve().parent.parent
 CIRCUITS = ROOT / "apps" / "common" / "circuits"
 TICK = 1.0
+# A song still playing when work time is up plays out for up to this long (the app says so in its reply to the push).
+OVERRUN = 60.0
 
 
 @dataclass
@@ -91,13 +94,16 @@ class Runner:
         self.run_id = ""
         self.splits: list[dict] = []
         self.result: dict = {}
+        self.reason = ""
+        self.done_path = ""
         self.skipping = threading.Event()
         self.stopping = threading.Event()
 
     def skip(self) -> None:
         self.skipping.set()
 
-    def stop(self) -> None:
+    def stop(self, reason: str = "") -> None:
+        self.reason = reason
         self.stopping.set()
 
     def next_app(self) -> str:
@@ -108,19 +114,27 @@ class Runner:
         step = self.circuit.steps[self.index]
         return {"id": self.circuit.id, "name": self.circuit.name, "state": self.state, "step": self.index + 1,
                 "steps": len(self.circuit.steps), "app": step.app, "next": self.next_app(), "phase": self.phase,
-                "left": max(0.0, round(self.end - self.clock(), 1)), "run": self.run_id}
+                "left": max(0.0, round(self.end - self.clock(), 1)), "run": self.run_id, "reason": self.reason}
 
-    def push(self) -> None:
+    def push(self):
         s = self.status()
-        self.app("/workout/circuit?" + urllib.parse.urlencode(
-            {k: s[k] for k in ("name", "app", "next", "phase", "left", "step", "steps", "run")}))
+        done = lambda key: round(sum(x.get(key, 0) for x in self.splits), 1)  # noqa: E731
+        return self.app("/workout/circuit?" + urllib.parse.urlencode(
+            {k: s[k] for k in ("name", "app", "next", "phase", "left", "step", "steps", "run")}
+            | {"kcal_done": done("kcal"), "s_done": done("duration_s")}))
 
-    def hold(self, phase: str, seconds: float) -> None:
+    def hold(self, phase: str, seconds: float, overrun: float = 0.0) -> None:
         self.phase, self.end = phase, self.clock() + seconds
         self.skipping.clear()
-        while self.clock() < self.end and not self.skipping.is_set() and not self.stopping.is_set():
-            self.push()
+        while not self.skipping.is_set() and not self.stopping.is_set():
+            song = (self.push() or {}).get("song", False)
+            if self.clock() >= self.end and not (song and self.clock() < self.end + overrun):
+                return
             self.sleep(TICK)
+
+    def settings(self, values: dict) -> None:
+        self.app("/settings?" + urllib.parse.urlencode(
+            {k: json.dumps(v) if isinstance(v, bool) else v for k, v in values.items()}))
 
     def summary(self, t0: float) -> dict:
         total = lambda key: round(sum(s.get(key, 0) for s in self.splits), 1)  # noqa: E731
@@ -138,23 +152,30 @@ class Runner:
             self.index = i
             self.phase = "switching"
             self.switch(step.app)
+            own = {}
             if step.settings:
-                self.app("/settings?" + urllib.parse.urlencode(
-                    {k: json.dumps(v) if isinstance(v, bool) else v for k, v in step.settings.items()}))
+                values = (self.app("/settings") or {}).get("values", {})
+                own = {k: values[k] for k in step.settings if k in values}
+                self.settings(step.settings)
             for key, value in step.act:
                 self.app("/act?" + urllib.parse.urlencode({"key": key, "v": value}))
-            self.hold("work", step.minutes * 60)
-            if step.rest_s and self.next_app():
+            count_in = (self.app("/workout/go") or {}).get("count_in", 0.0)
+            self.hold("work", step.minutes * 60 + count_in, OVERRUN)
+            if step.rest_s and self.next_app() and not self.stopping.is_set() and not self.skipping.is_set():
                 self.hold("rest", step.rest_s)
             # The app logs this step's session now, however short, and starts a fresh one.
             self.splits.append(self.app(f"/workout/split?step={self.index + 1}") or {})
+            if own:
+                self.settings(own)
         self.state = "stopped" if self.stopping.is_set() else "done"
         self.phase = "done"
         s = self.result = self.summary(t0)
         self.record(s)
-        self.app("/workout/circuit?" + urllib.parse.urlencode(
+        self.done_path = "/workout/circuit?" + urllib.parse.urlencode(
             {"name": self.circuit.name, "phase": "done", "kcal": round(s["kcal"]), "duration": round(s["duration_s"]),
-             "steps_done": s["steps_done"], "steps": s["steps"], "completed": int(s["completed"]), "run": self.run_id}))
+             "steps_done": s["steps_done"], "steps": s["steps"], "completed": int(s["completed"]), "run": self.run_id,
+             "per": json.dumps([{k: x.get(k, 0) for k in ("app", "duration_s", "kcal")} for x in self.splits])})
+        self.app(self.done_path)
 
 
 def get_json(port: int, path: str):

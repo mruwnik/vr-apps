@@ -68,3 +68,19 @@ func test_shell_groups_by_pick_and_paints_outside() -> void:
 	assert_near(skin[0].y, 2.003, 1e-6, "skin is 3 mm outside")
 	var skin_normals: PackedVector3Array = mesh.surface_get_arrays(by_material.keys().find(Materials.metal()))[Mesh.ARRAY_NORMAL]
 	assert_near(skin_normals[0].y, 1.0, 0.01, "skin lit from outside")
+
+
+# Compressing a scan costs up to a second at app start, so the result is kept next to it and reused unchanged.
+func test_compressed_maps_are_cached_next_to_the_scan() -> void:
+	for is_normal in [false, true]:
+		var dir := OS.get_user_data_dir().path_join("test_compressed")
+		DirAccess.make_dir_recursive_absolute(dir)
+		var path := dir.path_join("scan.png")
+		var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.8, 0.3, 0.1))
+		img.save_png(path)
+		DirAccess.remove_absolute(Materials.compressed_cache(path))
+		var made := Materials.compressed(path, is_normal).get_image()
+		assert_true(FileAccess.file_exists(Materials.compressed_cache(path)), "cache written")
+		var reused := Materials.compressed(path, is_normal).get_image()
+		assert_true(made.get_format() == reused.get_format() and made.get_data() == reused.get_data() and made.has_mipmaps() == reused.has_mipmaps(), "cache round-trips (normal %s)" % is_normal)

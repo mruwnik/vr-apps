@@ -1,6 +1,7 @@
 extends App
 
 const TRAINED := "user://signs_templates.json"
+const BEST := "user://signs_best.json"
 const BOARD_REFRESH_S := 0.2
 const HANDS := ["left", "right"]
 const FALLBACK_AIM := {"left": Vector3(-0.3, 1.2, -0.4), "right": Vector3(0.3, 1.2, -0.4)}
@@ -120,7 +121,7 @@ func _physics_process(delta: float) -> void:
 	view.refresh(delta, head())
 	if world.over and not was_over:
 		view.show_result("game over", view.REJECT, head(), -rig.camera.global_basis.z)
-		game.finish("GAME OVER  score %d  wave %d" % [world.score, world.wave])
+		game.finish("GAME OVER  score %d  wave %d  %s" % [world.score, world.wave, Best.verdict(BEST, "score", world.score)])
 	board_age += delta
 	if board_age > BOARD_REFRESH_S:
 		board_age = 0.0

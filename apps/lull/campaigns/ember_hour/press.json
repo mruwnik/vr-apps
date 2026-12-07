@@ -27,7 +27,7 @@
 			"delay": 0.0,
 			"spawns": [
 				{"body": "human", "ai": "brawler", "weapon": "club", "at": [-1.3, -0.5], "yaw": -110, "state": "aim", "state_s": 1.5},
-				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.6, -6.0], "yaw": 180, "keep": 6.0, "state": "aim", "state_s": 1.2}
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.6, -6.0], "yaw": 180, "keep": 6.0}
 			]
 		},
 		{

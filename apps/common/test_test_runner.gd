@@ -11,3 +11,10 @@ func test_a_stuck_file_fails_and_the_run_still_finishes() -> void:
 	assert_true("FAIL common/testdata/stuck.gd: timed out" in text, text)
 	assert_true("WARNING: skipping test_helper_takes" in text, text)
 	assert_true("2 tests, 1 failed" in text, text)
+
+
+# Tests never touch the wearer's data: the runner gives its test processes their own user:// (XDG_DATA_HOME), and
+# removes it after the run.
+func test_tests_run_with_their_own_user_dir() -> void:
+	var live := OS.get_environment("HOME").path_join(".local/share")
+	assert_true(not OS.get_user_data_dir().begins_with(live), "user:// is %s" % OS.get_user_data_dir())

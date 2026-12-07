@@ -4,6 +4,7 @@
 	"floor": {"size": [10, 10]},
 	"player": {"at": [0, 0], "yaw": 0},
 	"board": [-0.95, 1.95, -0.45],
+	"card": [0.8, 1.45, -0.5],
 	"obstacles": [
 		{"kind": "solid", "at": [-1.15, 0, 0.05], "size": [0.1, 2.4, 2.3]},
 		{"kind": "solid", "at": [1.15, 0, 0.05], "size": [0.1, 2.4, 2.3]},
@@ -23,7 +24,7 @@
 			"trigger": {"on": "start"},
 			"delay": 0.0,
 			"spawns": [
-				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [0.15, -1.3], "yaw": 180, "keep": 1.0, "walk": 0.6, "state": "aim", "state_s": 0.7}
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [0.15, -1.3], "yaw": 180, "keep": 1.0, "walk": 0.6, "aim_s": 2.5}
 			]
 		},
 		{

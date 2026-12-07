@@ -72,3 +72,27 @@ func test_no_room_nudges_to_room_setup() -> void:
 	assert_true("Room setup" not in h.labels.left.text, "room app: no nudge")
 	dispose(h)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+
+
+# Games played with fists or paddles press no buttons: a game in play is not idle, and its wands stay clear.
+func test_no_hints_over_a_game_in_play() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	var h := make()
+	var playing := [true]
+	h.busy = func() -> bool: return playing[0]
+	h.step(Hints.IDLE_S * 2.0)
+	assert_true(shown(h) == [false, false], "first session, mid-round: clear")
+	h.flash(h.rig.right, "recentered")
+	h.step(0.1)
+	assert_true(shown(h) == [false, true], "a long press is still said")
+	playing[0] = false
+	h.step(Hints.FLASH_S)
+	assert_true(shown(h) == [true, true], "between games the first sessions' hints are back")
+	h.on_button("menu")
+	playing[0] = true
+	h.step(Hints.IDLE_S * 2.0)
+	playing[0] = false
+	h.step(1.0)
+	assert_true(shown(h) == [false, false], "a round is not idle time")
+	dispose(h)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))

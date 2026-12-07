@@ -13,6 +13,9 @@ const ATTACK_S := 0.08
 const RELEASE_S := 0.6
 
 var strength := 0.6
+# Below these nothing closes in (paddle: a stroke's own yaw wiggle and surge).
+var turn_deadzone := 0.0
+var accel_from := 0.0
 var level := 0.0
 var mat := ShaderMaterial.new()
 
@@ -30,7 +33,7 @@ func _init() -> void:
 
 # turn: the view's angular speed (rad/s, real time); accel: the body's acceleration felt (m/s^2) minus gravity's 1 g.
 func feel(turn: float, accel: float, dt: float) -> float:
-	var want := clampf(maxf(turn / TURN_FULL, accel / ACCEL_FULL), 0.0, 1.0) * strength
+	var want := clampf(maxf((turn - turn_deadzone) / (TURN_FULL - turn_deadzone), (accel - accel_from) / (ACCEL_FULL - accel_from)), 0.0, 1.0) * strength
 	level = lerpf(level, want, 1.0 - exp(-dt / (ATTACK_S if want > level else RELEASE_S)))
 	mat.set_shader_parameter("inner", lerpf(OPEN, CLOSED, level))
 	visible = level > 0.01

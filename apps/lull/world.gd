@@ -44,7 +44,8 @@ const STEP_H := 0.05
 # A spawn's starting state lasts its own state_s, else the AI's time for that state.
 const STATE_S := {"aim": "aim_s", "swing": "swing_s", "cool": "cooldown_s"}
 # Score: a kill is worth KILL_POINTS times its style, times 1 + its damage / ENERGY_FULL (capped at 3x); each shot or
-# throw that touches no enemy costs MISS_POINTS. Nothing about a miss ends the level.
+# throw that touches no enemy costs MISS_POINTS, down to 0, so trying never shows as a debt. Nothing about a miss
+# ends the level.
 const KILL_POINTS := 100
 const MISS_POINTS := 25
 const STYLE := {"shot": 1.0, "melee": 1.5, "thrown": 2.0, "sever": 1.5}
@@ -52,8 +53,12 @@ const STYLE := {"shot": 1.0, "melee": 1.5, "thrown": 2.0, "sever": 1.5}
 var cat: Dictionary
 var time := 0.0
 var real_time := 0.0
+# Enemies' aim (a gunner's aim, a brawler's windup) times are multiplied by this (the app raises it after repeated deaths in a scene).
+var aim_ease := 1.0
 # "" while playing, "dead" or "clear".
 var over := ""
+# The "dead" event once struck down.
+var death := {}
 var fire_cooldown_s := 0.12
 # Release speed multiplier: VR throws lack the body's follow-through and the felt weight.
 var throw_gain := 1.5
@@ -92,6 +97,7 @@ func load_level(l: Dictionary) -> void:
 	level = l
 	time = 0.0
 	over = ""
+	death = {}
 	score = 0
 	kills = 0
 	misses = 0
@@ -289,7 +295,7 @@ func assisted(from: Vector3, ray: Vector3, speed: float) -> Vector3:
 func add_score(points: int, why: String) -> void:
 	if over != "":
 		return
-	score += points
+	score = maxi(score + points, 0)
 	events.append({"kind": "score", "points": points, "why": why, "score": score})
 
 
@@ -318,11 +324,13 @@ func player_capsules() -> Array:
 	return [[h, h, HEAD_R], [h - Vector3(0, TORSO_TOP, 0), h - Vector3(0, TORSO_BOTTOM, 0), TORSO_R]]
 
 
-func player_dies(by: String) -> void:
+# `from`: where the blow came from (the shot's line traced back, the swinger), for telling the player.
+func player_dies(by: String, from: Vector3) -> void:
 	if over != "":
 		return
 	over = "dead"
-	events.append({"kind": "dead", "by": by})
+	death = {"kind": "dead", "by": by, "from": from}
+	events.append(death)
 
 
 # --- things ---
@@ -410,6 +418,8 @@ func update_waves() -> void:
 			w.spawned = true
 			for s in w.def.spawns:
 				w.enemies.append(spawn_enemy(s))
+			for i in w.def.get("items", []):
+				add_item(i.weapon, Transform3D(Basis(Vector3.UP, deg_to_rad(i.get("yaw", 0.0))), LullGeom.vec3(i.at)))
 
 
 func met(t: Dictionary) -> bool:
@@ -440,9 +450,10 @@ func spawn_enemy(s: Dictionary) -> Dictionary:
 	for k in ai:
 		if s.has(k) and k != "attack":
 			ai[k] = s[k]
+	ai.aim_s *= aim_ease
 	var e := {"id": next_id, "spec": s, "body": LullBody.new(cat.bodies[s.body]), "ai": ai,
 			"pos": Vector3(s.at[0], 0, s.at[1]) if s.at.size() == 2 else LullGeom.vec3(s.at), "yaw": deg_to_rad(s.get("yaw", 0.0)), "phase": 0.0, "walking": 0.0,
-			"state": s.get("state", "walk"), "timer": s.get("state_s", ai.get(STATE_S.get(s.get("state"), ""), 0.0)), "dead": false, "item": {}, "health": ai.health, "max_health": ai.health}
+			"state": s.get("state", "walk"), "timer": s.get("state_s", ai.get(STATE_S.get(s.get("state"), ""), 0.0)) * (aim_ease if s.get("state") == "aim" else 1.0), "dead": false, "item": {}, "health": ai.health, "max_health": ai.health}
 	next_id += 1
 	if s.has("weapon"):
 		e.item = add_item(s.weapon, Transform3D.IDENTITY)
@@ -670,7 +681,7 @@ func swing_hits(e: Dictionary) -> void:
 					return
 		for c in player_capsules():
 			if not LullGeom.sweep_capsule(w0[0], w0[1], w1[0], w1[1], v.r, c[0], c[1], c[2]).is_empty():
-				player_dies("swing")
+				player_dies("swing", e.pos)
 				return
 
 
@@ -1056,7 +1067,7 @@ func fly_projectile(p: Dictionary, dt: float, real_dt: float) -> void:
 		return
 	if found.has("player"):
 		p.alive = false
-		player_dies("shot")
+		player_dies("shot", p.pos - p.vel.normalized() * 3.0)
 		return
 	p.pos = p1
 	if p1.y < 0.0 or p.age > SHOT_LIFE_S:

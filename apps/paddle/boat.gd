@@ -13,6 +13,8 @@ const WATER := 1000.0
 const BLADE_CD := 2.2
 const SUBSTEP_S := 1.0 / 480.0
 const JUMP_M := 0.4
+# An elite sprinter's peak blade force: wands meet no water, so a flick would otherwise push without limit.
+const MAX_FORCE_N := 400.0
 # Hull resistance: skin friction (drag v^2) plus wave-making that climbs past hull speed (wave v^4). For the kayak,
 # 17 N at 2 m/s, 30 N at 2.5 and 51 N at 3 (tank figures for 5 m sea kayaks are 15-20, 25-35 and 45-60 N).
 const PRESETS := {
@@ -87,7 +89,7 @@ static func blade_force(tip: Vector3, root: Vector3, area: float, rel: Vector3, 
 		return Vector3.ZERO
 	var n := face(root - tip, ahead)
 	var v := rel.dot(n)
-	return -0.5 * WATER * BLADE_CD * area * under * v * absf(v) * n
+	return (-0.5 * WATER * BLADE_CD * area * under * v * absf(v) * n).limit_length(MAX_FORCE_N)
 
 
 static func face(shaft: Vector3, ahead: Vector3) -> Vector3:

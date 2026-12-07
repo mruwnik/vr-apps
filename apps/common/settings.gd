@@ -5,7 +5,8 @@ extends RefCounted
 #   {"key", "type": "float"|"int"|"bool"|"choice"|"action", "default", "min", "max", "step", "options", "label", "group", "tab"}
 # Actions have options but no value: the page renders them as buttons and the app answers them in App.act.
 # Optional: "names" {option: shown text} for a choice, "note" (a line under the control), "hud": false (page only),
-# "hidden": true (kept and saved, shown nowhere: a setting that doesn't apply here), "unit" (shown after a number).
+# "hidden": true (kept and saved, shown nowhere: a setting that doesn't apply here), "unit" (shown after a number),
+# "default": "dominant" | "off-hand" for a right/left choice that follows the shared dominant hand until set in the app.
 signal changed
 
 # A tab lists its groups first when it has more than PICKER_GROUPS groups and more entries than fit a PAGE.
@@ -26,11 +27,26 @@ func _init(p_schema: Array, p_path: String, p_shared_path := "user://shared.json
 	for e in schema:
 		if e.type != "action":
 			values[e.key] = e.default
+	var own := {}
 	for file in [path, shared_path]:
 		if FileAccess.file_exists(file):
 			var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
 			if saved is Dictionary:
 				take(saved)
+				own = saved if file == path else own
+	for e in handed():
+		if not own.has(e.key):
+			values[e.key] = hand_default(e)
+
+
+# Entries whose default is "dominant" or "off-hand": the shared dominant hand's side, or the other.
+func handed() -> Array:
+	return schema.filter(func(e: Dictionary) -> bool: return str(e.get("default")) in ["dominant", "off-hand"])
+
+
+func hand_default(e: Dictionary) -> String:
+	var dominant: String = values.get("dominant_hand", "right")
+	return dominant if e.default == "dominant" else ("left" if dominant == "right" else "right")
 
 
 func entry(key: String) -> Dictionary:
@@ -64,18 +80,24 @@ func take(raw: Dictionary) -> void:
 
 
 func change(raw: Dictionary) -> void:
+	var following := handed().filter(func(e: Dictionary) -> bool: return not raw.has(e.key) and values[e.key] == hand_default(e))
 	take(raw)
+	for e in following:
+		values[e.key] = hand_default(e)
 	var shared := {}
 	if FileAccess.file_exists(shared_path):
 		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(shared_path))
 		shared = saved if saved is Dictionary else {}
 	var own := values.duplicate()
+	for e in handed():
+		if own[e.key] == hand_default(e):
+			own.erase(e.key)
 	for e in schema:
 		if e.get("shared", false) and own.has(e.key):
 			shared[e.key] = own[e.key]
 			own.erase(e.key)
 	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(own))
-	if own.size() < values.size():
+	if not shared.is_empty():
 		FileAccess.open(shared_path, FileAccess.WRITE).store_string(JSON.stringify(shared))
 	changed.emit()
 

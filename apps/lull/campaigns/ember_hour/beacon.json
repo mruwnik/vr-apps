@@ -4,6 +4,7 @@
 	"floor": {"size": [16, 16]},
 	"player": {"at": [0, 0], "yaw": 0},
 	"board": [-1.2, 1.95, -1.4],
+	"lights": "lamp",
 	"obstacles": [
 		{"kind": "glass", "at": [-0.0, 0.0, -2.3], "size": [1.048, 2.3, 0.05], "id": "pane0"},
 		{"kind": "glass", "at": [-1.626, 0.0, -1.626], "size": [1.048, 2.3, 0.05], "yaw": 45.0, "id": "pane1"},
@@ -62,17 +63,18 @@
 		},
 		{
 			"id": "above",
-			"trigger": {
-				"on": "any",
-				"of": [
-					{"on": "cleared", "wave": "landward"},
-					{"on": "time", "t": 22}
-				]
-			},
+			"trigger": {"on": "cleared", "wave": "landward"},
 			"delay": 1.0,
 			"spawns": [
-				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-1.4, 2.75, -2.1], "yaw": 180, "keep": 12.0, "aim_s": 1.4},
-				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.1, 2.75, 0.8], "yaw": 0, "keep": 12.0, "aim_s": 1.4},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-1.4, 2.75, -2.1], "yaw": 180, "keep": 12.0, "aim_s": 2.0},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.1, 2.75, 0.8], "yaw": 0, "keep": 12.0, "aim_s": 2.0}
+			]
+		},
+		{
+			"id": "last",
+			"trigger": {"on": "cleared", "wave": "above"},
+			"delay": 1.0,
+			"spawns": [
 				{"body": "human", "ai": "brawler", "weapon": "club", "at": [2.9, -1.8], "yaw": -120},
 				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [-3.0, -1.0], "yaw": 120}
 			]

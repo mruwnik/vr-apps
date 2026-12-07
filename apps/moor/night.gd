@@ -81,6 +81,11 @@ func _exit_tree() -> void:
 	if dirty_save:
 		save_ground()
 
+# An app switch ends the process without exiting the tree (rig.shut_down).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and dirty_save:
+		save_ground()
+
 func save_ground() -> void:
 	since_save = 0.0
 	dirty_save = false
@@ -135,11 +140,14 @@ func make_stars() -> MultiMeshInstance3D:
 func make_sign() -> void:
 	journal_path = ProjectSettings.globalize_path("res://").path_join("../journal.md").simplify_path()
 	sign_label = Label3D.new()
-	sign_label.font_size = 32
+	sign_label.font_size = 40
 	sign_label.pixel_size = 0.002
 	sign_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	sign_label.width = 900
-	sign_label.modulate = Color(0.85, 0.8, 0.7)
+	sign_label.width = 1000
+	# Bright, with an outline: it is the first thing read, at night, at the headset's low brightness.
+	sign_label.modulate = Color(1.0, 0.96, 0.88)
+	sign_label.outline_size = 8
+	sign_label.outline_modulate = Color(0.02, 0.02, 0.03)
 	sign_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sign_label.position = SIGN_POS
 	add_child(sign_label)
@@ -171,7 +179,8 @@ static func welcome(no_room: bool) -> String:
 		"",
 		"Menu button (above the trackpad): the apps and settings. Point at them, pull the trigger to choose.",
 		"Hold menu for a second: recenter, the world lines up with where you stand.",
-		"Most games start when you pull both triggers and hold them.",
+		"Workouts: menu > workout. A circuit plays several games in a row for you, with breaks; or pick one app.",
+		"Most games start when you hold both triggers.",
 		"",
 		"Here: walk about, the ground remembers where you've been. A trigger changes your lantern's colour.",
 	] + (["", "No room is set up yet: menu > apps > Room setup marks your floor and walls so the games fit your space."] if no_room else []))

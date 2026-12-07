@@ -101,3 +101,29 @@ func test_an_empty_hand_takes_the_gun_out_of_an_enemy_hand() -> void:
 	e.ai.aim_s = 0.1
 	var ev := run(w, 3.0)
 	assert_true(shots_by(ev, e.id) == 0 and w.over == "" and e.state == "walk", "an unarmed enemy only walks: %s" % e.state)
+
+
+# A wave can bring things with it: a pistol that lands within reach when the wave comes.
+func test_a_wave_brings_its_items() -> void:
+	var w := world(level([], [{"id": "a", "trigger": {"on": "time", "t": 1.0}, "delay": 0.0, "spawns": [],
+			"items": [{"weapon": "pistol", "at": [0.3, 0.9, -0.6], "yaw": 80}]}]))
+	run(w, 0.5)
+	assert_true(w.items.is_empty(), "nothing before the wave")
+	run(w, 1.0)
+	assert_true(w.items.size() == 1 and w.items[0].weapon == "pistol" and w.items[0].state == "rest", "the pistol came: %s" % [w.items])
+
+
+# After repeated deaths every enemy takes longer to aim or wind up, a mid-aim start included; nothing else changes.
+func test_aim_ease_slows_the_aim_and_the_windup() -> void:
+	var w := world(level([], [{"id": "a", "trigger": {"on": "start"}, "delay": 0.0, "spawns": [
+		{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [0, -6], "yaw": 180, "state": "aim", "state_s": 1.0},
+		{"body": "human", "ai": "brawler", "weapon": "club", "at": [2, -6], "yaw": 180}]}]))
+	w.aim_ease = 1.5
+	w.load_level(w.level)
+	run(w, 0.01)
+	var gunner: Dictionary = w.enemies[0]
+	var brawler: Dictionary = w.enemies[1]
+	assert_near(gunner.ai.aim_s, 1.5 * LullCatalog.shared().ai.gunner.aim_s, 1e-6, "gunner aim_s")
+	assert_near(gunner.timer, 1.5, 0.05, "the mid-aim start is slowed too")
+	assert_near(brawler.ai.aim_s, 1.5 * LullCatalog.shared().ai.brawler.aim_s, 1e-6, "brawler windup")
+	assert_near(brawler.ai.walk, LullCatalog.shared().ai.brawler.walk, 1e-6, "brawler walks as fast")

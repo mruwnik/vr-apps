@@ -39,6 +39,10 @@ var calibrating := ""
 var clock := 0.0
 var samples := []
 var prompt := Label3D.new()
+# An arm whose bone passes nearer the eyes than FADE_FAR fades, and is gone by FADE_NEAR: up close a capsule fills the
+# view (a paddle's recovery stroke, a hand raised to the visor).
+const FADE_NEAR := 0.12
+const FADE_FAR := 0.28
 # Set by /body/pose: the wands count as tracked without a headset.
 var posed := false
 # True while the wand the runtime calls left is in the right hand. Wands are identical, so a wearer may hold either in
@@ -69,6 +73,7 @@ func bone(radius: float, colour: Color) -> MeshInstance3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = colour
 	mat.roughness = 0.8
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	c.material = mat
 	m.mesh = c
 	add_child(m)
@@ -182,6 +187,16 @@ func _process(delta: float) -> void:
 		var e := elbow(s[i], w, v.upper_arm, v.forearm, Vector3.DOWN + out * 0.6 - forward * 0.3)
 		span(arm.upper, s[i], e)
 		span(arm.lower, e, w)
+		for b: Array in [[arm.upper, s[i], e], [arm.lower, e, w]]:
+			var a := fade(head.origin, b[1], b[2])
+			b[0].visible = a > 0.0
+			b[0].mesh.material.albedo_color.a = a
+
+
+# 0 (hidden) to 1 (solid) by how near the bone from a to b passes the eye.
+static func fade(eye: Vector3, a: Vector3, b: Vector3) -> float:
+	var d := eye.distance_to(Geometry3D.get_closest_point_to_segment(eye, a, b))
+	return clampf((d - FADE_NEAR) / (FADE_FAR - FADE_NEAR), 0.0, 1.0)
 
 
 # Lays a capsule (its axis is Y) from a to b.

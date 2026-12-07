@@ -126,6 +126,7 @@ func _ready() -> void:
 	board.modulate = Color(0.85, 0.95, 0.8)
 	board.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(BOARD_TILT_DEG)), BOARD_AT)
 	add_child(board)
+	HowToCard.back(board)
 	for side in HAND_COLORS:
 		trails[side] = make_trail(side)
 		previews[side] = SignsPreview.new()

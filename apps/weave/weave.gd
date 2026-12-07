@@ -11,12 +11,20 @@ const BOARD_AT := Vector3(0, -1.0, -2.4)
 const BOARD_TILT_DEG := 30.0
 const BOARD_REFRESH_S := 0.2
 const PULSE_POWER := 4.0
+const HOWTO := """HOW TO PLAY
+A pistol in each hand: the trigger fires.
+Shoot enemies as they land, on the beat.
+Lean, duck and weave out of their slow bullets,
+under bars and round walls."""
+const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
 
 @onready var view: Node3D = $View
 
 var world := WeaveWorld.new()
 var music := Music.new()
 var game: GameFlow
+var howto := HowToCard.new(HOWTO)
+var results: Results
 var guns: Array[WeaveGun] = []
 var board := Label3D.new()
 var board_age := 0.0
@@ -39,7 +47,11 @@ func _ready() -> void:
 	http.route("/head", set_head)
 	declare(schema())
 	game = GameFlow.adopt(self)
+	howto.follow(settings, game)
+	add_child(howto)
+	howto.face_from(HOWTO_AT)
 	SongPicker.adopt(self, game)
+	results = Results.adopt(self, game)
 	game.started.connect(start)
 	game.stopped.connect(music.stop)
 
@@ -47,6 +59,7 @@ func _ready() -> void:
 static func schema() -> Array:
 	return [
 		GameFlow.action(),
+		HowToCard.SETTING,
 		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
 				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
 		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
@@ -99,7 +112,10 @@ func tick(delta: float) -> float:
 	if music.playing:
 		step(clock, delta)
 	elif game and game.state == "playing":
-		game.finish("%s  score %d" % ["SHIELD DOWN" if world.over() else "song done", world.score])
+		howto.learned()
+		results.finish(world.tally().merged({"headline": "SHIELD DOWN" if world.over() else "SONG COMPLETE", "slug": settings.values.song,
+				"song": music.title if music.title != "" else settings.values.song, "difficulty": settings.values.difficulty,
+				"seconds": minf(clock, music.duration)}))
 	for e: Dictionary in world.happened:
 		view.on_event(e)
 	world.happened.clear()
@@ -151,6 +167,7 @@ func start() -> void:
 	world.beats = music.beats
 	apply_settings()
 	world.new_game(map.events, music.bpm if music.bpm > 0.0 else map.bpm, head())
+	game.beat_s = world.beat_s
 	rig.puppet.memo.clear()
 	music.play(0.0)
 
@@ -208,11 +225,12 @@ func add_board() -> void:
 	board.modulate = WeaveLook.CREAM
 	board.outline_modulate = WeaveLook.SHADE
 	add_child(board)
+	HowToCard.back(board)
 
 
 func refresh_board() -> void:
 	board.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(BOARD_TILT_DEG)), world.stance + BOARD_AT)
 	var pips := "◆".repeat(world.shield) + "◇".repeat(WeaveWorld.SHIELD - world.shield)
 	var status := "SHIELD DOWN" if world.over() else pips + ("  down %d" % world.downs if world.downs > 0 else "")
-	board.text = "%s\n%d   x%d   %s\n%s   %d%% hit" % [settings.values.song, world.score,
+	board.text = "%s\n%d   x%d   %s\n%s   shots hit %d%%" % [settings.values.song, world.score,
 			BeatJudge.combo_mult(world.streak), world.last_timing, status, roundi(world.accuracy() * 100.0)]

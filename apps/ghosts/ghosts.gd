@@ -1,18 +1,26 @@
 extends App
 
 const ClubScript := preload("res://ghosts/club.gd")
+const BEST := "user://ghosts_best.json"
 const BOARD_AT := Vector3(1.4, 1.6, -0.9)
 const BOARD_REFRESH_S := 0.2
 const FRAME_S := 1.0 / 90.0
 const PULSES := {"parry": 1.0, "banish": 0.8, "whack": 0.6, "pass": 0.15, "hurt": 1.0}
 const SCHEMA := [
-	{"key": "hand", "type": "choice", "options": ["right", "left"], "default": "right", "label": "club hand"},
+	{"key": "hand", "type": "choice", "options": ["right", "left"], "default": "dominant", "label": "club hand"},
 	{"key": "missile_speed", "type": "float", "min": 5.0, "max": 14.0, "step": 0.5, "default": 8.0, "label": "wisp speed m/s"},
 	{"key": "telegraph", "type": "float", "min": 0.3, "max": 1.2, "step": 0.05, "default": 0.6, "label": "telegraph s"},
 	{"key": "health", "type": "int", "min": 0, "max": 10, "step": 1, "default": 10, "label": "health (0 = practice)"},
 	{"key": "haptics", "type": "bool", "default": true},
 	GameFlow.ACTION,
 ]
+const HOWTO := """HOW TO PLAY
+The wand in your club hand is a club.
+Parry a ghost's raised arm as it swings:
+it reels and shows its core.
+Swing hard through the core to banish it.
+Bat wisps back at the ghosts."""
+const HOWTO_AT := Vector3(-1.35, 1.5, -0.95)
 
 @onready var view: Node3D = $View
 
@@ -23,6 +31,7 @@ var board := Label3D.new()
 var board_age := 0.0
 var head_override: Variant = null
 var game: GameFlow
+var howto := HowToCard.new(HOWTO)
 
 
 func _ready() -> void:
@@ -36,8 +45,11 @@ func _ready() -> void:
 	http.route("/world", func(_q: Dictionary) -> Dictionary: return world.state())
 	http.route("/swing", swing)
 	http.route("/head", head)
-	declare(SCHEMA)
+	declare(SCHEMA + [HowToCard.SETTING])
 	game = GameFlow.adopt(self)
+	howto.follow(settings, game)
+	add_child(howto)
+	howto.face_from(HOWTO_AT)
 	game.started.connect(func() -> void:
 		world.new_game()
 		refresh_board())
@@ -49,7 +61,8 @@ func _physics_process(delta: float) -> void:
 		return
 	advance(delta, club.motion())
 	if world.over():
-		game.finish("GAME OVER  score %d  wave %d" % [world.score, world.wave])
+		howto.learned()
+		game.finish("GAME OVER  score %d  wave %d  %s" % [world.score, world.wave, Best.verdict(BEST, "score", world.score)])
 
 
 func advance(delta: float, motion: Dictionary) -> Array:

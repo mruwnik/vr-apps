@@ -12,7 +12,8 @@ const RHO := 1000.0
 # Drag coefficient times area: hand and forearm as a plate (Cd ~1.1 on ~0.065 m2), and what pushes whatever its angle.
 const PLATE_CDA := 0.07
 const ROUND_CDA := 0.006
-# Standing, a pull runs down where a lying swimmer's runs back: only this share of the hands' vertical push lifts.
+# Standing, a pull runs down where a lying swimmer's runs back: only this share of the hands' vertical push counts,
+# and none at the surface, where it would bob the view at every stroke.
 const VERTICAL_SHARE := 0.3
 const FACE_S := 0.5
 const MAX_PITCH := deg_to_rad(60.0)
@@ -95,18 +96,20 @@ func step(dt: float, head: Transform3D, left: Transform3D, right: Transform3D, d
 		last[side] = at
 		var u := r * v + body.vel
 		var n := r * normal_of(hand.basis)
-		var wet := (to_world * at).y < 0.0
+		var world := to_world * at
+		var wet := world.y < 0.0
 		var f := paddle_force(u, n) * area if wet else Vector3.ZERO
 		var align := absf(u.normalized().dot(n.normalized())) if u.length() > 0.05 else 0.0
 		var power := maxf(-f.dot(u), 0.0)
-		hands[side] = {"force": f, "wet": wet, "align": align, "power": power}
+		hands[side] = {"force": f, "wet": wet, "align": align, "power": power, "at": world, "speed": u.length()}
 		thrust += f
 		var s := strokes.feed(time, side, f.dot(ahead), wet, align, power, body_frame * (at - anchor), dt)
 		if not s.is_empty():
 			completed.append(s)
-	thrust.y *= VERTICAL_SHARE
+	var under := dive or body.pos.y < -STEER_DEPTH
+	thrust.y *= VERTICAL_SHARE if under else 0.0
 	eye = to_world * head.origin
-	if dive or body.pos.y < -STEER_DEPTH:
+	if under:
 		thrust = steer(thrust, ahead, head.basis)
 	body.step(dt, thrust, dive, eye.y)
 	if body.pos.y < floor_y:

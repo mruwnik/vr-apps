@@ -41,7 +41,7 @@ static func ids() -> Array[String]:
 
 
 # id -> the file's name, for the setting's buttons.
-static func labels() -> Dictionary:
+static func names() -> Dictionary:
 	var out := {}
 	for id in ids():
 		out[id] = read(id).name

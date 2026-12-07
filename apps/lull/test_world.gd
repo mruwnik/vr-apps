@@ -149,6 +149,16 @@ func test_a_gunner_with_sight_shoots_the_player_dead_and_a_hedge_hides_the_playe
 	assert_true("shot" not in kinds(ev) and w.over == "", "behind a hedge: %s" % [kinds(ev)])
 
 
+# The death says where it came from: a gunner ahead, a swing from the left.
+func test_a_death_says_where_it_came_from() -> void:
+	for c in [[gunner(0, -6), "shot", Vector3.FORWARD], [brawler(-1.0, 0.0, "club", {"aim_s": 0.1}), "swing", Vector3.LEFT]]:
+		var w := world(level([], [c[0]]))
+		var dead: Array = run(w, 6.0).filter(func(e: Dictionary) -> bool: return e.kind == "dead")
+		assert_true(dead.size() == 1 and dead[0].by == c[1], "%s: %s" % [c[1], dead])
+		var to: Vector3 = (dead[0].get("from", HEAD) - HEAD) * Vector3(1, 0, 1)
+		assert_true(to.normalized().dot(c[2]) > 0.8, "%s came from %s" % [c[1], to])
+
+
 func test_leaning_out_of_the_way_dodges_a_shot() -> void:
 	var w := world(level([], [], [], [{"id": "a", "trigger": {"on": "time", "t": 99.0}, "spawns": [gunner(0, -9)]}]))
 	shot(w, Vector3(0, 1.65, -6), Vector3(0, 0, 10))
@@ -276,12 +286,16 @@ func miss_with(w: LullWorld, weapon: String) -> void:
 	w.fire("right")
 
 
-func test_a_miss_costs_score_and_never_ends_the_level() -> void:
+# A miss lowers the score, never below 0, and never ends the level.
+func test_a_miss_costs_score_down_to_zero_and_never_ends_the_level() -> void:
 	for weapon in ["pistol", "brick"]:
 		var w := world(level([], [gunner(0, -9, {"walk": 0.01, "aim_s": 1e9})]))
+		w.score = LullWorld.MISS_POINTS + 10
 		miss_with(w, weapon)
 		run(w, 2.0)
-		assert_true(w.score == -LullWorld.MISS_POINTS and w.misses == 1 and w.over == "",
+		assert_true(w.score == 10 and w.misses == 1 and w.over == "", "%s: score %d, misses %d, over '%s'" % [weapon, w.score, w.misses, w.over])
+		w.miss(weapon)
+		assert_true(w.score == 0 and w.misses == 2 and w.over == "",
 				"%s: score %d, misses %d, over '%s'" % [weapon, w.score, w.misses, w.over])
 
 

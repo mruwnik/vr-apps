@@ -8,6 +8,9 @@ extends RefCounted
 const DEADZONE := 0.2
 # Every app's "controls" tab (schema() hides what doesn't apply); shared, so a wearer's tuning follows them between apps.
 const SCHEMA := [
+	{"key": "dominant_hand", "type": "choice", "options": ["right", "left"], "default": "right", "label": "dominant hand",
+			"note": "the hand apps give the club, bat, axe or trigger unless set in the app", "group": "hands", "tab": "controls",
+			"shared": true},
 	{"key": "stick_flick", "type": "float", "default": 0.8, "min": 0.3, "max": 1.0, "step": 0.05,
 			"label": "stick step: push past", "unit": "of full tilt", "group": "thumbstick", "tab": "controls", "shared": true},
 	{"key": "stick_return", "type": "float", "default": 0.3, "min": 0.05, "max": 0.7, "step": 0.05,
@@ -21,7 +24,7 @@ const SEEN := "user://controllers.json"
 # SCHEMA with the thumbstick group hidden until a stick has been seen, and the pistol grip unless the app holds pistols.
 static func schema(pistols: bool, stick: bool) -> Array:
 	return SCHEMA.map(func(e: Dictionary) -> Dictionary:
-		var shows: bool = pistols if e.key == PistolPose.SETTING.key else stick
+		var shows: bool = {PistolPose.SETTING.key: pistols, "stick_flick": stick, "stick_return": stick}.get(e.key, true)
 		return e if shows else e.merged({"hidden": true}))
 
 

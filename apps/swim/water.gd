@@ -16,7 +16,8 @@ const DRAG_UP := 160.0
 const SPRING := 400.0
 const FLOAT_N := 25.0
 const DIVE_N := 60.0
-const SURFACE_N := 120.0
+# Out of breath: a gentle rise (about 0.55 m/s), not a yank.
+const SURFACE_N := 50.0
 const REFILL_S := 3.0
 const OUT_OF_BREATH_SCORE_S := 5.0
 

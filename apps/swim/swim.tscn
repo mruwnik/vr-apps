@@ -20,6 +20,7 @@ ambient_light_source = 3
 ambient_light_energy = 0.8
 tonemap_mode = 2
 fog_sky_affect = 1.0
+adjustment_enabled = true
 
 [node name="Swim" type="Node3D"]
 script = ExtResource("1")
