@@ -1,0 +1,9 @@
+{
+  "name": "Quick ten",
+  "description": "Ten minutes: two blades, an axe, a bat.",
+  "steps": [
+    {"app": "slash", "minutes": 3, "settings": {"difficulty": "easy"}, "act": [["game", "start"]], "rest_s": 20},
+    {"app": "woodcut", "minutes": 3, "settings": {"size": "small"}, "rest_s": 20},
+    {"app": "siege", "minutes": 3}
+  ]
+}

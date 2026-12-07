@@ -43,6 +43,8 @@ func test_layout_groups_entries_by_tab_then_group() -> void:
 	assert_true(tabs[2].groups.map(func(g: Dictionary) -> String: return g.name) == ["bed", "locker", "shelf"], "groups in order")
 	assert_true(tabs[1].groups.size() == 1 and tabs[1].groups[0].name == "" and tabs[1].groups[0].entries.size() == SCHEMA.size(), "ungrouped entries form group \"\"")
 	assert_true(tabs[2].picker and not tabs[0].picker, "more than two groups list them first, unless the tab's entries fit a page")
+	var hidden := Settings.layout([{"key": "grip", "type": "float", "tab": "controls", "default": 1.0, "hidden": true}] + SCHEMA)
+	assert_true(hidden.map(func(t: Dictionary) -> String: return t.name) == ["settings"], "hidden entries (and a tab of only those) aren't laid out")
 
 
 # Entries marked shared (the controller's stick thresholds) follow the wearer from app to app.
@@ -55,3 +57,9 @@ func test_shared_entries_carry_across_apps() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	var other := Settings.new(schema, "user://test_settings_other.json", shared_path)
 	assert_true(other.values.flick == 0.6 and other.values.speed == 2.0, "shared value carried, app value not: %s" % other.values)
+
+
+# Numbers show as many decimals as their step has, then their unit: no "108.00".
+func test_numbers_format_by_step_with_their_unit() -> void:
+	for c in [[108.0, 1.0, "", "108"], [6.0, 0.5, "m/s", "6.0 m/s"], [0.3, 0.05, "", "0.30"], [0.0125, 0.005, "m", "0.013 m"], [3.0, 0.25, "", "3.00"]]:
+		assert_true(Settings.fmt(c[0], c[1], c[2]) == c[3], "%s step %s: %s" % [c[0], c[1], Settings.fmt(c[0], c[1], c[2])])

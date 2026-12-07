@@ -37,6 +37,7 @@ var controls := {"left": Controls.new(), "right": Controls.new()}
 # The room (room.gd): where floor, centre and forward are in the runtime's stage, and the boundary the chaperone draws.
 var room := Room.load_config(Room.path())
 var chaperone: Chaperone
+var hints: Hints
 
 func _init() -> void:
 	puppet.rig = self
@@ -47,6 +48,8 @@ func _ready() -> void:
 	chaperone = Chaperone.new(self)
 	origin.add_child(chaperone)
 	set_room(room)
+	hints = Hints.new(self)
+	add_child(hints)
 	for hand in [left, right]:
 		hand.button_pressed.connect(on_button.bind(hand))
 	var xr := XRServer.find_interface("OpenXR")
@@ -69,8 +72,10 @@ func _ready() -> void:
 # Where in the world the floor under the wearer (recenter) or the room centre (home) goes, facing its -Z.
 var spawn := Transform3D.IDENTITY
 
-# A long press of menu or system calls this.
+# A long press of menu or system calls this, then says home_note at that hand. Recentering is what it means in every
+# app (an app may recenter somewhere of its own); restarts belong to GameFlow.
 var on_home: Callable = recenter
+var home_note := "recentered"
 # hand -> {action, held seconds}; held < 0 once the long press fired.
 var menu := {}
 
@@ -78,6 +83,8 @@ func on_button(action: String, hand: XRController3D) -> void:
 	status.text = "%s: %s" % [hand.name, action]
 	var pad := vector(hand, "pad")
 	print("button %s %s pad %.2f %.2f" % [side(hand), action, pad.x, pad.y])
+	if hints:
+		hints.on_button(action)
 	if action == "menu":
 		menu[hand] = {"action": action, "held": 0.0}
 	button.emit(hand, action)
@@ -98,6 +105,8 @@ func _process(delta: float) -> void:
 			if m.held >= HOLD:
 				m.held = -1.0
 				on_home.call()
+				if hints:
+					hints.flash(hand, home_note)
 
 # Apps read controllers through these so a puppet or a replay can stand in for the hands.
 func side(hand: XRController3D) -> String:
@@ -130,6 +139,7 @@ func pulse(hand: XRController3D, amplitude: float, seconds: float) -> void:
 
 # Each hand node is the controller's frame as the apps know it (controls.gd hand_frame), set after the tracker moves it.
 var followed := {}
+var profiles := {}
 
 func follow_trackers() -> void:
 	for pair in [[left, left_grip], [right, right_grip]]:
@@ -140,6 +150,9 @@ func follow_trackers() -> void:
 		tracker.pose_changed.connect(func(_pose: XRPose) -> void: fit_hand(pair[0], tracker, pair[1].pose))
 
 func fit_hand(hand: XRController3D, tracker: XRPositionalTracker, grip_name: StringName) -> void:
+	if not profiles.has(tracker.profile):
+		profiles[tracker.profile] = true
+		Controls.note_profile(tracker.profile)
 	var aim := tracker.get_pose(hand.pose)
 	if aim == null or puppet.drives():
 		return

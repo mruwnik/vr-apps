@@ -40,3 +40,16 @@ func test_butt_in_another_lane_is_offset_by_its_centre() -> void:
 	assert_true(r.kind == "butt" and r.distance == 70.0, "lane at x=2")
 	assert_near(r.offset.x, 0.5, 1e-6, "offset from lane centre")
 	assert_true(hit(Vector3(0.0, 1.3, -69.0), Vector3(0.0, 1.3, -71.0)).is_empty(), "centre line misses the x=2 lane")
+
+
+# A miss is told against the butt the session shoots at: where the flight crossed its face's plane, or how far short
+# it came down.
+func test_a_miss_is_told_against_the_chosen_butt() -> void:
+	var cases := [
+		[[Vector3(0.8, 0.9, -60.0), Vector3(0.8, 0.9, -80.0)], 70.0, "1.2 m left, 0.4 m low of the 70 m butt"],
+		[[Vector3(0, 2.6, -10.0), Vector3(0, 2.6, -25.0), Vector3(0, 0, -40.0)], 18.0, "1.3 m high of the 18 m butt"],
+		[[Vector3(0, 1.5, 0), Vector3(2.3, 0, -60.0)], 70.0, "10 m short of the 70 m butt"],
+	]
+	for c in cases:
+		var words := Lane.miss_words(PackedVector3Array(c[0]), LANES, c[1])
+		assert_true(words == c[2], "%s: %s" % [c[2], words])

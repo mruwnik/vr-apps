@@ -1,0 +1,332 @@
+{
+  "name": "VW Crafter L5H3 (SY, 4490 mm wheelbase \"lang plus\" / lang mit Überhang, Hochdach, FWD)",
+  "class": "large van",
+  "twins": [
+    "MAN TGE Kastenwagen (4490 mm wheelbase, lang mit Überhang, Hochdach)"
+  ],
+  "units": "metres",
+  "frame": "x=0 start of VW load length L502-1 (\"Länge der Ladefläche, gemessen Mitte Fahrzeug\", the B-pillar / partition line at mid height), +x rearward; y=0 load floor; z=0 centreline, +z toward the right (sliding-door) side",
+  "notes": "VW naming: L3 = Radstand mittellang (3640 mm, 5986 mm long), L4 = Radstand lang (4490 mm, 6836 mm), L5 = Radstand lang plus / lang mit Überhang (4490 mm, 7391 mm, UK \"LWB Maxi\"); H2 = Normaldach, H3 = Hochdach, H4 = Superhochdach (plastic). VW's own L/H codes are used here. Front-wheel drive Crafter 35 3.5 t: floor 100 mm lower and interior/door heights 100 mm higher than RWD or 4MOTION (rear sill 670, inside height 1861, side door 1722, rear door 1740). Same body for MAN TGE. Body-builder drawings (Baumaßzeichnungen) are behind the VW Customized Solution Portal login, so wheel-arch, pillar and door x positions are scaled from a photo and low confidence.",
+  "floor_length": 4.606,
+  "floor_length_note": "L502-1 (\"gemessen Mitte Fahrzeug\", the minimum length) = 4606 mm. At the floor (L502-2, max) the load space is longer at the front: ABR 2024 4795 mm, dealer sheet 4855 mm, so the floor continues to about x=-0.189 under/behind the seats.",
+  "floor_length_at_belt": 4.606,
+  "load_volume": 16.4,
+  "roof_height_centre": 1.961,
+  "roof_height_centre_note": "ABR 10.4.1 H505 maximum load height, front-wheel drive, Hochdach 1961 mm (RWD/4MOTION 1861). Position of the maximum not stated; taken as the roof centre.",
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.89,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.15,
+      "half_width": 0.905,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.4,
+      "half_width": 0.914,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.7,
+      "half_width": 0.916,
+      "src": "ABR W200 largest width 1832 mm; height of the widest point not shown"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.913,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.903,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.55,
+      "half_width": 0.885,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.7,
+      "half_width": 0.855,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.8,
+      "half_width": 0.8,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.87,
+      "half_width": 0.72,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.92,
+      "half_width": 0.55,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.95,
+      "half_width": 0.33,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.961,
+      "half_width": 0.0,
+      "src": "ABR H505 1961 mm"
+    }
+  ],
+  "cross_section_note": "Only the largest width (1832 mm) and the maximum height (1961 mm) are published. Wall taper and roof shoulder are guessed, shaped like the Sprinter high roof. Outer body width 2040 mm leaves 104 mm per side for wall, pillars and lining.",
+  "exterior": {
+    "body_width": 2.04,
+    "roof_above_floor": 2.02,
+    "end_thickness": 0.05,
+    "note": "body_width ABR W103 2040 mm (2069 with twin tyres). roof_above_floor = overall height H100-B 2590 mm (Hochdach, FWD/RWD single tyres, unladen ML1) minus rear sill height 570 mm (FWD). end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 2.434,
+    "x_rear": 3.384,
+    "height": 0.35,
+    "intrusion": 0.226,
+    "x_centre": 2.909,
+    "length": 0.95,
+    "note": "Intrusion from ABR W200 1832 and W202 1380 mm (1375 on some L4 versions; 1030 with twin tyres). Arch centred on the rear axle (derived x, see cab.axles_x). Length 0.95 and height 0.35 above the FWD floor are guesses: no VW figure gives them; FWD floor is 100 mm lower than RWD on the same body, so the arch stands about 0.1 m taller than on RWD."
+  },
+  "sliding_door": {
+    "x_front": 0.0,
+    "x_rear": 1.311,
+    "head_height": 1.822,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0,
+    "outline_x_rear": 1.45
+  },
+  "sliding_door_note": "ABR L508 clear width 1311 mm (1283 on some), H508 clear height 1822 mm (Hochdach, FWD; RWD 1722). x_front at the B-pillar line and the door-panel rear edge (outline) at about 1.45 are scaled from the ABR photo (+/-0.1). A left sliding door is available as an option.",
+  "rear_doors": {
+    "opening_width": 1.552,
+    "opening_height": 1.84,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "load_sill_above_ground": 0.57
+  },
+  "rear_doors_note": "ABR W206 largest rear opening width 1552 mm; H202 body opening height 1840 mm (Hochdach, FWD; RWD 1740). Opening angle 180 deg standard, 270 deg optional (not in ABR, brochure).",
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.1,
+      "kind": "B",
+      "side": "both"
+    },
+    {
+      "x": 1.47,
+      "width": 0.1,
+      "kind": "C",
+      "side": "both"
+    },
+    {
+      "x": 4.506,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both"
+    }
+  ],
+  "ribs_note": "B and C from the photo (C = sliding-door panel rear edge, +/-0.1); D assumed just ahead of the rear-door frame. Roof bows: ABR 7.2.10.3 requires >= 9 bows for this length (bow 1 at the B-pillar, 2-3 over the sliding door, 4 at the C-pillar, rest between C-pillar and rear); positions not dimensioned.",
+  "fuel": {
+    "tank_litres": 75
+  },
+  "fuel_note": "ADAC lists 75 l. SCR (AdBlue) tank about 35 l (ABR 4.4). Filler side not confirmed in a document.",
+  "spare_wheel": {
+    "location": "optional (PR 1G2); under the rear floor on a cable winch (ABR 3.6.2)"
+  },
+  "battery": {
+    "location": "in the cab floor, left, in front of the driver's seat (ABR 6.3: \"im Bodenbereich links, vor dem Fahrersitz\"); second-battery fuse box in the driver seat box"
+  },
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2377,
+    "payload": 1123
+  },
+  "weights_note": "Crafter 35 2.0 TDI front-wheel drive, 3.5 t, EU kerb weight (ADAC). Other ratings: Crafter 30 (3.0 t), Crafter 35 RWD/4MOTION, Crafter 50/55 (5.0/5.5 t, twin tyres, 1030 mm between arches).",
+  "horizontal_rails_note": "Factory C-rails on side walls, partition and roof bows are options (PR 6L1-6L8); heights not given in the ABR.",
+  "floor_ribs": "Steel floor; factory 8 mm beech plywood floor optional (UK brochure). Lashing eyes up to 14 (brochure), positions not dimensioned.",
+  "cab": {
+    "frame": "x=0 start of the ABR load length L502-1 (B-pillar line), y=0 load floor (FWD, 570 mm above ground at the rear sill), z=0 centreline",
+    "overall": {
+      "length": 7.391,
+      "wheelbase": 4.49,
+      "front_overhang": 1.0,
+      "rear_overhang": 1.901,
+      "height": 2.59,
+      "width_body": 2.04,
+      "width_with_mirrors": 2.427,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 (L4/L5 table: L101, L103, L104, L105, H100-B, W103) and VW dealer dimension sheet \"Abmessungen VW Crafter Kastenwagen\" (Porsche Holding / VW Austria), https://groupcms-services-api.porsche-holding.com/dam/files/download/eb00d8d675182821774a2758e5e32657cf703224/70c9c3819e2036bacf98c0da172dcfd1/bd2db5cc-7448-4738-a20f-5d83f17c3d7f/abmessungen-vw-crafter-kastenwagen (L3 figures)",
+      "confidence": 0.95
+    },
+    "axles_x": {
+      "front": -1.581,
+      "rear": 2.909,
+      "src": "derived: ABR 10.4.1 L515 load-space centre of gravity 3607 mm (L4) / 3884 mm (L5) behind the front axle minus half of L502-1 (4051 / 4606) gives 1.581 m from front axle to the L502-1 start, the same for L4 and L5. Assumes L515 is the centre of the L502-1 length (if it is the centre of the L502-2 floor length the front axle is at -1.676). The photo scaling gives -1.46 to -1.52.",
+      "confidence": 0.5
+    },
+    "track": {
+      "front": 1.773,
+      "rear": 1.788,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 W101-1/W101-2 (front-wheel drive, ET60; RWD/4MOTION rear 1.766)",
+      "confidence": 0.95
+    },
+    "floor_height_above_ground": {
+      "value": 0.57,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 H196 Ladekantenhöhe, front-wheel drive (RWD/4MOTION 670, twin tyres 720)",
+      "confidence": 0.85
+    },
+    "ground_clearance_min": {
+      "value": 0.21,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf H157 between axles, single tyres",
+      "confidence": 0.9
+    },
+    "windscreen": {
+      "base": [
+        -1.68,
+        0.91
+      ],
+      "top": [
+        -0.95,
+        1.65
+      ],
+      "src": "scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+      "confidence": 0.35
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.581,
+        "y": -0.245,
+        "src": "x = front axle - 1000 mm overhang (ABR L104); y scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+        "confidence": 0.4
+      },
+      "front_fascia_top_grille": {
+        "x": -2.581,
+        "y": 0.54,
+        "src": "scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+        "confidence": 0.35
+      },
+      "bonnet_leading_edge": {
+        "x": -2.39,
+        "y": 0.63,
+        "src": "scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+        "confidence": 0.35
+      },
+      "roof_high_note": "H3 roof leaves the windscreen top and rises to the full 2590 mm (2.02 above the floor) at about x=-0.6"
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.31,
+      "rear_edge_x": -0.13,
+      "src": "scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+      "confidence": 0.35
+    },
+    "dashboard": {
+      "rear_face_x": -1.05,
+      "top_y": 0.95,
+      "src": "estimate: between the windscreen base and the steering wheel, Sprinter-like proportions; not visible in any VW figure",
+      "confidence": 0.25
+    },
+    "steering_wheel_hub": {
+      "x": -0.9,
+      "y": 0.99,
+      "src": "estimate: Sprinter hub height above ground (1.56 m) minus the Crafter FWD floor height; x by analogy",
+      "confidence": 0.25
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.8,
+      "backrest_bottom_x": -0.25,
+      "cushion_top_y": 0.63,
+      "backrest_top": [
+        -0.13,
+        1.4
+      ],
+      "src": "estimate: cushion top about 1.2 m above ground as on the Sprinter; ABR H61-1 effective headroom row 1 = 1169 mm",
+      "confidence": 0.25
+    }
+  },
+  "sources": {
+    "floor_length": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 L502-1 4606 mm, L502-2 4795 mm; VW dealer dimension sheet \"Abmessungen VW Crafter Kastenwagen\" (Porsche Holding / VW Austria), https://groupcms-services-api.porsche-holding.com/dam/files/download/eb00d8d675182821774a2758e5e32657cf703224/70c9c3819e2036bacf98c0da172dcfd1/bd2db5cc-7448-4738-a20f-5d83f17c3d7f/abmessungen-vw-crafter-kastenwagen gives 4855 / 4606 mm",
+      "confidence": 0.9
+    },
+    "roof_height_centre": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 H505 (and VW dealer dimension sheet \"Abmessungen VW Crafter Kastenwagen\" (Porsche Holding / VW Austria), https://groupcms-services-api.porsche-holding.com/dam/files/download/eb00d8d675182821774a2758e5e32657cf703224/70c9c3819e2036bacf98c0da172dcfd1/bd2db5cc-7448-4738-a20f-5d83f17c3d7f/abmessungen-vw-crafter-kastenwagen)",
+      "confidence": 0.85
+    },
+    "max_width": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 W200 1832 mm",
+      "confidence": 0.9
+    },
+    "width_between_arches": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 W202 1380 mm",
+      "confidence": 0.9
+    },
+    "cross_section": {
+      "src": "interpolated between the published max width and max height",
+      "confidence": 0.35
+    },
+    "wheel_arches": {
+      "src": "intrusion from ABR W200/W202 (0.9); x from the derived rear axle; length and height guessed",
+      "confidence": 0.35
+    },
+    "sliding_door": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 L508 / H508; x positions scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+      "confidence": 0.6
+    },
+    "rear_doors": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 W206 / H202 / H196",
+      "confidence": 0.9
+    },
+    "exterior": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 10.4.1 W103 / H100-B / H196",
+      "confidence": 0.85
+    },
+    "ribs": {
+      "src": "scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m",
+      "confidence": 0.3
+    },
+    "load_volume": {
+      "src": "VW dealer dimension sheet \"Abmessungen VW Crafter Kastenwagen\" (Porsche Holding / VW Austria), https://groupcms-services-api.porsche-holding.com/dam/files/download/eb00d8d675182821774a2758e5e32657cf703224/70c9c3819e2036bacf98c0da172dcfd1/bd2db5cc-7448-4738-a20f-5d83f17c3d7f/abmessungen-vw-crafter-kastenwagen (FWD 16.4 m3) and ADAC 305636",
+      "confidence": 0.8
+    },
+    "weights": {
+      "src": "ADAC Autokatalog (manufacturer data) https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw-nutzfahrzeuge/crafter/ii/305636/ : Crafter 35 Kastenwagen Hochdach lang mit Überhang 2.0 TDI BMT, Vorderrad (ab 03/17): Leergewicht EU 2377 kg, Zuladung 1123 kg, zGG 3500 kg, 16400 l, tank 75 l",
+      "confidence": 0.7
+    },
+    "cab": {
+      "src": "overall, track and floor height from VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf; everything else scaled off the side-view rendering in ABR p.364 (Abb. 1, an L3 high-roof van; photo, not a drawing) with the axles placed at x=-1.581 and +wheelbase-1.581; 4.8 mm/px horizontally, 4.63 mm/px vertically, +/-0.1 m or estimated",
+      "confidence": 0.35
+    },
+    "twins": {
+      "src": "MAN TGE is built alongside the Crafter in Wrzesnia on the same body (MAN: 2 wheelbases, lengths 5986-7391 mm, 3 heights)",
+      "confidence": 0.9
+    },
+    "battery": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 6.3",
+      "confidence": 0.9
+    },
+    "spare_wheel": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinie \"Der neue Crafter (ab Modelljahr 2025)\", Ausgabe November 2024, https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf 3.6.2",
+      "confidence": 0.85
+    },
+    "fuel": {
+      "src": "ADAC Autokatalog (manufacturer data) https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw-nutzfahrzeuge/crafter/ii/305636/",
+      "confidence": 0.7
+    }
+  },
+  "guessed": [
+    "x frame: front axle at -1.581 is derived from the ABR load-centre figure (alternative reading gives -1.676)",
+    "Wheel arch length (0.95) and height (0.35); arch x only via the derived axle position",
+    "Entire cross_section except the 1832 mm max width and the 1961 mm max height",
+    "Sliding-door x, C and D pillar x (photo scaling, +/-0.1 m); no intermediate ribs or roof-bow positions",
+    "Whole cab profile, dashboard, steering wheel and seat (photo scaling or Sprinter analogy)",
+    "end_thickness"
+  ]
+}

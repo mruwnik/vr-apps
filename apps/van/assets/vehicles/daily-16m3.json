@@ -1,0 +1,298 @@
+{
+  "name": "Iveco Daily 35S van 16 m³ (4100 wheelbase 4100 mm, H2 roof; ≈ L4H2)",
+  "class": "large van",
+  "twins": [],
+  "units": "metres",
+  "frame": "x=0 start of Iveco's 'internal length van' (= load compartment length, cab partition line), +x rearward; y=0 load floor; z=0 centreline, +z sliding-door (right/kerb) side",
+  "status": "SPEC-SHEET LEVEL: Iveco's 2025 Technical Description gives the load-space table and a general-arrangement drawing without interior dimensions. The Iveco body builder instructions (ibb.iveco.com / IVECO Body Builders Portal) were not reachable. x positions are scaled off the TD drawing.",
+  "floor_length": 4.68,
+  "load_volume": 16,
+  "roof_height_centre": 1.9,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.87,
+      "src": "internal width 1740"
+    },
+    {
+      "y": 0.5,
+      "half_width": 0.87,
+      "src": "internal width 1740, assumed vertical wall"
+    },
+    {
+      "y": 1.2,
+      "half_width": 0.87,
+      "src": "internal width 1740, assumed vertical wall"
+    },
+    {
+      "y": 1.5,
+      "half_width": 0.86,
+      "src": "guessed"
+    },
+    {
+      "y": 1.68,
+      "half_width": 0.83,
+      "src": "guessed"
+    },
+    {
+      "y": 1.79,
+      "half_width": 0.77,
+      "src": "guessed"
+    },
+    {
+      "y": 1.86,
+      "half_width": 0.64,
+      "src": "guessed"
+    },
+    {
+      "y": 1.89,
+      "half_width": 0.45,
+      "src": "guessed"
+    },
+    {
+      "y": 1.9,
+      "half_width": 0.0,
+      "src": "internal height 1900 (H2)"
+    }
+  ],
+  "cross_section_note": "Iveco gives one internal width (1740, MY2024; the MY2014-era South African sheet said 1800) and height 1900. The Daily's body is boxy with near-vertical sides (rear view), so width is held to 1.2 m; the shoulder is guessed. Body max width 2052 => ~0.156 m per wall.",
+  "exterior": {
+    "body_width": 2.052,
+    "roof_above_floor": 1.968,
+    "end_thickness": 0.05,
+    "note": "body_width = 'Max width (E)' 2052 from the top view (mirrors not included as drawn; earlier brochures said 2010). roof_above_floor = overall height 2650 - floor height 682. end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 2.436,
+    "x_rear": 3.336,
+    "height": 0.28,
+    "intrusion": 0.212,
+    "x_centre": 2.886,
+    "length": 0.9
+  },
+  "wheel_arches_note": "'Wheelhouses distance' 1317 (single rear wheels; 35C/50C twin-wheel vans: 1032). Intrusion = (1740-1317)/2 = 0.2115 (0.2415 if the older 1800 width is right). Height 280 from the older Iveco South Africa Daily van spec sheet (seen only as a search-result excerpt; the PDF is offline). Centred on the rear axle; length 0.9 from the exterior arch opening on the drawing (~0.93 m).",
+  "sliding_door": {
+    "x_front": 0.05,
+    "x_rear": 1.31,
+    "head_height": 1.8,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0
+  },
+  "sliding_door_note": "Width 1260 (max width up to 780 mm height, per TD note), height 1800. Front edge 0.05 behind the partition line assumed. Daily has an internal step at the door; left sliding door is an option.",
+  "rear_doors": {
+    "opening_width": 1.53,
+    "opening_height": 1.8,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "load_sill_above_ground": 0.682,
+    "opening_angle_deg": [
+      90,
+      270
+    ]
+  },
+  "rear_doors_note": "1530 x 1800 (H2). Stops at 90 and 270 deg (Australian 35S brochure). Rear window optional (option 744).",
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2338,
+    "payload": 1162
+  },
+  "weights_note": "35S14B V: mass in running order 2338 (front 1394 / rear 944; includes 75 kg driver, 90% fuel), payload 1162; 'full optional' adds ~515 kg. Axle plates 1900/2240. 35S is also sold at 3.2 t; 35C/40C/50C/70C have twin rear wheels and different arches.",
+  "fuel": {
+    "tank_litres": 63,
+    "tank_note": "MY2024 tank options 40 / 63 / 86 / 61 (filler on tank) l; 63 chosen as a mid value, not confirmed as standard"
+  },
+  "spare_wheel": {
+    "location": "in the load compartment on some models (Australian 35S brochure); otherwise under the rear frame (not confirmed)"
+  },
+  "sources": {
+    "floor_length": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) 'Internal length van' (note: = load compartment length); same in IVECO Australia 'Daily van range pack 35S' brochure (MY2014-19), p.1 spec table, https://s3-ap-southeast-2.amazonaws.com/imotor-cms/files_cms/36260_daily%20van%20range%20pack%2035s%20brochure.pdf (brochure)",
+      "confidence": 0.85
+    },
+    "cross_section.width_height": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) 'Internal width van 1740', 'Internal height van 1900'; IVECO Australia 'Daily van range pack 35S' brochure (MY2014-19), p.1 spec table, https://s3-ap-southeast-2.amazonaws.com/imotor-cms/files_cms/36260_daily%20van%20range%20pack%2035s%20brochure.pdf (brochure) also 1740",
+      "confidence": 0.85
+    },
+    "cross_section.shape": {
+      "src": "estimate from rear-view silhouette",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) 'Wheelhouses distance 1317'; derived",
+      "confidence": 0.8
+    },
+    "wheel_arches.height": {
+      "src": "Iveco South Africa DailyVanSpecificationSheet.pdf 'Height of wheel arches 280' (https://www.iveco.com/SouthAfrica/collections/technical_sheets/Documents/DailyVanSpecificationSheet.pdf, now removed; via search excerpt only)",
+      "confidence": 0.5
+    },
+    "wheel_arches.x": {
+      "src": "centred on rear axle; axle x from scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m",
+      "confidence": 0.55
+    },
+    "wheel_arches.length": {
+      "src": "estimate from drawn exterior arch opening",
+      "confidence": 0.35
+    },
+    "sliding_door": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) side door 1260 x 1800; x_front estimate",
+      "confidence": 0.8
+    },
+    "rear_doors": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) rear door 1530 x 1800; angles IVECO Australia 'Daily van range pack 35S' brochure (MY2014-19), p.1 spec table, https://s3-ap-southeast-2.amazonaws.com/imotor-cms/files_cms/36260_daily%20van%20range%20pack%2035s%20brochure.pdf (brochure)",
+      "confidence": 0.85
+    },
+    "weights": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) p.4 weights table",
+      "confidence": 0.85
+    },
+    "fuel": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) p.7",
+      "confidence": 0.7
+    },
+    "exterior": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) max width 2052, height 2650, floor height 682",
+      "confidence": 0.8
+    },
+    "cab.overall": {
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) max length 7283 (7177 without footstep), wheelbase 4100, overhangs 1057 / 2126 (2020 without footstep), height 2650, track 1740/1704",
+      "confidence": 0.9
+    },
+    "cab.axles_x": {
+      "src": "x=0 is 1.214 m behind the front axle, scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m; check: axle + 1.214 + internal length leaves 0.20 (3520L) / 0.23 (4100) m to the rear without footstep for doors and bumper",
+      "confidence": 0.55
+    },
+    "cab.profile": {
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "cab.interior": {
+      "src": "estimate (not drawn)",
+      "confidence": 0.25
+    },
+    "ribs": {
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m; widths guessed",
+      "confidence": 0.45
+    }
+  },
+  "guessed": [
+    "cross_section shape (only width 1740 and height 1900 published)",
+    "wheel arch length 0.9; arch height 0.28 is from an older sheet seen only as a search excerpt",
+    "sliding door front edge x",
+    "end_thickness",
+    "fuel tank size (options listed, standard not stated)",
+    "dashboard, steering wheel hub and driver seat",
+    "rib widths; right-side pillars"
+  ],
+  "cab": {
+    "frame": "same as the file; y above ground = y + 0.682",
+    "overall": {
+      "length": 7.283,
+      "length_without_footstep": 7.177,
+      "wheelbase": 4.1,
+      "front_overhang": 1.057,
+      "rear_overhang": 2.126,
+      "rear_overhang_without_footstep": 2.02,
+      "height": 2.65,
+      "width_body": 2.052
+    },
+    "axles_x": {
+      "front": -1.214,
+      "rear": 2.886
+    },
+    "track": {
+      "front": 1.74,
+      "rear": 1.704
+    },
+    "floor_height_above_ground": {
+      "value": 0.682,
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) 'Floor height (unladen)'",
+      "confidence": 0.85
+    },
+    "ground_clearance_min": {
+      "value": 0.146,
+      "src": "IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) front 146 / rear 155",
+      "confidence": 0.9
+    },
+    "windscreen": {
+      "base": [
+        -1.364,
+        0.833
+      ],
+      "top": [
+        -0.6,
+        1.424
+      ],
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.285,
+        "y": -0.348
+      },
+      "front_fascia_top_grille": {
+        "x": -2.25,
+        "y": 0.173
+      },
+      "bonnet_leading_edge": {
+        "x": -2.149,
+        "y": 0.486
+      },
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.125,
+      "rear_edge_x": -0.02,
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m",
+      "confidence": 0.5
+    },
+    "dashboard": {
+      "rear_face_x": -1.0,
+      "top_y": 0.85,
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "steering_wheel_hub": {
+      "x": -0.85,
+      "y": 0.8,
+      "src": "estimate (semi-forward cab, seat over the front axle)",
+      "confidence": 0.25
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.7,
+      "backrest_bottom_x": -0.22,
+      "cushion_top_y": 0.5,
+      "backrest_top": [
+        -0.1,
+        1.25
+      ],
+      "src": "estimate",
+      "confidence": 0.25
+    }
+  },
+  "ribs": [
+    {
+      "x": 1.42,
+      "width": 0.08,
+      "kind": "C",
+      "side": "left",
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m; vertical body lines on the drawn left side"
+    },
+    {
+      "x": 2.37,
+      "width": 0.08,
+      "kind": "intermediate",
+      "side": "left",
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m"
+    },
+    {
+      "x": 3.36,
+      "width": 0.08,
+      "kind": "intermediate",
+      "side": "left",
+      "src": "scaled off the p.3 side view in IVECO 'Technical Description 35S14B V Van', 17 Oct 2025 (MY2024 Daily), p.3 'Dimensions & Weights' table + drawing, p.4 weights, p.7 fuel tanks; hosted as tender annex https://storage.mtender.gov.md/get/2c30f683-1649-4fca-8142-8007db6ac025-1779348558811 (official Iveco spec sheet; refers to LHD drawings 5803309992 (3520L) / 5803309993 (4100) which were not found) (it is the 4100 wheelbase: C/A and D/A ratios match 1057/4100 and 2126/4100), 6.822 mm/px horizontal, 6.95 mm/px vertical (2648 height), +/-0.05 m"
+    }
+  ]
+}

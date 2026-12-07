@@ -1,0 +1,433 @@
+{
+  "name": "Mercedes-Benz Sprinter L3H2 (W907, 4325 mm wheelbase, high roof, RWD)",
+  "class": "large van",
+  "twins": [],
+  "units": "metres",
+  "frame": "x=0 B-pillar line = start of the Mercedes '130.6 in' cargo-length dimension (front edge of the cargo floor behind the cab seats), +x rearward; y=0 top of raw floor rib crest; z=0 centreline; +z toward the right (passenger/sliding-door side)",
+  "notes": "Mercedes EU naming: length class A3 = \"Lang\" (6967 mm), roof H2 = \"Hochdach\". US: 170 in wheelbase, high roof (sheet 006, A3LH2). Sheet 006 shows the rear-step bumper; the 69.9 in rear dimension runs to the step, not the body.",
+  "floor_length": 4.351,
+  "floor_length_note": "Sheet 006: cargo length 171.3 in from the B-pillar line to the rear door sill; \"on the floor\" 179.1 in starts 7.8 in (0.198 m) further forward under the seats (same offset as on the 144 in sheets). EU dealer listings quote Laderaumlänge 4307 mm, 44 mm shorter (measured differently or with partition); third-party, see sources.",
+  "floor_length_at_belt": 4.351,
+  "load_volume": 14.0,
+  "roof_height_centre": 1.94,
+  "roof_height_centre_note": "Same high roof (D03) as sprinter-l2h2: label 79.1 in (2.009 m) runs to the outer roof line; overall height 104.8 in minus rear floor height 26.3 in = 78.5 in (1.994 m) outer roof above the floor. 1.94 kept consistent with sprinter-l2h2. EU dealer data quotes \"Laderaumhöhe 2009 mm\", the same contested figure.",
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.865,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.15,
+      "half_width": 0.88,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.4,
+      "half_width": 0.892,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.7,
+      "half_width": 0.894,
+      "src": "max width 70.4 in measured (sheet 001/006); height of the widest point not shown"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.89,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.878,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.55,
+      "half_width": 0.858,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.7,
+      "half_width": 0.825,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.8,
+      "half_width": 0.775,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.86,
+      "half_width": 0.7,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.9,
+      "half_width": 0.55,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.925,
+      "half_width": 0.35,
+      "src": "interpolated"
+    },
+    {
+      "y": 1.94,
+      "half_width": 0.0,
+      "src": "interpolated"
+    }
+  ],
+  "cross_section_note": "Copied from sprinter-l2h2 (same body section and high roof). Only the 70.4 in max width is from a drawing.",
+  "exterior": {
+    "body_width": 2.019,
+    "roof_above_floor": 1.994,
+    "end_thickness": 0.05,
+    "note": "body_width BEG p.61. roof_above_floor = overall height 104.8 in minus rear load-floor height 26.3 in (sheet 006). ADAC EU overall height 2616 mm (about 46 mm lower than the US label). end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 2.395,
+    "x_rear": 3.314,
+    "height": 0.323,
+    "intrusion": 0.22,
+    "x_centre": 2.855,
+    "length": 0.919,
+    "note": "Sheet 006 side view: 94.3 in from the B-pillar line to the arch front, arch 36.2 in long, 12.7 in high. Arch centre 2.855 m agrees with front axle -1.472 + 4.325 wheelbase = 2.853. Intrusion (70.4-53.1)/2 in."
+  },
+  "sliding_door": {
+    "x_front": 0.0,
+    "x_rear": 1.26,
+    "head_height": 1.819,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0,
+    "outline_x_rear": 1.375
+  },
+  "sliding_door_note": "Sheet 006: clear width 49.6 in, clear height 71.6 in from the floor line; same door and position as the 144 in van (x from sprinter-l2h2 scaling). Left sliding door optional.",
+  "rear_doors": {
+    "opening_width": 1.554,
+    "opening_height": 1.847,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "load_sill_above_ground": 0.668
+  },
+  "rear_doors_note": "Sheet 006 rear view: clear width 61.2 in, clear height 72.7 in; rear load floor 26.3 in above ground.",
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.1,
+      "kind": "B",
+      "side": "both"
+    },
+    {
+      "x": 1.46,
+      "width": 0.1,
+      "kind": "C",
+      "side": "both"
+    },
+    {
+      "x": 4.181,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both"
+    }
+  ],
+  "horizontal_rails": [
+    {
+      "name": "belt rail (load rail centre)",
+      "y": 0.729,
+      "note": "BEG p.166: 729 mm above the vehicle floor upper ribbing (718 mm above 12 mm plywood floor)"
+    },
+    {
+      "name": "roof-frame load rail centre",
+      "y": 1.563,
+      "note": "BEG p.166: 1563 mm above upper ribbing (1552 mm above plywood floor)"
+    }
+  ],
+  "fuel": {
+    "tank_litres": 71,
+    "filler_side": "left"
+  },
+  "fuel_note": "93 l tank optional.",
+  "spare_wheel": {
+    "location": "optional (code R87); under the frame at the rear (code R65)"
+  },
+  "battery": {
+    "location": "in the cab floor, left, in front of the driver's seat"
+  },
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2355,
+    "payload": 1145
+  },
+  "weights_note": "317 CDI RWD 3.5 t, EU kerb weight from ADAC (ab 02/24). Other ratings: 3.88 t (417 CDI), 4.1 t, 5.0 t (twin tyres). US sheet 006 lists GVWR 9,039 lb (4.1 t).",
+  "floor_ribs": "Raw floor has raised longitudinal ribbing. The BEG implies the ribbing crest sits 11 mm below the top of a 12 mm plywood floor, so plywood top is about 0.011 m above y=0 if y=0 is the rib crest. Rib pitch and valley depth not found; assume 0.010-0.015 m deep, guessed.",
+  "cab": {
+    "frame": "same as the rest of the file: x=0 B-pillar line (start of the 130.6 in dim, 882 px on sheet 001), +x rearward so cab is negative; y=0 raw cargo floor line (the horizontal line level with the 67.7/71.6 in arrow foot); z half-widths from the front view. y above ground = y + 0.676 (label 26.6 in).",
+    "frame_note": "BEG 2026-9 p.62-63: dimension origin = middle of front axle; front end 1021 mm ahead of it; back of B-pillar 1503 mm behind it. Drawing scaling puts the axle at x=-1.472 (BEG says -1.503 if x=0 is the B-pillar back), a 0.03 m offset; the file's x=0 line is the drawing's 130.6 in start line. The 2D sheets are drawn about 3% flatter than the labels vertically and show the floor line only 24.0 in above ground (label 26.6 in); probably laden ride height, so use label values for absolute heights and drawn values for shapes.",
+    "overall": {
+      "length": 6.967,
+      "wheelbase": 4.325,
+      "front_overhang": 1.021,
+      "rear_overhang": 1.621,
+      "width_body": 2.019,
+      "width_with_mirrors": 2.344,
+      "src": "sheet 006 labels: 274.3, 170.3, 40.2, 104.8, 79.5, 92.3 in; rear overhang = length - 1021 - 4325; BEG p.61 for 2019 mm",
+      "confidence": 0.95,
+      "height": 2.662,
+      "height_eu_adac": 2.616
+    },
+    "axles_x": {
+      "front": -1.472,
+      "rear": 2.853,
+      "src": "front axle at -1.472 as in sprinter-l2h2 (same cab, drawing scaled; BEG gives -1.503 from the B-pillar back); rear = front + wheelbase; agrees with the arch centre from the drawing to 0.003 m",
+      "confidence": 0.8
+    },
+    "floor_height_above_ground": {
+      "value": 0.668,
+      "src": "sheet 006 label 26.3 in",
+      "confidence": 0.8
+    },
+    "ground_clearance_min": {
+      "value": 0.163,
+      "src": "label 6.4 in, approach 17.5 deg / departure 18.0 deg (144 std)",
+      "confidence": 0.9
+    },
+    "track": {
+      "front": 1.712,
+      "rear": 1.732,
+      "front_over_tyres": 1.958,
+      "rear_over_tyres": 1.976,
+      "src": "front view 67.4 / 77.1 in, rear view 68.2 / 77.8 in; reading of which dim is which from the arrow positions",
+      "confidence": 0.75
+    },
+    "profile_side_xy": {
+      "note": "outline of the cab, x then y above the raw floor line; dashes are from tracing the sheet, order front to rear",
+      "front_fascia_bottom": {
+        "x": -2.489,
+        "y": -0.27,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "front_fascia_top_grille": {
+        "x": -2.489,
+        "y": 0.45,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "bonnet_leading_edge": {
+        "x": -2.417,
+        "y": 0.524,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.7
+      },
+      "bonnet_at_windscreen_base": {
+        "x": -1.57,
+        "y": 0.837,
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.75
+      },
+      "windscreen_top_and_roof_start": {
+        "x": -0.83,
+        "y": 1.52,
+        "beg_alt_x": -0.726,
+        "beg_alt_note": "BEG p.63 point t = outer windscreen edge 726 mm ahead of the B-pillar back, measured at the roof edge; add 0.03 for file frame, so -0.70 to -0.73",
+        "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+        "confidence": 0.75
+      },
+      "roof_high": [
+        {
+          "x": -0.83,
+          "y": 1.52,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.7
+        },
+        {
+          "x": -0.626,
+          "y": 1.71,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.5
+        },
+        {
+          "x": -0.355,
+          "y": 1.93,
+          "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+          "confidence": 0.5
+        },
+        {
+          "x": -0.1,
+          "y": 2.009,
+          "src": "label 79.1 in floor-to-roof (outer roof)",
+          "confidence": 0.75
+        }
+      ],
+      "roof_high_note": "HR roof leaves the windscreen top at the same point as the standard roof then curves up about 0.29 m (104.8-93.6 in) to full height at the B-pillar line"
+    },
+    "windscreen": {
+      "base": [
+        -1.57,
+        0.837
+      ],
+      "top": [
+        -0.83,
+        1.52
+      ],
+      "rake_from_vertical_deg": 47,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.7,
+      "note": "straight in side view, about 43 deg above horizontal; A-pillar follows the windscreen edge up to the roof"
+    },
+    "a_pillar": {
+      "base": [
+        -1.57,
+        0.837
+      ],
+      "top": [
+        -0.83,
+        1.52
+      ],
+      "src": "same line as windscreen edge",
+      "confidence": 0.6
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.21,
+      "front_edge_x_at_sill": -0.98,
+      "rear_edge_x": -0.1,
+      "b_pillar_front_face_x": -0.06,
+      "head_y": 1.49,
+      "sill_bottom_y": -0.25,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.6,
+      "note": "door front edge curves forward at the top; sill bottom is below the cargo floor line"
+    },
+    "steering_wheel_hub": {
+      "x": -0.827,
+      "y": 0.887,
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.5
+    },
+    "dashboard": {
+      "rear_face_x": -0.95,
+      "top_y": 0.84,
+      "src": "behind door in side view; between windscreen base and steering wheel; no label",
+      "confidence": 0.4
+    },
+    "driver_seat": {
+      "srp_rearmost": {
+        "x": -0.361,
+        "y_above_cab_floor": 0.53,
+        "src": "BEG p.87 4.5.3: X=1111 mm (from front axle origin, so 1503-1111=0.392 m ahead of B-pillar back; -0.36 in file frame), Z=530 mm; Z datum not stated but matches the drawn cushion top at 0.54 above the floor line",
+        "confidence": 0.7
+      },
+      "cushion_top_y": 0.541,
+      "cushion_front_x": -0.761,
+      "backrest_bottom_x": -0.19,
+      "backrest_top": [
+        -0.07,
+        1.293
+      ],
+      "cushion_length_drawn": 0.55,
+      "cushion_length_note": "drawn grey seat silhouette (suspension seat, rearmost position), front lip to backrest hinge; real cushion pad probably 0.45-0.50",
+      "src": "side-view pixel scaling of sheet 001 (144 std) / 006 (170 HR, identical cab) against the 144.3 in wheelbase, 6.69 px/in horizontal and 67.7/79.1 in floor-to-roof label vertically; +/-3% (about +/-0.05 m)",
+      "confidence": 0.5,
+      "seat_base_bottom_y": 0.0,
+      "seat_base_note": "the drawn seat base box stands on a floor level with the cargo floor line (+/-0.03). Actual cab footwell floor not shown and not found online.",
+      "swivel": {
+        "swivels": true,
+        "src": "Agile Offroad / Campervan HQ / Sprinterstore Scopema 2019+ swivel pages: separate SKUs 'driver w/ electric e-brake' (no relocation) and 'driver w/ manual e-brake' (needs handbrake lowering bracket); MB upfitter bulletin sprinter-swivel-seat-wiring-harness.pdf. Swivel base adds about 0.023 m (7/8 in) seat height.",
+        "confidence": 0.8,
+        "clearance_behind_seats_when_turned": null
+      }
+    }
+  },
+  "sources": {
+    "max_width": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 top view: 70.4 in",
+      "confidence": 0.95
+    },
+    "width_between_arches": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 rear view: 53.1 in",
+      "confidence": 0.95
+    },
+    "external_width": {
+      "src": "Mercedes-Benz Body and Equipment Guideline Sprinter BM907 Edition 2024-9 (US), https://www.mbvans.com/content/dam/mb-vans/us/upfitter/09112024_BEG_Sprinter_907.pdf p.61: 2019 mm without mirrors (ADAC EU data says 1993)",
+      "confidence": 0.95
+    },
+    "rails_heights": {
+      "src": "Mercedes-Benz Body and Equipment Guideline Sprinter BM907 Edition 2024-9 (US), https://www.mbvans.com/content/dam/mb-vans/us/upfitter/09112024_BEG_Sprinter_907.pdf p.169 (load rail centres 729 / 1563 mm above the upper floor ribbing)",
+      "confidence": 0.9
+    },
+    "cross_section": {
+      "src": "interpolated: only the max half width 0.894 is from a drawing; shape copied from sprinter-l2h2",
+      "confidence": 0.4
+    },
+    "cab": {
+      "src": "copied from sprinter-l2h2 (same cab on every W907 panel van); traced off sheet 001/006 side views",
+      "confidence": 0.6
+    },
+    "battery": {
+      "src": "Mercedes-Benz Body and Equipment Guideline Sprinter BM907 Edition 2024-9 (US), https://www.mbvans.com/content/dam/mb-vans/us/upfitter/09112024_BEG_Sprinter_907.pdf 8.3.1: in the floor on the left-hand side, to the front of the driver's seat",
+      "confidence": 0.9
+    },
+    "spare_wheel": {
+      "src": "Mercedes-Benz Body and Equipment Guideline Sprinter BM907 Edition 2024-9 (US), https://www.mbvans.com/content/dam/mb-vans/us/upfitter/09112024_BEG_Sprinter_907.pdf 6.1.6: not standard; optional (code R87), mounted under the frame in the rear area (code R65)",
+      "confidence": 0.85
+    },
+    "fuel": {
+      "src": "ADAC Autokatalog (manufacturer data, EU spec) https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mercedes-benz/sprinter/907-910/: 71 l standard, 93 l optional. Filler side from memory of the vehicle (driver side, behind the front door), not from a document",
+      "confidence": 0.6
+    },
+    "ribs": {
+      "src": "B at x=0 and C at the sliding-door rear edge as in sprinter-l2h2 (same body ahead of the arch); D = rear-door edge, assumed 0.17 m ahead of the rear end of the cargo length as on the 144 in sheet",
+      "confidence": 0.5
+    },
+    "roof_bows": {
+      "src": "Mercedes-Benz Body and Equipment Guideline Sprinter BM907 Edition 2024-9 (US), https://www.mbvans.com/content/dam/mb-vans/us/upfitter/09112024_BEG_Sprinter_907.pdf 4.3.8 / 6.x: 3665 mm wheelbase >= 5 bows, 4325 mm >= 6 bows; positions not given",
+      "confidence": 0.7
+    },
+    "floor_length": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 (006_ZU8_FKA_IR6_D03_IT9_CB4_V43_QA9_us.PDF): cargo length 171.3 in, on the floor 179.1 in. EU: truckscout24 dealer listings of 907 Kasten Lang Hochdach give Laderaumlänge 4307 mm, breite 1787, höhe 2009 (third-party)",
+      "confidence": 0.85
+    },
+    "roof_height_centre": {
+      "src": "as sprinter-l2h2 (lead brief 1940 mm); drawing label 79.1 in is to the outer roof",
+      "confidence": 0.6
+    },
+    "wheel_arches": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 side view: 94.3 in to arch front, 36.2 x 12.7 in; rear view 53.1 in between arches",
+      "confidence": 0.85
+    },
+    "sliding_door": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006: 49.6 x 71.6 in; x from sprinter-l2h2",
+      "confidence": 0.8
+    },
+    "rear_doors": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 rear view: 61.2 x 72.7 in; load floor 26.3 in",
+      "confidence": 0.9
+    },
+    "exterior": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006: 79.5 / 104.8 / 26.3 in; BEG p.61",
+      "confidence": 0.8
+    },
+    "cab_overall": {
+      "src": "Mercedes-Benz USA upfitter 2D drawings (cargo van 2500, sheets dated 29.03.2023, https://www.mbvans.com/en/upfitter/tech-info/drawings/2d -> Cargo-2500-1.zip / Cargo-2500-2.zip), sheet 006 labels; EU length 6967 mm confirmed by BEG 2024-9 Crosswind Assist table (A3 6967 / A4 7367)",
+      "confidence": 0.95
+    },
+    "load_volume": {
+      "src": "ADAC Autokatalog (manufacturer data, EU spec) https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mercedes-benz/sprinter/907-910/ 332798: 14000 l",
+      "confidence": 0.75
+    },
+    "weights": {
+      "src": "ADAC Autokatalog (manufacturer data, EU spec) https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mercedes-benz/sprinter/907-910/ 332798: Lang Hochdach 3,5t 317 CDI (Hinterradantrieb) (ab 02/24): Leergewicht EU 2355 kg, Zuladung 1145 kg, zGG 3500 kg (ADAC lists Radstand 3665 here, an ADAC error: length 6967 is the 4325 mm body)",
+      "confidence": 0.75
+    }
+  },
+  "guessed": [
+    "roof_height_centre 1.94 (as sprinter-l2h2)",
+    "Entire cross_section except the max half width 0.894",
+    "D pillar x (assumed 0.17 m ahead of the cargo-length end), C pillar from the 144 in van, all rib widths; no intermediate ribs or bow positions",
+    "Cab side profile and seat positions: copied from sprinter-l2h2 tracing",
+    "Fuel filler side (driver side) from memory, not a document",
+    "end_thickness"
+  ]
+}

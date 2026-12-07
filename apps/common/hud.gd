@@ -10,8 +10,8 @@ const PIXELS := Vector2i(1280, 960)
 const DISTANCE := 0.7
 const BELOW_EYE := 0.15
 const REACH := 4.0
-const HUB := "http://127.0.0.1:8080"
 const BEAM := Color(0.55, 0.85, 1.0)
+const SCROLL_DEADZONE := 0.3
 
 var app: Node3D
 var rig: Node3D
@@ -143,6 +143,9 @@ func _process(delta: float) -> void:
 		if pressed and not p.was and p.px != null:
 			active = side
 		p.was = pressed
+		var tilt: Vector2 = rig.vector(p.hand, "pad") + rig.vector(p.hand, "stick")
+		if p.px != null and absf(tilt.y) > SCROLL_DEADZONE:
+			panel.scroll_at(p.px, tilt.y, delta)
 	drive(pointers[active])
 	since_flush += delta
 	if since_flush > 0.1:
@@ -220,15 +223,24 @@ func click(at: Vector2, pressed: bool) -> void:
 	redraw()
 
 
-# The hub asks this app to quit (/quit), then starts the new one; the runtime keeps running.
+# The hub on :8080, or VR_HUB_URL: run.sh gives test instances none (the live hub would drive the headset) unless a
+# test hub passes its own.
+static func hub_url() -> String:
+	return OS.get_environment("VR_HUB_URL") if OS.has_environment("VR_HUB_URL") else "http://127.0.0.1:8080"
+
+
+# The hub asks this app to quit (/quit), then starts the new one; the runtime keeps running. Only a page load switches
+# (hub.py), hence the Accept.
 func switch_app(a: String) -> void:
+	if hub_url() == "":
+		return
 	var go := HTTPRequest.new()
 	add_child(go)
-	go.request(HUB + "/" + a)
+	go.request(hub_url() + "/" + a, ["Accept: text/html"])
 
 
 # Headless driving for checks: /hud?open=1|0 [x= y= z= yaw= : a head pose in the world, as /snap takes], tab=, group=,
-# click=x,y (viewport pixels).
+# click=x,y (viewport pixels), scroll=x,y,amount (a second of pad/stick at amount, -1..1, over pixel x,y).
 func add_routes(http: Node) -> void:
 	http.route("/hud", func(q: Dictionary) -> Dictionary:
 		if q.get("open") == "1" and q.has("x"):
@@ -239,6 +251,9 @@ func add_routes(http: Node) -> void:
 			close()
 		if q.has("tab"):
 			panel.show_tab(q.tab, int(q.get("group", -1)))
+		if q.has("scroll"):
+			var s: PackedStringArray = q.scroll.split(",")
+			panel.scroll_at(Vector2(float(s[0]), float(s[1])), float(s[2]), 1.0)
 		if q.has("click"):
 			var xy: PackedStringArray = q.click.split(",")
 			var at := Vector2(float(xy[0]), float(xy[1]))

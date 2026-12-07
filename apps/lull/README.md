@@ -5,7 +5,8 @@ it runs up to real time. Ink figures with glowing eyes and ember cracks walk in,
 table, cut, club, stab, shoot, throw, lean out of the way of shots or knock them aside.
 `./run.sh lull`; panel on :8080.
 
-Controls: trigger grabs what is within 12 cm of the palm, or fires a held gun (any time, `fire_cooldown_s` apart in
+Controls: trigger grabs what is within 12 cm of the palm (an enemy's weapon too: it comes out of its hand, and the
+enemy staggers and has nothing left to attack with), or fires a held gun (any time, `fire_cooldown_s` apart in
 real time; an empty magazine refills after `reload_s`, 1 s real time). Aim assist: a shot whose ray passes within
 `aim_assist_deg` (2.5°) of a body goes to where that body will be when the round arrives. A pistol (`"hold": "pistol"`) sits where common's PistolPose puts it: the wand's handle is
 its grip and the barrel stands at `pistol_grip_deg` (controls tab, shared) to it; other weapons hang off the aim pose. Grip (squeeze) lets go: the weapon leaves at the fastest velocity
@@ -148,20 +149,58 @@ A quadruped is another file: tests drive a four-legged body through the same cod
 ```
 
 - Obstacles are boxes; `at` is the centre of the bottom face. Items rest where placed (on a table, say).
-- `player.at` is where the room's floor point under the wearer goes (recenter).
+- `player.at` is where the room's floor point under the wearer goes (recenter). `board` (optional, [x, y, z]): where
+  the score board stands, for scenes whose walls would hide the default spot. `gunless` (optional, true): this scene
+  deliberately has enemies that hold back (`keep` over 1.2 m) with no gun in reach; without it, test_campaign fails
+  such a level unless a gun lies within 1.3 m of the start or a gunner comes within 1.2 m (close enough to take its
+  gun). the wearer's rule: early scenes always leave a gun to hand.
 - Triggers: `{"on": "start"}`, `{"on": "time", "t": s}` (game time since load), `{"on": "cleared", "wave": id}`
   (spawned and all dead), `{"on": "zone", "at": [x,y,z], "size": [w,h,d]}` (the head inside that box),
+  `{"on": "broken", "obstacle": id}` (that obstacle's `id` is broken: glass shatters, someone comes through),
   `{"on": "any", "of": [triggers]}`. `delay` is game time from the trigger to the spawn. A wave that waits on itself
   through `cleared` is an error.
 - Spawn fields beyond body/ai/weapon/at/yaw override the AI preset. A shooting AI needs a weapon with a `gun`.
+  `at` is [x, z] on the floor or [x, y, z] standing at height y (on a ledge or gallery; walking keeps that height, and
+  give it a large `keep` so it stays up there). `state` (`aim`, `swing`, `cool`; default `walk`) starts it mid-action,
+  with `state_s` game seconds of it left (default the AI's time for it): a gunner already aiming, a brawler winding up.
+- Obstacles block walking only where they overlap a standing body (its feet to 1.8 m up): roofs, lintels and the
+  ledge underfoot do not.
 - The level is clear when every wave has spawned and every enemy is down; it is lost when the player is hit.
 
 `first_light.json` uses every kind and weapon: a table with pistol, blade, club, spear and brick; a gunner behind
 glass and a blade brawler round the fence; then a club brawler from behind the hedge and a gunner beyond the ward;
 then (on stepping back half a metre, or when that wave is down) a last gunner and a spear brawler.
 
+### Campaigns: `campaigns/<name>.json`
+
+```
+{"format": "lull-campaign/1", "name": "Ember Hour",
+ "scenes": [{"level": "lift", "line": "Dusk has stopped. So has the lift."}, ...],
+ "outro": "Night falls, at last."}
+```
+
+Each `level` is a level file in `campaigns/<name>/`. Play: the page's "campaign" buttons (the campaign from its first
+scene, or any scene once unlocked, going on from there). A scene opens with an ink wipe (`veil.gd`, head-locked, no
+camera motion) carrying its `line`, the scene loading and the player recentred on its start while the view is
+covered (0.5 s in, 0.8 s held, 0.5 s out). A clear waits 0.8 s, then wipes to the next scene; the last clear wipes to
+`outro` and the board shows each scene's score, deaths and best, and the total (pad or stick: the campaign again).
+Death restarts the scene at once (in free play too); misses only cost score. Unlocks and bests are saved in
+`user://lull_progress.json`. `campaign.gd` (`LullCampaign`) holds the run; `test_campaign.gd` checks every scene:
+valid, the start clear, the items in reach, every enemy finds its way to the player standing at the start, and the
+scene clears.
+
+Ember Hour: dusk has stopped over the city, and you carry the last ember to the beacon on the sea wall. Between Floors
+(a lift, unarmed, a gunner already aiming in the doorway: take his gun), The Last Tram (the aisle, blade and club,
+the platform gunner through the open doors, one from behind), The Glasshouse (gunners beyond the glass; a pane that
+breaks lets a brawler in; hedges), Over the Roofs (spears and bricks across a railed gap, a lamp ward to step
+behind), The Bell Tower (gunners on the gallery behind and above, brawlers through the door behind), The Press Hall
+(a brawler winding up beside you at the start, paper bales that break), The Beacon (glass all round, everything,
+gunners on the lamp gallery).
+
 ## Routes and headless play
 
 `/state` (time scale, wave, held weapons under "app"), `/act?key=game&v=restart`, `/settings?key=value`,
-`/lull/do?grab=right|fire=left|release=right|kill=<enemy index>`. `/puppet?on=1` plays it (`cues.gd`): takes the
-pistol, shoots the nearest enemy, leans away from shots. Test instances: `VR_HTTP_PORT=<port> ./run.sh lull --xr-mode off`.
+`/lull/do?grab=right|fire=left|release=right|kill=<enemy index>`, `/act?key=play&v=<campaign or scene>`.
+`/puppet?on=1` plays it (`cues.gd`, right hand): takes a gun off the table or out of an enemy's hand, else the weapon
+that suits the nearest enemy; shoots, swings across a close one, throws at a far one; holds still while a gunner is
+about to fire or a shot is on its way (so time crawls) and leans slowly out of the shot's line. Test instances: `VR_HTTP_PORT=<port> ./run.sh lull --xr-mode off`.

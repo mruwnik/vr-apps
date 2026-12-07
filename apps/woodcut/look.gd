@@ -165,3 +165,42 @@ static func hull(tris: Array) -> ArrayMesh:
 			st.add_vertex(v)
 	st.generate_normals()
 	return st.commit()
+
+
+# Forester's paint on the bark at chest height, in the trunk's frame (axis on Y): a band from the side facing the
+# wearer round to the flag's side with arrowheads along it, the last one's tip at the flag's bearing, so the side
+# facing the wearer already points the way.
+static func fall_arrow(marker_deg: float, radius: float) -> ArrayMesh:
+	const H := 1.4
+	const BAND := 0.02
+	const HEAD := 0.07
+	const HEAD_DEG := 14.0
+	const EVERY_DEG := 28.0
+	const STEP_DEG := 5.0
+	var span := WoodcutSim.diff_deg(marker_deg, 180.0)
+	var dir := signf(span)
+	var r := radius + 0.006
+	var at := func(off_deg: float, y: float) -> Vector3: return WoodcutSim.bearing_dir(180.0 + off_deg) * r + Vector3(0, y, 0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := maxi(ceili(absf(span) / STEP_DEG), 1)
+	for i in n:
+		var a: float = span * i / n
+		var b: float = span * (i + 1) / n
+		for v: Vector3 in [at.call(a, H - BAND), at.call(b, H - BAND), at.call(b, H + BAND), at.call(a, H - BAND), at.call(b, H + BAND), at.call(a, H + BAND)]:
+			st.add_vertex(v)
+	var tip := span
+	while tip * dir >= HEAD_DEG:
+		for v: Vector3 in [at.call(tip - dir * HEAD_DEG, H - HEAD), at.call(tip, H), at.call(tip - dir * HEAD_DEG, H + HEAD)]:
+			st.add_vertex(v)
+		tip -= dir * EVERY_DEG
+	return st.commit()
+
+
+static func paint() -> Material:
+	return cached("paint", func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.4, 0.05)
+		m.roughness = 0.9
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)

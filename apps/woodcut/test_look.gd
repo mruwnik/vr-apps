@@ -99,3 +99,18 @@ func test_axe_held_by_the_wand_handle_chops_trigger_side_first() -> void:
 		var plane := (-frame.z).cross(trigger).normalized()
 		var off: float = edge.map(func(v: Vector3) -> float: return absf((v - mid).dot(plane))).max()
 		assert_near(off, 0.0, 1e-6, "%s: edge %s off the swing plane" % [mode, off])
+
+
+# The painted arrow starts on the bark facing the wearer (bearing 180 from the trunk) and its tip is on the flag's
+# side, so the fall direction is in view while the flag itself is off to the side.
+func test_arrow_on_the_bark_points_from_the_wearer_to_the_flag() -> void:
+	for marker in [55.0, 130.0, 230.0, 305.0]:
+		var r := WoodcutSim.SIZES.medium
+		var pts: PackedVector3Array = WoodcutLook.fall_arrow(marker, r).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var bearings := Array(pts).map(func(p: Vector3) -> float: return WoodcutSim.diff_deg(WoodcutSim.bearing_of(Vector3(p.x, 0, p.z)), 180.0))
+		var to_flag := WoodcutSim.diff_deg(marker, 180.0)
+		var reach: float = bearings.reduce(func(a: float, b: float) -> float: return b if absf(b) > absf(a) else a, 0.0)
+		assert_near(reach, to_flag, 1.0, "tip at the flag's bearing for %s" % marker)
+		assert_true(bearings.all(func(b: float) -> bool: return b * to_flag >= -1.0), "arrow stays on the flag's side for %s" % marker)
+		assert_true(bearings.any(func(b: float) -> bool: return absf(b) < 5.0), "arrow starts facing the wearer for %s" % marker)
+		assert_true(Array(pts).all(func(p: Vector3) -> bool: return Vector2(p.x, p.z).length() > r and Vector2(p.x, p.z).length() < r + 0.01), "on the bark for %s" % marker)

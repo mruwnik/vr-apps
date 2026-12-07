@@ -12,7 +12,7 @@ const BORE_BACK_M := 0.02
 # In every app's "controls" tab (Controls.SCHEMA), shared so the wearer's hold follows them between apps; apps pass
 # settings.values.pistol_grip_deg to frame().
 const SETTING := {"key": "pistol_grip_deg", "type": "float", "default": DEFAULT_DEG, "min": 80.0, "max": 135.0, "step": 1.0,
-		"label": "pistol: barrel to handle °", "group": "pistol", "tab": "controls", "shared": true}
+		"label": "pistol: barrel to handle", "unit": "°", "group": "pistol", "tab": "controls", "shared": true}
 
 
 static func frame(grip_deg := DEFAULT_DEG) -> Transform3D:

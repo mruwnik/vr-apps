@@ -116,6 +116,7 @@ func reset() -> void:
 	wood = WoodcutLook.wood(sim.radius)
 	trunk = log_node()
 	pivot.add_child(trunk)
+	part(trunk, WoodcutLook.fall_arrow(sim.marker_deg, sim.radius), WoodcutLook.paint(), Vector3.ZERO)
 	for c: Array in CROWN:
 		var ball := SphereMesh.new()
 		ball.radius = c[3]

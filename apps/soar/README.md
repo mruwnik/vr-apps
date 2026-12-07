@@ -26,7 +26,7 @@ for the model to be checked against. A golden eagle would flap and stoop more, a
   pose; grip redoes the last step. Saved per wearer in user://soar_calib.json; runs by itself the first time.
 - `tutorial.gd`: a guided first flight in calm air high over the valley. First a ground school with the bird pinned
   in the air while its wings follow the arms (the big wing diagram is the teaching aid): glide pose, wrists = angle of
-  attack (find the stall and back off), sweep = speed, tilt = bank, fold = dive, the be-carefuls. Then a straight glide
+  attack and speed (find the stall and back off), sweep = fine trim, tilt = bank, fold = dive, a stall recovery practised once (stall a wing, level against the drop with the wands down), the be-carefuls. Then a straight glide
   in slowed time holding the speed in a green band for 10 s, then rings to glide through, a left and a right
   turn, speed up and slow down, circle in a highlighted thermal, four flaps, land. Each step waits until it is done;
   the training assists (auto-level, a twist cap against stalls, more stability) fade step by step. Done once ->
@@ -35,14 +35,17 @@ for the model to be checked against. A golden eagle would flap and stoop more, a
   over `terrain.gd` (w = wind . slope, decaying with height). `terrain.gd`: height function shared by physics and
   mesh; ridge across the wind with a ledge for the launch.
 - `soar.gd`: phases setup / perched (arms spread + lean forward, or a trigger, launches) / flying / landed / crashed
-  (trigger restarts). The default start is a glide by the ridge's lift (or the ledge, or high over the valley); an
+  (GameFlow: the summary, then both triggers held fly again). The default start is a glide by the ridge's lift (or the ledge, or high over the valley); an
   airborne start waits until the arms are held out level. A small copy of the wings by the instruments shows what the
   arms are doing (red: stalling). The play space rides at the bird's eyes; `view` turns it with the heading only (default),
   also with pitch, or fully. `cockpit.gd` draws head, beak and the wings exactly as the model has them, banking with
   the bird. `comfort.gd` vignette on view turns and acceleration; `vario.gd` beeps in lift; stall buffets the wand.
+- `speedbar.gd` (airspeed bar: red below the stall, the green glide band, a tick), `panel.gd` (dark-backed text for the
+  lessons and the summary), `flightlog.gd` (time aloft, distance, best height, climb, thermals used; shown big after a
+  landing or crash).
 - `scenery*.gd`: terrain LOD and shader, sky, haze, thermal clouds, dust and circling birds, ledge, windsock.
 - `cues.gd`: the puppet does the set-up (holds each ghost pose), flies the tutorial's goals, else ridge-soars (beats
   along the ridge crabbing into the wind, banking by tilting its arms).
 
 Routes: `/flight` (airspeed, climb, AoA per wing, stall, height above ground, span and twist per wing, attitude,
-`/chase?d=4&around=0` (JPEG from behind the bird), set-up step and tutorial step, `/act?key=flight&v=restart|calibrate+wings|tutorial|end+set-up+or+tutorial`.
+`/chase?d=4&around=0` (JPEG from behind the bird), set-up step and tutorial step, `/act?key=game&v=start|stop`, `/act?key=flight&v=calibrate+wings|tutorial|end+set-up+or+tutorial`.

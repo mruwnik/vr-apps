@@ -1,10 +1,12 @@
 class_name RifleFrame
-# The rifle's own frame and where its parts are in it. Origin: the rear palm on the pistol grip; -Z down the barrel,
-# +Y up. Sights look straight down -Z from SIGHT_Y; the bore lies BORE_Y up and is tilted up by the zero angle, so
+# The rifle's own frame and where its parts are in it. Origin: the rear fist on the pistol grip; -Z down the barrel,
+# +Y up. The rear wand's handle is the pistol grip, held at the shared grip angle like every gun (PistolPose). Sights look straight down -Z from SIGHT_Y; the bore lies BORE_Y up and is tilted up by the zero angle, so
 # drawn barrel and bullet both leave the muzzle along RifleFrame.bore().
 
-# The palm in a Vive wand's raw frame (common hands.gd's PALM_OFFSET).
+# The front palm in a Vive wand's raw frame (common hands.gd's PALM_OFFSET).
 const PALM := Vector3(0, -0.03, 0.12)
+# The fist in PistolPose's frame.
+const FIST := Vector3(0, -PistolPose.BORE_ABOVE_M, -PistolPose.BORE_BACK_M)
 const BORE_Y := 0.075
 const MUZZLE_Z := -0.78
 const BREECH_Z := -0.12
@@ -28,15 +30,16 @@ const MAG_REACH := 0.06
 const BUTT := Vector3(0, 0.03, 0.34)
 
 
-static func two_hand(rear: Transform3D, front: Transform3D) -> Transform3D:
-	var grip := rear * PALM
-	var back := (grip - front * PALM).normalized()
-	var up := (rear.basis.y - back * back.dot(rear.basis.y)).normalized()
-	return Transform3D(Basis(up.cross(back), up, back), grip)
+static func two_hand(rear: Transform3D, front: Transform3D, grip_deg: float) -> Transform3D:
+	var grip := rear * default_offset(grip_deg)
+	var back := (grip.origin - front * PALM).normalized()
+	var up := (grip.basis.y - back * back.dot(grip.basis.y)).normalized()
+	return Transform3D(Basis(up.cross(back), up, back), grip.origin)
 
 
-static func default_offset() -> Transform3D:
-	return Transform3D(Basis.IDENTITY, PALM)
+# The rifle in the rear wand's frame, held alone.
+static func default_offset(grip_deg: float) -> Transform3D:
+	return PistolPose.frame(grip_deg).translated_local(FIST)
 
 
 # The rifle's pose relative to the rear wand, to keep when the front hand lets go.

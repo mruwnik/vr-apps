@@ -68,6 +68,8 @@ func dress(env: Environment, sun: DirectionalLight3D) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 4.0
+	# The headset runs at brightness 0.36, which turns the sunlit sand brown-grey; this lifts it back towards midday.
+	env.tonemap_exposure = 1.35
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(1.0, 0.82, 0.66)

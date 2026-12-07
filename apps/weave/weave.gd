@@ -16,6 +16,7 @@ const PULSE_POWER := 4.0
 
 var world := WeaveWorld.new()
 var music := Music.new()
+var game: GameFlow
 var guns: Array[WeaveGun] = []
 var board := Label3D.new()
 var board_age := 0.0
@@ -28,6 +29,7 @@ var clock := 0.0
 
 func _ready() -> void:
 	super()
+	holds_pistols = true
 	add_child(music)
 	view.world = world
 	add_guns()
@@ -36,16 +38,22 @@ func _ready() -> void:
 	http.route("/shoot", shoot)
 	http.route("/head", set_head)
 	declare(schema())
+	game = GameFlow.adopt(self)
+	SongPicker.adopt(self, game)
+	game.started.connect(start)
+	game.stopped.connect(music.stop)
 
 
 static func schema() -> Array:
 	return [
-		{"key": "game", "type": "action", "options": ["play", "stop"]},
-		{"key": "song", "type": "choice", "label": "song", "default": "groove-120", "options": SongMaps.songs(DirAccess.get_files_at(MAPS))},
-		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES},
+		GameFlow.action(),
+		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
+				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
+		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
+				"note": "easy: slow bullets, leans of 35 cm, ducks of 40 cm · normal: 42 cm leans, 50 cm ducks · hard: fast bullets, quick 50 cm leans, 60 cm ducks"},
 		{"key": "no_fail", "type": "bool", "label": "no fail (an empty shield never ends the song)", "default": true},
 		{"key": "rail", "type": "float", "label": "rail speed m per beat (0 = stand still)", "min": 0.0, "max": 1.5, "step": 0.25, "default": 1.0},
-		{"key": "latency_ms", "type": "float", "label": "latency ms", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0},
+		{"key": "latency_ms", "type": "float", "label": "latency ms (every rhythm game)", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0, "shared": true},
 	] + View.settings_schema()
 
 
@@ -55,15 +63,12 @@ func rescan() -> void:
 	if songs == e.options:
 		return
 	e.options = songs
+	e.names = SongMaps.titles(songs)
 	apply_settings()
 
 
 func act(key: String, value: String) -> void:
-	if key != "game":
-		return
-	music.stop()
-	if value == "play":
-		start()
+	game.act(key, value)
 
 
 func status() -> Dictionary:
@@ -72,7 +77,7 @@ func status() -> Dictionary:
 			"shield": "%d/%d" % [world.shield, WeaveWorld.SHIELD], "downs": world.downs,
 			"combo": "x%d (%d)" % [BeatJudge.combo_mult(world.streak), world.streak], "kills": world.kills, "escaped": world.escaped,
 			"dodged": world.dodged, "hurts": world.hurts, "accuracy": "%d%%" % roundi(world.accuracy() * 100.0),
-			"timing": world.last_timing, "rail": snappedf(world.rail, 0.01), "over": world.over()}
+			"timing": world.last_timing, "rail": snappedf(world.rail, 0.01), "over": world.over()}.merged(game.status())
 
 
 func _process(delta: float) -> void:
@@ -93,6 +98,8 @@ func tick(delta: float) -> float:
 	clock = music.time() if music.playing else clock + delta
 	if music.playing:
 		step(clock, delta)
+	elif game and game.state == "playing":
+		game.finish("%s  score %d" % ["SHIELD DOWN" if world.over() else "song done", world.score])
 	for e: Dictionary in world.happened:
 		view.on_event(e)
 	world.happened.clear()

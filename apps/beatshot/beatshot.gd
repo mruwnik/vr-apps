@@ -18,6 +18,7 @@ const PULSE_POWER := 4.0
 @onready var view: Node3D = $View
 
 var world := BeatshotWorld.new()
+var game: GameFlow
 var music := Music.new()
 var pistols: Array[Node3D] = []
 var board := Label3D.new()
@@ -30,6 +31,7 @@ var clock := 0.0
 
 func _ready() -> void:
 	super()
+	holds_pistols = true
 	add_child(music)
 	view.world = world
 	add_pistols()
@@ -38,18 +40,24 @@ func _ready() -> void:
 	http.route("/shoot", shoot)
 	http.route("/head", set_head)
 	declare(schema())
+	game = GameFlow.adopt(self)
+	SongPicker.adopt(self, game)
+	game.started.connect(start)
+	game.stopped.connect(music.stop)
 
 
 static func schema() -> Array:
 	return [
-		{"key": "game", "type": "action", "options": ["play", "stop"]},
-		{"key": "song", "type": "choice", "label": "song", "default": "groove-120", "options": SongMaps.songs(DirAccess.get_files_at(MAPS))},
-		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES},
-		{"key": "practice", "type": "bool", "label": "practice (no health)", "default": false},
+		GameFlow.action(),
+		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
+				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
+		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
+				"note": "easy: a target every 2nd to 4th beat · normal: every beat, doubles when loud · hard: off-beats and half beats at the peaks"},
+		{"key": "no_fail", "type": "bool", "label": "no fail (health never runs out)", "default": false},
 		{"key": "rail", "type": "float", "label": "rail speed m per beat (0 = stand still)", "min": 0.0, "max": 1.5, "step": 0.25, "default": 1.0},
 		{"key": "challenge", "type": "bool", "label": "challenge: a target takes only the gun of its colour", "default": false},
 		{"key": "bolt_speed", "type": "float", "label": "enemy bolt speed m/s", "min": 3.0, "max": 12.0, "step": 0.5, "default": 6.0},
-		{"key": "latency_ms", "type": "float", "label": "latency ms", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0},
+		{"key": "latency_ms", "type": "float", "label": "latency ms (every rhythm game)", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0, "shared": true},
 	] + View.settings_schema()
 
 
@@ -59,24 +67,21 @@ func rescan() -> void:
 	if songs == e.options:
 		return
 	e.options = songs
+	e.names = SongMaps.titles(songs)
 	apply_settings()
 
 
 func act(key: String, value: String) -> void:
-	if key != "game":
-		return
-	music.stop()
-	if value == "play":
-		start()
+	game.act(key, value)
 
 
 func status() -> Dictionary:
 	var t := music.time()
 	return {"song": music.title if music.title != "" else settings.values.song, "time": snappedf(t, 0.1),
 			"beat": world.beats.bsearch(t, false) - 1, "score": world.score,
-			"health": "practice" if world.practice else "%d/%d" % [world.health, BeatshotWorld.START_HEALTH],
+			"health": "no fail" if world.practice else "%d/%d" % [world.health, BeatshotWorld.START_HEALTH],
 			"combo": "x%d (%d)" % [BeatJudge.combo_mult(world.streak), world.streak],
-			"kills": world.kills, "escaped": world.escaped, "dodged": world.dodged, "rail": snappedf(world.rail, 0.01), "timing": world.last_timing, "over": world.over()}
+			"kills": world.kills, "escaped": world.escaped, "dodged": world.dodged, "rail": snappedf(world.rail, 0.01), "timing": world.last_timing, "over": world.over()}.merged(game.status())
 
 
 func _process(delta: float) -> void:
@@ -97,6 +102,8 @@ func tick(delta: float) -> float:
 	clock = music.time() if music.playing else clock + delta
 	if music.playing:
 		step(clock, delta)
+	elif game and game.state == "playing":
+		game.finish("%s  score %d" % ["GAME OVER" if world.over() else "song done", world.score])
 	drain()
 	view.sync(pulse(), clock, delta)
 	return clock
@@ -131,7 +138,7 @@ func head() -> Vector3:
 func apply_settings() -> void:
 	var v := settings.values
 	world.bolt_speed = v.bolt_speed
-	world.practice = v.practice
+	world.practice = v.no_fail
 	world.hands_matter = v.challenge
 	world.rail_m_per_beat = v.rail
 	music.latency_offset = v.latency_ms / 1000.0
@@ -223,5 +230,5 @@ func add_board() -> void:
 func refresh_board() -> void:
 	board.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(BOARD_TILT_DEG)), world.centre + BOARD_AT)
 	var mult := BeatJudge.combo_mult(world.streak)
-	var status := "GAME OVER" if world.over() else ("practice" if world.practice else "health %d / %d" % [world.health, BeatshotWorld.START_HEALTH])
+	var status := "GAME OVER" if world.over() else ("no fail" if world.practice else "health %d / %d" % [world.health, BeatshotWorld.START_HEALTH])
 	board.text = "%s\nscore %d\ncombo x%d  (%d)  %s\n%s" % [music.title if music.title != "" else settings.values.song, world.score, mult, world.streak, world.last_timing, status]

@@ -34,3 +34,13 @@ sigma = `gust_ratio·|mean|` (0.25), tau = 2 s, per component; `gust_ratio = 0` 
 `face_for_distance`: 122 cm from 70 m, 80 cm from 30 m, else 40 cm. Target constants (centre 1.3 m, butt 1.3 m x 0.1 m) live in `ArcheryPhysics`.
 
 Tests: `godot --headless --path . -s common/test_runner.gd` (run `godot --headless --path . --import` once first so `class_name`s resolve).
+
+**Sessions** (`session.gd`). Ends of 6 arrows at the chosen butt (`target_m`, pad left/right in VR, marked over the
+butt), `ends` per session (6). Arrows at another butt or the ground count 0; the board says where a miss passed the
+chosen butt ("1.2 m left, 0.4 m low of the 70 m butt", `lane.gd` `miss_words`) or how far short it fell. A finished
+session shows its ends, arrows and minutes; its total is the best for its distance and length (`user://archery_best.json`)
+if it beats it; both triggers held (GameFlow) start another. Bow, arrow, wind and the last shot's physics are on the page, not the board.
+
+**Grip** (`user://grip.json`). Pad down (or the page's grip action) arms a fit: hold the bow upright, aim at the 18 m
+gold and loose; the sign down the lane says what to do and how far the fit turned the bow. Without grip.json the board
+suggests it.

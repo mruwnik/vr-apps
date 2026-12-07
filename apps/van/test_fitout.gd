@@ -4,7 +4,7 @@ const Van := preload("res://van/van.gd")
 
 
 func profile() -> Array[Vector2]:
-	return Van.cross_section(JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL)))
+	return Van.cross_section(Vehicles.read(Vehicles.DEFAULT))
 
 
 # A piece's anchored end goes to its x, its bottom to its mount height, its wall face stays on the wall.
@@ -35,15 +35,46 @@ func test_overlaps_are_reported_by_their_shallowest_depth() -> void:
 func test_wall_clash_is_reported_and_a_fitting_piece_is_not() -> void:
 	var p := profile()
 	var hw := Bed.half_width(p, 1.75)
-	var inside := AABB(Vector3(2.0, 1.4, -hw + 0.01), Vector3(1.0, 0.35, 0.3))
-	var through := AABB(Vector3(2.0, 1.4, -hw - 0.04), Vector3(1.0, 0.35, 0.3))
-	assert_true(Fitout.wall_clashes({"in": inside}, p, 3.317).is_empty(), "inside the wall")
-	assert_true(Fitout.wall_clashes({"out": through}, p, 3.317) == ["out 0.04 m through the wall"], str(Fitout.wall_clashes({"out": through}, p, 3.317)))
-	var long := AABB(Vector3(2.5, 0.0, -0.5), Vector3(1.0, 0.5, 0.5))
-	assert_true(Fitout.wall_clashes({"long": long}, p, 3.317) == ["long 0.18 m out of the rear doors"], str(Fitout.wall_clashes({"long": long}, p, 3.317)))
-	var low_hw := Bed.half_width(p, 1.6)
-	var tall := AABB(Vector3(2.0, 1.6, -low_hw + 0.01), Vector3(1.0, 0.5, 0.3))
-	assert_true(Fitout.wall_clashes({"tall": tall}, p, 3.317) == ["tall 0.16 m into the roof"], "a piece above the roof says so: %s" % [Fitout.wall_clashes({"tall": tall}, p, 3.317)])
+	var clash := func(box: AABB) -> Array: return Fitout.wall_clashes({"it": box}, p, 3.317)
+	assert_true(clash.call(AABB(Vector3(2.0, 1.0, -hw + 0.01), Vector3(1.0, 0.75, 0.3))).is_empty(), "inside the wall")
+	assert_true(clash.call(AABB(Vector3(2.0, 1.0, -hw - 0.01), Vector3(1.0, 0.75, 0.3))).is_empty(), "within the shell's slack")
+	assert_true(clash.call(AABB(Vector3(2.0, 1.0, -hw - 0.04), Vector3(1.0, 0.75, 0.3))) == ["it 0.04 m through the wall"], str(clash.call(AABB(Vector3(2.0, 1.0, -hw - 0.04), Vector3(1.0, 0.75, 0.3)))))
+	assert_true(clash.call(AABB(Vector3(2.5, 0.0, -0.5), Vector3(1.0, 0.5, 0.5))) == ["it 0.18 m out of the rear doors"], "past the rear sill")
+	var roof: float = p[-1].x
+	assert_true(clash.call(AABB(Vector3(2.0, roof - 0.3, -0.1), Vector3(1.0, 0.4, 0.2))) == ["it 0.10 m into the roof"], "above the roof centre")
+
+
+# A box's top corner in the rounded roof shoulder is as deep in as the shallower way out: down, here, not sideways
+# across the whole shoulder.
+func test_shoulder_clash_is_the_shallower_way_out() -> void:
+	var p := profile()
+	var z := 0.6
+	var top := Bed.roof_at(p, z) + 0.03
+	var box := AABB(Vector3(2.0, top - 0.4, -z), Vector3(1.0, 0.4, 0.3))
+	var got := Fitout.wall_clashes({"locker": box}, p, 3.317)
+	assert_true(got == ["locker 0.03 m into the roof"], str(got))
+	assert_near(Bed.half_width(p, Bed.roof_at(p, z)), z, 1e-4, "roof_at inverts half_width on the upper wall")
+
+
+# Pieces are checked by their cross-section outline, not their bounding box: a locker whose back follows the roof
+# shoulder fits, though its box's top outer corner is in the shoulder. The CAD lockers are shaped like that.
+func test_a_piece_shaped_to_the_shoulder_fits() -> void:
+	var p := profile()
+	var z := 0.6
+	var top := Bed.roof_at(p, z) - 0.01
+	var bottom := 1.4
+	var wall := Bed.half_width(p, bottom) - 0.01
+	var box := AABB(Vector3(2.0, bottom, -wall), Vector3(1.0, top - bottom, wall - 0.3))
+	var mid := (bottom + top) / 2
+	var shaped := PackedVector2Array([Vector2(-wall, bottom), Vector2(-0.3, bottom), Vector2(-0.3, top), Vector2(-z, top),
+			Vector2(-Bed.half_width(p, mid) + 0.01, mid)])
+	assert_true(not Fitout.wall_clashes({"locker": box}, p, 3.317).is_empty(), "its box is in the shoulder")
+	var got := Fitout.wall_clashes({"locker": box}, p, 3.317, [], {"locker": shaped})
+	assert_true(got.is_empty(), str(got))
+	var cad := Fitout.read(3.317)
+	for name in ["locker left", "locker right", "kitchen locker", "kitchen"]:
+		assert_true(cad.pieces[name].outline.size() >= 4, "%s has an outline" % name)
+	cad.scene.free()
 
 
 # Everything that stands on the floor stands on the floor build-up's top, whatever its thickness.
@@ -127,3 +158,39 @@ func test_toilet_layout_swaps_the_cabinet_front() -> void:
 		for part in ["cabinet_left_toilet_drawer", "cabinet_left_divider", "cabinet_left_cupboard_door"]:
 			assert_true((part in shown) == toilet, "%s, toilet %s: %s" % [part, toilet, shown])
 	cad.scene.free()
+
+
+# Switching vehicle keeps the layout and reports what no longer fits: in a shorter, narrower van with its arches
+# further forward, the default layout's boxes stick out of the rear, into an arch and through more of the wall.
+func test_default_layout_reports_what_a_smaller_vehicle_cannot_take() -> void:
+	var cad := Fitout.read(3.317)
+	var v := Settings.new(Fitout.entries(cad.pieces) + Bed.schema(), "").values
+	var boxes := {}
+	for name in cad.pieces:
+		var p: Dictionary = cad.pieces[name]
+		boxes[name] = Fitout.placement(p, name, v, v[Fitout.key(name, "length")], v[Fitout.key(name, "depth")], 0.045) * p.bounds
+	var clashes := func(s: Dictionary) -> Array:
+		var steel := Van.cross_section(s)
+		return Fitout.wall_clashes(boxes, steel, s.floor_length, Bed.arch_boxes(s.wheel_arches, steel[1].y))
+	var count := func(got: Array, kind: String) -> int: return got.filter(func(t: String) -> bool: return t.contains(kind)).size()
+	var big := Vehicles.read(Vehicles.DEFAULT)
+	var small := big.duplicate(true)
+	small.floor_length = 2.6
+	for c in small.cross_section:
+		c.half_width = maxf(c.half_width - 0.1, 0.0)
+	small.wheel_arches.x_front = 0.5
+	small.wheel_arches.x_rear = 1.4
+	var was: Array = clashes.call(big)
+	var got: Array = clashes.call(small)
+	for kind in ["out of the rear doors", "into the wheel arch", "through the wall"]:
+		assert_true(count.call(got, kind) > count.call(was, kind), "more '%s' in the small van: %s, was %s" % [kind, got, was])
+	cad.scene.free()
+
+
+# The pieces a clash list names, for marking them in the van; a name that only starts another's ("locker" in
+# "locker left") doesn't count.
+func test_clashing_pieces_are_picked_out_of_the_list() -> void:
+	var names := ["bed", "cabinet left", "locker", "locker left", "kitchen"]
+	var got := Fitout.clashing(["cabinet left / bed 0.10 m", "locker left 0.30 m into the roof"], names)
+	assert_true(got == ["bed", "cabinet left", "locker left"], str(got))
+	assert_true(Fitout.clashing([], names).is_empty(), "none")

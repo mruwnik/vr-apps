@@ -7,7 +7,7 @@ const RANGE := 0.08
 const KNOB := 0.02
 const IDLE := Color(0.1, 0.55, 0.95)
 const NEAR := Color(1.0, 0.85, 0.1)
-const LENGTH_LIMITS := Vector2(0.1, 3.3)
+const LENGTH_LIMITS := Vector2(0.1, Vehicles.LONGEST)
 const DEPTH_LIMITS := Vector2(0.05, 1.8)
 
 var fitout: Fitout
@@ -16,6 +16,8 @@ var list: Array[Dictionary] = []
 var drags := {}
 # Knobs only show and take grabs in edit mode.
 var active := true
+# One per hand, by the knob it holds.
+var labels := {}
 
 
 func _init(p_fitout: Fitout, p_hands: Hands) -> void:
@@ -50,6 +52,12 @@ static func face_point(b: AABB, kind: String, outward: float) -> Vector3:
 	else:
 		p.z = b.end.z if outward > 0 else b.position.z
 	return p
+
+
+static func label(h: Dictionary, size: Dictionary) -> String:
+	if h.kind == "along":
+		return "%s along %.2f m" % [h.piece, size.length]
+	return "%s %s %.2f m" % [h.piece, "across" if h.mult > 1 else "out from the wall", size.depth]
 
 
 static func dragged(start: float, moved: float, outward: float, mult: float, limits: Vector2) -> float:
@@ -108,6 +116,12 @@ func _process(_delta: float) -> void:
 		else:
 			depth = dragged(depth, moved, h.outward, h.mult, DEPTH_LIMITS)
 		fitout.resize(h.piece, length, depth)
+		var tag: Label3D = labels.get(side) if labels.has(side) else tag_label()
+		labels[side] = tag
+		tag.text = label(h, {"length": length, "depth": depth})
+		tag.position = position_of(h) + Vector3.UP * 0.06
+	for side in labels:
+		labels[side].visible = drags.has(side)
 	var held := drags.values().map(func(d: Dictionary) -> Dictionary: return d.handle)
 	var palms := hands.state.keys().map(palm)
 	for h in list:
@@ -115,6 +129,17 @@ func _process(_delta: float) -> void:
 		h.node.position = position_of(h)
 		var lit: bool = held.has(h) or palms.any(func(p: Vector3) -> bool: return p.distance_to(h.node.position) < RANGE)
 		h.node.material_override.albedo_color = NEAR if lit else IDLE
+
+
+func tag_label() -> Label3D:
+	var l := Label3D.new()
+	l.pixel_size = 0.0006
+	l.font_size = 48
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.outline_size = 8
+	add_child(l)
+	return l
 
 
 func knob() -> MeshInstance3D:

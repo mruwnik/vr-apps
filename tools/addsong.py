@@ -25,11 +25,13 @@ import numpy as np  # noqa: E402
 
 import beats  # noqa: E402
 import beatshotmap  # noqa: E402
+import drumsmap  # noqa: E402
+import padmap  # noqa: E402
 import slashmap  # noqa: E402
 import weavemap  # noqa: E402
 
 # Each game's map generator: write(song, maps_dir, difficulties) -> [(path, map, report)], plus DIFFICULTY and map_name.
-GAMES = {"slash": slashmap, "beatshot": beatshotmap, "weave": weavemap}
+GAMES = {"slash": slashmap, "beatshot": beatshotmap, "weave": weavemap, "pads": padmap, "drums": drumsmap}
 MIN_BEATS = 8
 BEATS_PER_BAR = 4
 

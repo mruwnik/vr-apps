@@ -38,6 +38,7 @@ func load_map(map: Dictionary, block_m_: float) -> void:
 func new_game() -> void:
 	for item: Dictionary in notes + bombs + obstacles:
 		item.done = false
+		item.erase("slow")
 	health = health_max
 	score = 0
 	combo = 0
@@ -88,7 +89,7 @@ func step_notes(now: float, dt: float, blades: Dictionary) -> void:
 		next_note += 1
 		if not n.done:
 			n.done = true
-			lose_note("miss", n)
+			lose_note("miss", n, "too slow" if n.get("slow", false) else "miss")
 	var i := next_note
 	while i < notes.size() and SlashSim.note_z(notes[i].t, now, spd) >= -SlashSim.REACH_Z:
 		var n := notes[i]
@@ -105,10 +106,11 @@ func slash(n: Dictionary, now: float, dt: float, blades: Dictionary) -> void:
 			continue
 		var verdict := SlashSim.judge(n, hand, m.vel, m.swing, dist)
 		if verdict.kind == "none":
+			n.slow = true
 			continue
 		n.done = true
 		if verdict.kind == "bad":
-			lose_note("bad", n)
+			lose_note("bad", n, verdict.why)
 			return
 		cuts += 1
 		combo += 1
@@ -118,10 +120,11 @@ func slash(n: Dictionary, now: float, dt: float, blades: Dictionary) -> void:
 		return
 
 
-func lose_note(kind: String, n: Dictionary) -> void:
+# why: what the player is shown at the block ("wrong colour", "wrong way", "too slow", "miss").
+func lose_note(kind: String, n: Dictionary, why: String) -> void:
 	misses += 1
 	combo = 0
-	events.append({"kind": kind, "col": n.col, "row": n.row})
+	events.append({"kind": kind, "why": why, "col": n.col, "row": n.row})
 
 
 func step_bombs(now: float, dt: float, blades: Dictionary) -> void:

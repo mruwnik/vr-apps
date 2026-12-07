@@ -88,7 +88,7 @@ func sample(delta: float) -> void:
 	if not forced.is_empty():
 		swing.push(forced.ring, forced.tip, delta)
 		return
-	if hand() == null or not hand().get_has_tracking_data():
+	if hand() == null or not rig.tracking(hand()):
 		swing.clear()
 		filter.started = false
 		return
@@ -97,7 +97,7 @@ func sample(delta: float) -> void:
 
 
 func pulse(strength := 1.0) -> void:
-	if haptics and rig != null and hand() != null and hand().get_has_tracking_data():
+	if haptics and rig != null and hand() != null and rig.tracking(hand()):
 		rig.pulse(hand(), strength, PULSE_S)
 
 

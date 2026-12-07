@@ -23,3 +23,13 @@ static func file(song: String, difficulty: String, files: PackedStringArray) -> 
 		if f in files:
 			return f
 	return ""
+
+
+# Each song's title from songs/<slug>.beats.json, or its slug when it has none.
+static func titles(slugs: Array, songs_dir := Music.default_songs_dir) -> Dictionary:
+	var out := {}
+	for slug: String in slugs:
+		var path := songs_dir.path_join(slug + ".beats.json")
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		out[slug] = data.title if data is Dictionary and str(data.get("title", "")) != "" else slug
+	return out

@@ -8,8 +8,8 @@ cover, strafe or advance, and each one is where the map puts it on its beat. Eit
   beat (1.0 by default, 2 m/s at 120 bpm). At 0 you stand still and the obstacles come to you. Maps are made to work
   at any rail speed up to 1.5.
 
-- Run: `./run.sh beatshot` (add `--xr-mode off` for headless), then `/act?key=game&v=play`. The page has the song,
-  difficulty, practice, rail speed, challenge (a target takes only the gun of its colour; off by default), enemy bolt
+- Run: `./run.sh beatshot` (add `--xr-mode off` for headless), then both triggers held or `/act?key=game&v=start`. The page has the song,
+  difficulty, no fail, rail speed, challenge (a target takes only the gun of its colour; off by default), enemy bolt
   speed and latency. Every trigger pull is logged to app.log as `shot l|r t=... {hit, kill, ...} from ... dir ...`.
 - Score per kill, judged against the kill's own beat: the target's landing time (a heavy's second bullet: the beat
   after). 50 within 60 ms, 25 within 120 ms, else 10, so shooting a target early while it flies in scores 10.
@@ -17,7 +17,7 @@ cover, strafe or advance, and each one is where the map puts it on its beat. Eit
   wrong-gun bullet in challenge mode or an escape resets. `kill` and `hit` events carry `offset` (s, signed) and `timing`
   ("early"/"on"/"late"); the board and status show the last one ("late 80 ms"). Dodged bolt +1.
 - Health 10. You lose 1 when a bolt hits you, when a bar or wall hits you, or when a target escapes, which happens
-  `LINGER_BEATS` (2) beats after it lands, plus one beat per shot for a gunner. `practice` turns health off.
+  `LINGER_BEATS` (2) beats after it lands, plus one beat per shot for a gunner. `no_fail` turns health off.
 - Bullets are hitscan. The hit is judged at the trigger pull, because the rhythm score belongs to the pull and
   travel time would make far targets late and moving ones need leading. Aim assist: a ray within `ASSIST_DEG`
   (2.5°) of a target's hit shape hits it. Hands wobble a degree or two, and a drone at 15 m is only 2.7° wide. The

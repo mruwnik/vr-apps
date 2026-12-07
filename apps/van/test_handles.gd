@@ -23,3 +23,13 @@ func test_pulling_toward_anchor_shortens_and_clamps() -> void:
 	assert_near(Handles.dragged(1.4, 0.2, -1.0, 1.0, Handles.LENGTH_LIMITS), 1.2, 1e-5, "0.2 m toward the anchor")
 	assert_near(Handles.dragged(1.4, 0.1, 1.0, 2.0, Handles.DEPTH_LIMITS), 1.6, 1e-5, "centreline depth grows twice as fast")
 	assert_near(Handles.dragged(1.4, 5.0, -1.0, 1.0, Handles.LENGTH_LIMITS), 0.1, 1e-5, "clamped")
+
+
+# While a knob is held its label says which size it changes and what it is now.
+func test_drag_label_names_the_size() -> void:
+	var bed := Handles.specs(BED, Vector3(3.3, 0, 0), "bed")
+	var locker := Handles.specs(LOCKER, Vector3(0.2, 0, -1.0), "locker left")
+	var size := {"length": 1.59, "depth": 1.4}
+	assert_true(Handles.label(bed[0], size) == "bed along 1.59 m", Handles.label(bed[0], size))
+	assert_true(Handles.label(bed[1], size) == "bed across 1.40 m", Handles.label(bed[1], size))
+	assert_true(Handles.label(locker[1], {"length": 2.0, "depth": 0.4}) == "locker left out from the wall 0.40 m", Handles.label(locker[1], {"length": 2.0, "depth": 0.4}))

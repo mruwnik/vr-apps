@@ -11,3 +11,15 @@ func test_the_difficulty_or_the_nearest_there_is() -> void:
 	var cases := [["a", "easy", "a.easy.json"], ["a", "normal", "a.json"], ["a", "hard", "a.json"], ["b", "easy", "b.hard.json"], ["c", "normal", ""]]
 	for c in cases:
 		assert_true(SongMaps.file(c[0], c[1], files) == c[2], "%s %s: %s" % [c[0], c[1], SongMaps.file(c[0], c[1], files)])
+
+
+func test_titles_come_from_the_songs_beats_files_else_the_slug() -> void:
+	var dir := ProjectSettings.globalize_path("user://test_song_titles")
+	DirAccess.make_dir_recursive_absolute(dir)
+	FileAccess.open(dir.path_join("a-100.beats.json"), FileAccess.WRITE).store_string(JSON.stringify({"title": "A 100"}))
+	FileAccess.open(dir.path_join("b.beats.json"), FileAccess.WRITE).store_string(JSON.stringify({"bpm": 90}))
+	var titles := SongMaps.titles(["a-100", "b", "c"], dir)
+	assert_true(titles == {"a-100": "A 100", "b": "b", "c": "c"}, "%s" % [titles])
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)

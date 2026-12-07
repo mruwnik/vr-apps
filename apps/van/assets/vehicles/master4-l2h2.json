@@ -1,0 +1,257 @@
+{
+  "name": "Renault Master IV L2H2 panel van, FWD (2024+, 3585 mm wheelbase, H2 roof)",
+  "class": "large van",
+  "twins": [
+    "Nissan Interstar L2H2 (2024+)",
+    "Renault Trucks Master L2H2 (2024+)"
+  ],
+  "units": "metres",
+  "frame": "x=0 start of Renault's 'longueur utile' (cab partition line), +x rearward; y=0 load floor; z=0 centreline, +z sliding-door (right/kerb) side",
+  "status": "BROCHURE-LEVEL, thinner than Master III: Renault publishes load length, width between arches, load-area height and door widths only. Max width, door heights and floor height are carried over from Master III as guesses. No body-builder guide found.",
+  "floor_length": 3.225,
+  "load_volume": 10.8,
+  "roof_height_centre": 1.885,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.865,
+      "src": "guessed"
+    },
+    {
+      "y": 0.3,
+      "half_width": 0.878,
+      "src": "guessed"
+    },
+    {
+      "y": 0.9,
+      "half_width": 0.8825,
+      "src": "Master III max width 1765, assumed carried over"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.872,
+      "src": "guessed"
+    },
+    {
+      "y": 1.6,
+      "half_width": 0.835,
+      "src": "guessed"
+    },
+    {
+      "y": 1.75,
+      "half_width": 0.765,
+      "src": "guessed"
+    },
+    {
+      "y": 1.84,
+      "half_width": 0.62,
+      "src": "guessed"
+    },
+    {
+      "y": 1.872,
+      "half_width": 0.4,
+      "src": "guessed"
+    },
+    {
+      "y": 1.885,
+      "half_width": 0.0,
+      "src": "'load area height' 1885"
+    }
+  ],
+  "cross_section_note": "Only height 1885 is published for Master IV. Shape and max width copied from Master III (rear body believed carried over: same 1380 between arches, same 10.8 m3); guessed.",
+  "exterior": {
+    "body_width": 2.08,
+    "roof_above_floor": 1.948,
+    "end_thickness": 0.05,
+    "note": "body 2080 without mirrors (2466/2220 with mirrors out/folded). roof_above_floor = 2498 - guessed 0.55 floor height."
+  },
+  "wheel_arches": {
+    "x_front": 1.78,
+    "x_rear": 2.73,
+    "height": 0.26,
+    "intrusion": 0.193,
+    "x_centre": 2.255,
+    "length": 0.95
+  },
+  "wheel_arches_note": "1380 between arches published. Intrusion assumes Master III max width 1765. Centred on the rear axle: x=0 placed 1.33 m behind the front axle from wheelbase + rear overhang - 0.16 (bumper+door, as Master III) - 3225.",
+  "sliding_door": {
+    "x_front": 0.0,
+    "x_rear": 1.312,
+    "head_height": 1.78,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0
+  },
+  "sliding_door_note": "Entry width 1312 published (40 mm wider than Master III per L'argus). Height not published; Master III 1780 used. Second sliding door availability assumed.",
+  "rear_doors": {
+    "opening_width": 1.537,
+    "opening_height": 1.82,
+    "kind": "barn",
+    "sill_height": 0.0
+  },
+  "rear_doors_note": "'Rear door lower entrance width' 1537 published. Height not published: Master III 1820 used.",
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2121,
+    "payload": 1379
+  },
+  "tie_downs_note": "Not published.",
+  "sources": {
+    "floor_length": {
+      "src": "Renault UK MASTER eBrochure (new Master, 2024+), p.20 'dimensions, volumes and weights', https://cdn.group.renault.com/ren/gb/transversal-assets/brochures/van-ebrochures/MASTER-eBrochure.pdf (brochure) 'Loading length 3,225'; Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html 'max. load length 3225'",
+      "confidence": 0.75
+    },
+    "roof_height_centre": {
+      "src": "Renault UK MASTER eBrochure (new Master, 2024+), p.20 'dimensions, volumes and weights', https://cdn.group.renault.com/ren/gb/transversal-assets/brochures/van-ebrochures/MASTER-eBrochure.pdf (brochure) 'Load area height 1885'",
+      "confidence": 0.75
+    },
+    "cross_section.shape_and_max_width": {
+      "src": "Master III values (1765), assumed",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html 'interior width between wheel arches 1380'; intrusion uses assumed 1765",
+      "confidence": 0.5
+    },
+    "wheel_arches.x": {
+      "src": "estimate centred on rear axle, see wheel_arches_note",
+      "confidence": 0.4
+    },
+    "wheel_arches.length_height": {
+      "src": "estimate",
+      "confidence": 0.3
+    },
+    "sliding_door.width": {
+      "src": "Renault UK MASTER eBrochure (new Master, 2024+), p.20 'dimensions, volumes and weights', https://cdn.group.renault.com/ren/gb/transversal-assets/brochures/van-ebrochures/MASTER-eBrochure.pdf (brochure) 'Sliding door width 1,312'; Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html",
+      "confidence": 0.75
+    },
+    "sliding_door.height": {
+      "src": "Master III value, assumed",
+      "confidence": 0.3
+    },
+    "rear_doors.width": {
+      "src": "Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html 'rear door opening width, lower part 1537'",
+      "confidence": 0.75
+    },
+    "rear_doors.height": {
+      "src": "Master III value, assumed",
+      "confidence": 0.3
+    },
+    "weights": {
+      "src": "Renault UK MASTER eBrochure (new Master, 2024+), p.20 'dimensions, volumes and weights', https://cdn.group.renault.com/ren/gb/transversal-assets/brochures/van-ebrochures/MASTER-eBrochure.pdf (brochure) GVW 3500 or 4000, kerb 2121-2434 (lowest used; payload = 3500 - 2121). Same brochure prints 'max payload 1606' (probably the 4.0 t rating); business.renault.co.uk shows 1304, renault.ua 1020/1361",
+      "confidence": 0.55
+    },
+    "exterior": {
+      "src": "Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html width 2080, height 2498 (UK web 2500); floor height guessed",
+      "confidence": 0.6
+    },
+    "cab.overall": {
+      "src": "Renault Ukraine new Master van spec table, https://www.renault.ua/business-range-master/xdd-fourgon.html (official web spec); same figures on https://business.renault.co.uk/master-range/master-panel-van.html length 5685 (5780 with step), wheelbase 3585, overhangs 970/1130, track 1770/1730",
+      "confidence": 0.8
+    },
+    "cab.axles_x": {
+      "src": "derived, see wheel_arches_note",
+      "confidence": 0.4
+    },
+    "cab.profile": {
+      "src": "Master III drawing values shifted to the Master IV axle; Master IV has a new, blunter front; estimate",
+      "confidence": 0.25
+    },
+    "cab.interior": {
+      "src": "estimate",
+      "confidence": 0.2
+    }
+  },
+  "guessed": [
+    "cross_section shape and max width (Master III 1765 assumed)",
+    "sliding-door height 1780 and rear-door height 1820 (Master III)",
+    "floor height above ground 0.55 (Master III 0.545)",
+    "x=0 relative to the front axle; wheel arch x, length, height",
+    "end_thickness",
+    "all cab profile, dashboard, wheel and seat points (Master III shape moved to the new axle; not drawn from a Master IV source)"
+  ],
+  "cab": {
+    "frame": "same as the file; y above ground = y + 0.55 (guessed)",
+    "overall": {
+      "length": 5.685,
+      "length_with_step": 5.78,
+      "wheelbase": 3.585,
+      "front_overhang": 0.97,
+      "rear_overhang": 1.13,
+      "height": 2.498,
+      "width_body": 2.08,
+      "width_with_mirrors": 2.466
+    },
+    "axles_x": {
+      "front": -1.33,
+      "rear": 2.255
+    },
+    "track": {
+      "front": 1.77,
+      "rear": 1.73
+    },
+    "floor_height_above_ground": {
+      "value": 0.55,
+      "src": "guess (Master III 0.545)",
+      "confidence": 0.3
+    },
+    "windscreen": {
+      "base": [
+        -1.54,
+        0.94
+      ],
+      "top": [
+        -0.79,
+        1.62
+      ],
+      "src": "Master III values kept relative to the partition line, estimate",
+      "confidence": 0.25
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.3,
+        "y": -0.224
+      },
+      "front_fascia_top_grille": {
+        "x": -2.28,
+        "y": 0.62
+      },
+      "bonnet_leading_edge": {
+        "x": -2.18,
+        "y": 0.92
+      },
+      "src": "estimate: nose at front overhang 970 ahead of the derived axle, heights from Master III",
+      "confidence": 0.25
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.18,
+      "rear_edge_x": -0.06,
+      "src": "Master III values kept relative to the partition line, estimate",
+      "confidence": 0.25
+    },
+    "dashboard": {
+      "rear_face_x": -1.15,
+      "top_y": 0.95,
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "steering_wheel_hub": {
+      "x": -0.95,
+      "y": 0.85,
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.75,
+      "backrest_bottom_x": -0.25,
+      "cushion_top_y": 0.45,
+      "backrest_top": [
+        -0.12,
+        1.2
+      ],
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "cab_note": "Master IV has 142 mm more load length on a 97 mm shorter wheelbase than Master III, so the partition sits further forward relative to the axle; door, windscreen, dashboard and seat are kept at their Master III positions relative to the partition (x=0), only the nose follows the axle."
+  }
+}

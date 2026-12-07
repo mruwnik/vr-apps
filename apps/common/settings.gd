@@ -4,6 +4,8 @@ extends RefCounted
 # An app's settings, declared as a schema and kept in a JSON file. Entries:
 #   {"key", "type": "float"|"int"|"bool"|"choice"|"action", "default", "min", "max", "step", "options", "label", "group", "tab"}
 # Actions have options but no value: the page renders them as buttons and the app answers them in App.act.
+# Optional: "names" {option: shown text} for a choice, "note" (a line under the control), "hud": false (page only),
+# "hidden": true (kept and saved, shown nowhere: a setting that doesn't apply here), "unit" (shown after a number).
 signal changed
 
 # A tab lists its groups first when it has more than PICKER_GROUPS groups and more entries than fit a PAGE.
@@ -78,11 +80,19 @@ func change(raw: Dictionary) -> void:
 	changed.emit()
 
 
+# A number as the page and the HUD show it: as many decimals as its step has (control.html's fmt is the same).
+static func fmt(v: float, step: float, unit := "") -> String:
+	var decimals := 0
+	while decimals < 4 and absf(step * pow(10, decimals) - roundf(step * pow(10, decimals))) > 1e-6:
+		decimals += 1
+	return ("%." + str(decimals) + "f") % v + (" " + unit if unit != "" else "")
+
+
 # The structure both the page and the HUD show: [{"name", "picker", "groups": [{"name", "entries"}]}], tabs and groups
 # in order of first appearance; `tab` defaults to "settings", entries without a group form group "".
 static func layout(p_schema: Array) -> Array:
 	var tabs: Array = []
-	for e in p_schema:
+	for e in p_schema.filter(func(e: Dictionary) -> bool: return not e.get("hidden", false)):
 		var t := named(tabs, e.get("tab", "settings"), {"groups": []})
 		named(t.groups, e.get("group", ""), {"entries": []}).entries.append(e)
 	for t in tabs:

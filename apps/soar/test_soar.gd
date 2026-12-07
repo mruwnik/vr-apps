@@ -126,6 +126,56 @@ func test_auto_level_rolls_the_bird_level() -> void:
 	assert_true(banks[1] < 5.0, "levelled to %.0f deg" % banks[1])
 
 
+# A beginner's stalled turn (arms tilted, then wands pulled up until a wing stalls, held) is recoverable at the default
+# assist by what a person would do: tilt against the bank and tip the wands down until flying again. Inputs move at
+# arm speed (0.15 s), as through the pilot.
+func test_stalled_turn_recovers_with_wings_level_and_wands_down() -> void:
+	for hold in [1.0, 3.0]:
+		var f := condor()
+		f.assist = 0.5
+		var level := SoarFlight.neutral()
+		f.set_wings(level, level.duplicate(), 0.0)
+		f.trim()
+		var t := 0.0
+		var stalled := -1.0
+		while t < 15.0 and (stalled < 0.0 or t - stalled < hold):
+			var pull := 0.0 if t < 3.0 else 0.3
+			arms(f, 0.25, pull)
+			f.step(DT)
+			t += DT
+			stalled = t if stalled < 0.0 and stall_of(f) > 0.5 else stalled
+		assert_true(stalled > 0.0, "the pulled turn stalls")
+		var y0 := f.pos.y
+		var steady := 0.0
+		t = 0.0
+		while t < 20.0 and steady < 2.0:
+			var bank := asin(f.basis.x.y)
+			var slow: bool = stall_of(f) > 0.1 or f.telemetry.airspeed < 14.0
+			arms(f, clampf(-0.6 * bank, -0.25, 0.25), -0.1 if slow else 0.0)
+			f.step(DT)
+			t += DT
+			var flying := absf(bank) < 0.25 and stall_of(f) < 0.1 and absf(f.omega.y) < 0.3 and f.vel.y > -4.0
+			steady = steady + DT if flying else 0.0
+		assert_true(steady >= 2.0, "held %.0f s: flying steadily again" % hold)
+		assert_true(y0 - f.pos.y < 60.0, "held %.0f s: lost %.0f m" % [hold, y0 - f.pos.y])
+
+
+func stall_of(f: SoarFlight) -> float:
+	return maxf(f.telemetry.left.stall, f.telemetry.right.stall)
+
+
+# Arms tilted (right arm up by `tilt`, rad of bird dihedral, with the pilot's tilt -> twist) and wands at `wands`.
+func arms(f: SoarFlight, tilt: float, wands: float) -> void:
+	var k := 1.0 - exp(-DT / 0.15)
+	var goal := {"left": {"dihedral": -tilt, "twist": wands - 0.2 * tilt}, "right": {"dihedral": tilt, "twist": wands + 0.2 * tilt}}
+	var now := {}
+	for side in ["left", "right"]:
+		now[side] = f.shapes[side].duplicate()
+		for key in goal[side]:
+			now[side][key] = lerpf(now[side][key], goal[side][key], k)
+	f.set_wings(now.left, now.right, DT)
+
+
 func test_too_much_twist_stalls_and_the_bird_drops() -> void:
 	var f := condor()
 	var s := shaped(0.0)
@@ -367,6 +417,21 @@ func test_every_set_up_step_records_the_ghost_pose() -> void:
 	assert_true(skipped.done(), "every step can be skipped")
 	assert_true(skipped.ranges(BODY) == {"left": SoarWingMap.default_side(BODY), "right": SoarWingMap.default_side(BODY)},
 			"skipped steps take the defaults")
+
+
+# The landing summary counts a thermal as used after THERMAL_USED_S climbing in it; flying through one doesn't count.
+func test_flight_log_counts_thermals_circled_not_crossed() -> void:
+	var air := SoarAir.new()
+	air.thermal_count = 0
+	air.thermals = [{"x": 0.0, "z": 0.0, "radius": 80.0, "strength": 3.0, "age": 300.0, "life": 1e9, "base": 0.0}]
+	var cases := [["circled for 20 s", 1, func(t: float) -> Vector3: return Vector3(30.0 * cos(t * 0.5), 400.0, 30.0 * sin(t * 0.5))],
+			["crossed at 15 m/s", 0, func(t: float) -> Vector3: return Vector3(-150.0 + 15.0 * t, 400.0, 0.0)]]
+	for c in cases:
+		var log := SoarFlightLog.new()
+		for i in 200:
+			log.record(c[2].call(i * 0.1), 400.0, air, 0.1)
+		assert_true(log.thermals_used() == c[1], "%s: %d thermals used" % [c[0], log.thermals_used()])
+		assert_near(log.aloft_s, 20.0, 1e-6, "%s: time aloft" % c[0])
 
 
 func test_thermal_core_rises_and_ridge_lifts_the_windward_face_only() -> void:

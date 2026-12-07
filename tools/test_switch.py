@@ -59,7 +59,6 @@ def test_switch_starts_the_next_app_after_the_old_one_is_gone_and_logs_it(monkey
     port = free_port()
     old = subprocess.Popen(fake_app(port, "moor"))
     answering(port)
-    monkeypatch.setattr(switch, "live_pids", lambda: [old.pid])
     launched = []
 
     def launch(command, _port):
@@ -91,3 +90,13 @@ def test_wait_returns_as_soon_as_the_condition_holds():
     t0 = time.monotonic()
     assert switch.wait(lambda: True, 5)
     assert time.monotonic() - t0 < 0.5
+
+
+# A switch on a test port (a test hub, tools/circuit.py --port) stops only what serves that port, never the headset's app.
+def test_a_test_port_never_touches_the_live_app(monkeypatch):
+    monkeypatch.setattr(switch, "live_pids", lambda: pytest.fail("looked for the live app"))
+    port = free_port()
+    old = subprocess.Popen(fake_app(port, "moor"))
+    answering(port)
+    assert switch.pids_for(port) == [old.pid]
+    switch.stop([old.pid], port)

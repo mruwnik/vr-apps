@@ -130,7 +130,7 @@ func body_cells() -> Array:
 		var mid := func(i: int, x: float, z: float, cap: float) -> Vector3: return Vector3(x, minf(steel[i].x, cap), side * z)
 		for i in top:
 			for span in [[door.x_front, door.x_rear], [door.x_rear, length]]:
-				if side == sliding_side and span[0] == door.x_front and steel[i + 1].x <= door.head_height_high_roof:
+				if side == sliding_side and span[0] == door.x_front and steel[i + 1].x <= door.head_height:
 					continue
 				var out_x: float = span[1] + (end if span[1] == length else 0.0)
 				cells.append([[at.call(lined, i, span[0]), at.call(lined, i, span[1]), at.call(lined, i + 1, span[1]), at.call(lined, i + 1, span[0])],

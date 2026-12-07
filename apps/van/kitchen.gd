@@ -94,7 +94,7 @@ func watch(p_hands: Hands, p_palm: Callable) -> void:
 static func schema() -> Array:
 	var g := "kitchen"
 	var along := func(k: String, label: String, value: float) -> Dictionary:
-		return {"key": k, "group": g, "label": label, "type": "float", "min": 0.0, "max": 3.3, "step": 0.01, "default": value}
+		return {"key": k, "group": g, "label": label, "type": "float", "min": 0.0, "max": Vehicles.LONGEST, "step": 0.01, "default": value}
 	return [
 		{"key": "sink_kind", "group": g, "label": "sink kind (sets the bowl sliders)", "type": "choice", "options": SINKS.keys(), "default": "rectangular inset"},
 		{"key": "kitchen_layout", "group": g, "label": "units", "type": "choice", "options": LAYOUTS.keys(), "default": "door + drawer"},

@@ -17,6 +17,7 @@ var train_sign := ""
 var stats := {}
 var intent := {"left": "", "right": ""}
 var head_override := {}
+var game: GameFlow
 var board_age := 0.0
 var aims := {"left": {}, "right": {}}
 
@@ -32,6 +33,8 @@ func _ready() -> void:
 	load_trained()
 	reset_stats()
 	declare(schema())
+	game = GameFlow.adopt(self)
+	game.started.connect(new_game)
 	http.panel = "res://signs/panel.html"
 	http.route("/last", func(_q: Dictionary) -> Dictionary: return last)
 	http.route("/stroke", stroke_route)
@@ -44,17 +47,17 @@ static func schema() -> Array:
 	var f := func(key: String, label: String, lo: float, hi: float, step: float, default: float) -> Dictionary:
 		return {"key": key, "type": "float", "label": label, "min": lo, "max": hi, "step": step, "default": default}
 	return [
-		{"key": "game", "type": "action", "options": ["new game", "practice"]},
-		{"key": "hand", "type": "choice", "options": ["both", "left", "right"], "default": "both"},
+		GameFlow.action(["practice"]),
+		{"key": "hand", "type": "choice", "label": "drawing hand", "options": ["both", "left", "right"], "default": "both"},
 		{"key": "haptics", "type": "bool", "default": true},
 		{"key": "aim_first", "type": "bool", "label": "aimed spells wait for a trigger click", "default": true},
 		f.call("min_size", "minimum sign size m (the exercise knob)", 0.2, 1.2, 0.05, 0.5),
-		f.call("accept", "accept score", 0.5, 0.95, 0.01, 0.8),
+		f.call("accept", "strictness: how close to the book a sign must be", 0.5, 0.95, 0.01, 0.8),
 		f.call("projectile_speed", "projectile speed m/s", 2, 12, 0.5, 6),
-		{"key": "health", "type": "int", "label": "health (next game)", "min": 1, "max": 30, "default": 10},
+		{"key": "health", "type": "int", "label": "health (from the next game)", "min": 1, "max": 30, "default": 10},
 		{"key": "train", "type": "action", "label": "train: pick a sign, then draw it once", "options": SignsSim.defs.keys() + ["forget training"], "group": "training"},
-		{"key": "quality", "type": "choice", "label": "effects", "options": SignsScenery.QUALITIES, "default": "medium", "group": "look"},
-		{"key": "cue_noise", "type": "float", "label": "tremor m", "min": 0.0, "max": 0.15, "step": 0.005, "default": 0.02, "group": "puppet"},
+		{"key": "quality", "type": "choice", "label": "graphics", "options": SignsScenery.QUALITIES, "default": "medium", "group": "look"},
+		{"key": "cue_noise", "type": "float", "label": "tremor m", "min": 0.0, "max": 0.15, "step": 0.005, "default": 0.02, "group": "puppet", "hud": false},
 	]
 
 
@@ -67,9 +70,10 @@ func apply_settings() -> void:
 func act(key: String, value: String) -> void:
 	match [key, value]:
 		["game", "practice"]:
+			game.start()
 			world.practice()
 			reset_stats()
-		["game", _]: new_game()
+		["game", _]: game.act(key, value)
 		["train", "forget training"]:
 			trained.clear()
 			DirAccess.remove_absolute(TRAINED)
@@ -82,7 +86,7 @@ func status() -> Dictionary:
 			"over": world.over, "enemies": world.enemies.size(), "strokes": stats.strokes, "accepted": stats.recognised,
 			"correct": stats.correct, "unclear": stats.rejected, "ignored": stats.ignored,
 			"training": "draw %s now" % train_sign if train_sign != "" else "",
-			"trained": " ".join(trained.keys().map(func(k: String) -> String: return "%s %d" % [k, trained[k].size()]))}
+			"trained": " ".join(trained.keys().map(func(k: String) -> String: return "%s %d" % [k, trained[k].size()]))}.merged(game.status())
 
 
 func puppet_cues(p: Puppet) -> void:
@@ -106,7 +110,8 @@ func _physics_process(delta: float) -> void:
 		track(side)
 		update_aim(side)
 	var was_over := world.over
-	world.step(delta, head())
+	if game.state == "playing":
+		world.step(delta, head())
 	view.react(world.events)
 	for e in world.events:
 		if e.kind == "hurt":
@@ -115,6 +120,7 @@ func _physics_process(delta: float) -> void:
 	view.refresh(delta, head())
 	if world.over and not was_over:
 		view.show_result("game over", view.REJECT, head(), -rig.camera.global_basis.z)
+		game.finish("GAME OVER  score %d  wave %d" % [world.score, world.wave])
 	board_age += delta
 	if board_age > BOARD_REFRESH_S:
 		board_age = 0.0
@@ -323,7 +329,5 @@ func stroke_route(q: Dictionary) -> Dictionary:
 
 
 func board_text() -> String:
-	var shown: String = "-" if last.is_empty() else (last.sign if last.ok else "%s (%.2f)" % [last.reason, last.score])
-	var rate := "%d/%d" % [stats.recognised, stats.strokes]
-	return "health %d/%d\nscore %d  combo %d\nwave %d  kills %d\n\nlast: %s\naccepted %s\nmin size %.2f m%s" % [world.health, world.health_max,
-			world.score, world.combo, world.wave, world.kills, shown, rate, settings.values.min_size, "\n\nGAME OVER  (new game on the page)" if world.over else ""]
+	return "health %d/%d   wave %d\nscore %d   combo %d%s" % [world.health, world.health_max, world.wave, world.score, world.combo,
+			"\n\nGAME OVER" if world.over else ""]

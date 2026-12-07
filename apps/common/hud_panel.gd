@@ -10,6 +10,10 @@ signal switch_app(app: String)
 signal moved
 
 const FONT := 30
+# A Start the hub never answered (no hub, or the app failed to launch) stops saying "switching" after this.
+const SWITCH_GIVE_UP_MS := 30000
+# Scrolling with the pad or stick under the ray: pixels per second at full deflection.
+const SCROLL_PX_S := 900.0
 const FIXED := ["apps", "general"]
 const INK := Color(0.95, 0.95, 0.92)
 const PAPER := Color(0.07, 0.07, 0.08, 0.96)
@@ -24,6 +28,9 @@ var rig: Node3D
 var avatar: Body
 var apps: Array = []
 var current_app := ""
+# The app a Start asked the hub for; this app quits once the hub has it.
+var switching := ""
+var switch_ms := 0
 var tab := "general"
 var group := 0
 # tab name -> index of its selected group, for tabs that list their groups beside the settings.
@@ -36,6 +43,8 @@ var scroll := ScrollContainer.new()
 var list := VBoxContainer.new()
 var list_scroll := ScrollContainer.new()
 var setters := {}
+# tab name -> func(panel: HudPanel) that fills `body` instead of the tab's schema entries (the workout tab).
+var custom := {}
 var pending := {}
 var dragging := ""
 
@@ -53,8 +62,8 @@ func _init(p_settings: Settings, p_act: Callable, p_rig: Node3D = null, p_avatar
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
-	grip.text = "  ✥  "
-	grip.tooltip_text = "hold the trigger here to move"
+	grip.text = " ✥ move "
+	grip.tooltip_text = "hold the trigger here to move the panel"
 	grip.add_theme_stylebox_override("normal", box(RAISED, 8))
 	bar.add_child(grip)
 	for name in FIXED + tabs.map(func(t: Dictionary) -> String: return t.name):
@@ -104,6 +113,8 @@ func show_tab(name: String, p_group := -1) -> void:
 			show_apps()
 		"general":
 			show_general()
+		_ when custom.has(name):
+			custom[name].call(self)
 		_:
 			show_schema(tabs[tabs.find_custom(func(t: Dictionary) -> bool: return t.name == name)])
 	sync()
@@ -140,6 +151,20 @@ func show_apps() -> void:
 		list.add_child(b)
 	var a: Dictionary = apps[group]
 	body.add_child(label(a.name + ("\n" + a.summary if a.summary != "" else "")))
+	var start := button("running" if a.id == current_app else "Start", func() -> void:
+		if a.id == current_app or switching != "":
+			return
+		switching = a.id
+		switch_ms = Time.get_ticks_msec()
+		switch_app.emit(a.id)
+		show_tab("apps"))
+	if switching != "" and Time.get_ticks_msec() - switch_ms > SWITCH_GIVE_UP_MS:
+		switching = ""
+	if switching != "":
+		start.text = "switching to %s…" % apps[apps.find_custom(func(x: Dictionary) -> bool: return x.id == switching)].name
+		start.disabled = true
+	start.name = "start"
+	body.add_child(start)
 	if a.screenshot != "":
 		var img := Image.load_from_file(ProjectSettings.globalize_path(a.screenshot))
 		var pic := TextureRect.new()
@@ -149,11 +174,6 @@ func show_apps() -> void:
 		body.add_child(pic)
 	if a.description != "":
 		body.add_child(label(a.description))
-	var start := button("running" if a.id == current_app else "Start", func() -> void:
-		if a.id != current_app:
-			switch_app.emit(a.id))
-	start.name = "start"
-	body.add_child(start)
 
 
 func show_general() -> void:
@@ -167,6 +187,7 @@ func show_general() -> void:
 		rig.home()
 		moved.emit()))
 	body.add_child(row)
+	body.add_child(note("recenter: puts you back on the start spot, facing the way the app starts\nhome: lines the room up with the world, wherever you stand"))
 	body.add_child(slider({"key": "brightness", "type": "float", "min": 0.05, "max": 1.0, "step": 0.01},
 			func(v: float) -> void: rig.set_brightness(v)))
 	setters.brightness.call(rig.brightness)
@@ -198,8 +219,10 @@ func show_schema(t: Dictionary) -> void:
 			var h := label(g.name)
 			h.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 			body.add_child(h)
-		for e in g.entries:
+		for e in g.entries.filter(func(e: Dictionary) -> bool: return e.get("hud", true)):
 			body.add_child(control(e))
+			if e.has("note"):
+				body.add_child(note(e.note))
 
 
 # A control for schema entry `e` of `s` (the app's settings unless given).
@@ -212,25 +235,27 @@ func control(e: Dictionary, s: Settings = settings) -> Control:
 					pending[s] = {}
 				pending[s][e.key] = v)
 		"bool":
-			var c := CheckButton.new()
-			c.text = text
-			# A long label wraps rather than widen the pane past the panel's edge.
-			c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			c.toggled.connect(func(on: bool) -> void: s.change({e.key: on}))
-			setters[e.key] = func(v: Variant) -> void: c.set_pressed_no_signal(v)
-			return c
+			# An on|off pair, as on the page: a switch's state is hard to read at arm's length.
+			return choices(e, s, text, [true, false], {true: "on", false: "off"})
+	return choices(e, s, text, e.options, e.get("names", {}))
+
+
+# A row of buttons: an action's, or a choice's with the current one lit.
+func choices(e: Dictionary, s: Settings, text: String, options: Array, names: Dictionary) -> Control:
 	var box_ := VBoxContainer.new()
 	box_.add_child(label(text))
 	var row := HFlowContainer.new()
-	for o in e.options:
-		var b := button(str(o), (func() -> void: act.call(e.key, str(o))) if e.type == "action" else (func() -> void: s.change({e.key: o})))
-		b.toggle_mode = e.type == "choice"
+	for o in options:
+		var b := button(names.get(o, str(o)), (func() -> void: act.call(e.key, str(o))) if e.type == "action" else (func() -> void: s.change({e.key: o})))
+		b.toggle_mode = e.type != "action"
+		b.name = "%s-%s" % [e.key, names.get(o, str(o))]
+		b.set_meta("option", str(o))
 		row.add_child(b)
 	box_.add_child(row)
 	if e.type != "action":
 		setters[e.key] = func(v: Variant) -> void:
 			for b in row.get_children():
-				b.set_pressed_no_signal(b.text == str(v))
+				b.set_pressed_no_signal(b.get_meta("option") == str(v))
 	return box_
 
 
@@ -251,7 +276,7 @@ func slider(e: Dictionary, send: Callable) -> Control:
 	s.max_value = e.max
 	s.step = e.get("step", 1.0 if e.type == "int" else 0.01)
 	s.custom_minimum_size.y = 56
-	var shown := func(v: float) -> void: value.text = str(int(v)) if e.type == "int" else "%.2f" % v
+	var shown := func(v: float) -> void: value.text = Settings.fmt(v, s.step, e.get("unit", ""))
 	s.value_changed.connect(func(v: float) -> void:
 		dragging = e.key
 		shown.call(v)
@@ -265,6 +290,14 @@ func slider(e: Dictionary, send: Callable) -> Control:
 			s.set_value_no_signal(v)
 		shown.call(s.value)
 	return col
+
+
+# The pad or stick scrolls whichever pane is under the ray at `at` (viewport pixels); `amount` is -1..1, up positive.
+func scroll_at(at: Vector2, amount: float, delta: float) -> void:
+	for pane: ScrollContainer in [list_scroll, scroll]:
+		if pane.visible and pane.get_global_rect().has_point(at):
+			pane.scroll_vertical -= roundi(amount * SCROLL_PX_S * delta)
+			redraw.emit()
 
 
 func flush() -> void:
@@ -281,6 +314,12 @@ func sync() -> void:
 		elif avatar and avatar.settings.values.has(key):
 			setters[key].call(avatar.settings.values[key])
 	redraw.emit()
+
+
+func note(text: String) -> Label:
+	var n := label(text)
+	n.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
+	return n
 
 
 func label(text: String) -> Label:

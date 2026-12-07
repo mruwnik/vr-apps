@@ -80,9 +80,10 @@ func test_the_arrow_shown_is_the_cut_that_scores() -> void:
 		var along := Vector3(shown.x, shown.y, 0.0) * 5.0
 		var n := note(0.0, 1, 1, "r", dir)
 		assert_true(SlashSim.judge(n, "r", along, 100.0, 0.0).kind == "cut", "dir %d: swing along the arrow cuts" % dir)
-		assert_true(SlashSim.judge(n, "r", -along, 100.0, 0.0).kind == "bad", "dir %d: swing against it is bad" % dir)
+		assert_true(SlashSim.judge(n, "r", -along, 100.0, 0.0) == {"kind": "bad", "why": "wrong way", "score": 0}, "dir %d: swing against it is the wrong way" % dir)
 		var turned := Vector3(shown.rotated(deg_to_rad(90.0)).x, shown.rotated(deg_to_rad(90.0)).y, 0.0) * 5.0
-		assert_true(SlashSim.judge(n, "r", turned, 100.0, 0.0).kind == "bad", "dir %d: swing a quarter turn off is bad" % dir)
+		assert_true(SlashSim.judge(n, "r", turned, 100.0, 0.0).why == "wrong way", "dir %d: swing a quarter turn off is the wrong way" % dir)
+		assert_true(SlashSim.judge(n, "l", along, 100.0, 0.0).why == "wrong colour", "dir %d: other blade is the wrong colour" % dir)
 
 
 func test_swept_quad_catches_a_blade_that_tunnels_through_the_block_between_frames() -> void:
@@ -93,10 +94,10 @@ func test_swept_quad_catches_a_blade_that_tunnels_through_the_block_between_fram
 
 func test_swipes_that_pass_beside_or_against_the_block_do_not_cut() -> void:
 	var cases := [
-		["beside", "r", Vector3(-0.9, 2.6, -1.0), Vector3(0.35, 2.6, -1.0), 0, 0],
-		["against the arrow", "r", Vector3(0.35, 1.5, -1.0), Vector3(-0.9, 1.5, -1.0), 0, 1],
-		["wrong hand", "l", Vector3(-0.9, 1.5, -1.0), Vector3(0.35, 1.5, -1.0), 0, 1],
-		["too slow", "r", Vector3(-0.2, 1.5, -1.0), Vector3(-0.1, 1.5, -1.0), 0, 0],
+		["beside", "r", Vector3(-0.9, 2.6, -1.0), Vector3(0.35, 2.6, -1.0), 0, 0, "miss"],
+		["against the arrow", "r", Vector3(0.35, 1.5, -1.0), Vector3(-0.9, 1.5, -1.0), 0, 1, "wrong way"],
+		["wrong hand", "l", Vector3(-0.9, 1.5, -1.0), Vector3(0.35, 1.5, -1.0), 0, 1, "wrong colour"],
+		["too slow", "r", Vector3(-0.2, 1.5, -1.0), Vector3(-0.1, 1.5, -1.0), 0, 0, "too slow"],
 	]
 	for dt in RATES:
 		for c in cases:
@@ -106,6 +107,9 @@ func test_swipes_that_pass_beside_or_against_the_block_do_not_cut() -> void:
 			var at := "%s at %d Hz" % [c[0], roundi(1.0 / dt)]
 			assert_true(w.cuts == c[4], "%s: cuts %d" % [at, w.cuts])
 			assert_true(w.misses == c[5] and (w.combo == 0) == (c[5] == 1), "%s: misses %d combo %d" % [at, w.misses, w.combo])
+			w.step(3.0, dt, {}, HEAD)
+			var lost := w.events.filter(func(e: Dictionary) -> bool: return e.kind != "cut")
+			assert_true(lost.size() == 1 and lost[0].why == c[6], "%s: the lost block says '%s': %s" % [at, c[6], lost])
 
 
 func test_swing_factor_saturates_at_100_degrees() -> void:
@@ -201,3 +205,38 @@ func test_schema_defaults_are_values_the_page_can_set() -> void:
 		assert_true(Settings.coerce(e, e.default) == e.default, "%s default %s" % [e.key, e.default])
 	var song: Dictionary = Slash.schema().filter(func(e: Dictionary) -> bool: return e.key == "song")[0]
 	assert_true(song.default in song.options, "the default song has a map: %s" % [song.options])
+
+
+# Plays `map` with the puppet's cues: the blades are the puppet's hands, as blade.gd samples them in the app.
+func puppet_session(map: Dictionary) -> SlashWorld:
+	var w := SlashWorld.new()
+	w.load_map(map, 3.0)
+	var p := Puppet.new()
+	p.start_puppet()
+	var swings := {"l": Swing.new(), "r": Swing.new()}
+	var end: float = map.notes.back().t + 1.0
+	var t := -1.0
+	while t < end and not w.over:
+		SlashCues.run(p, w, t)
+		p.step(DT)
+		var motions := {}
+		for hand: String in swings:
+			var pose: Transform3D = p.out["left" if hand == "l" else "right"]
+			swings[hand].push(pose.origin, pose.origin + pose.basis * Vector3(0.0, 0.0, -0.9), DT)
+			motions[hand] = swings[hand].motion()
+		w.step(t, DT, motions, p.out.head.origin)
+		t += DT
+	p.free()
+	return w
+
+
+# A steady player cuts nearly every block along its arrow and dodges every wall and ceiling, at every difficulty of
+# one song. Its blade can still clip a bomb or the other hand's block on the way to the next wind-up, as a player's can.
+func test_the_puppet_cuts_nearly_every_block_and_dodges_every_slab() -> void:
+	for f in ["groove-120.easy.json", "groove-120.json", "groove-120.hard.json"]:
+		var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://slash/maps/" + f))
+		var w := puppet_session(map)
+		var lost := w.events.filter(func(e: Dictionary) -> bool: return e.kind != "cut")
+		var slabs := lost.filter(func(e: Dictionary) -> bool: return e.kind in ["wall", "ceiling"])
+		assert_true(w.cuts >= 0.98 * map.notes.size(), "%s: cut %d of %d; first lost %s" % [f, w.cuts, map.notes.size(), lost.slice(0, 3)])
+		assert_true(slabs.is_empty(), "%s: hit by %s" % [f, slabs])

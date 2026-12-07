@@ -1,0 +1,15 @@
+<div id="progress" class="readout"></div>
+<script>
+// Room setup's progress, above the live view: the wearer's helper reads it at a glance.
+(() => {
+  const box = document.querySelector('#progress');
+  document.querySelector('#view').before(box);
+  const tick = s => s ? '✓' : '·';
+  setInterval(async () => {
+    const a = (await (await fetch('/state')).json()).app;
+    if (!a) return;
+    box.textContent = `now: ${a.mode}   ·   floor ${tick(a.floor !== '-')}   boundary ${a.boundary ? '✓' : a.corners + ' corners'}` +
+      `   forward ${tick(a.forward)}   obstacles ${a.obstacles}` + (a.news ? `\n${a.news}` : '') + `\nsaved: ${a.saved}`;
+  }, 1000);
+})();
+</script>

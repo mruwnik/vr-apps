@@ -38,6 +38,11 @@ const SWING_DEG := 150.0
 const WINDUP := Vector3(0, 1.0, 0.35)
 # Faster than any arm: a tracking jump, which must not sweep through everything between the two poses.
 const MAX_HAND_SPEED := 25.0
+# Obstacles block walking only where they overlap a body standing on its feet: a roof or a ledge underfoot does not.
+const BODY_H := 1.8
+const STEP_H := 0.05
+# A spawn's starting state lasts its own state_s, else the AI's time for that state.
+const STATE_S := {"aim": "aim_s", "swing": "swing_s", "cool": "cooldown_s"}
 # Score: a kill is worth KILL_POINTS times its style, times 1 + its damage / ENERGY_FULL (capped at 3x); each shot or
 # throw that touches no enemy costs MISS_POINTS. Nothing about a miss ends the level.
 const KILL_POINTS := 100
@@ -144,7 +149,7 @@ func grab(side: String) -> bool:
 	var best := {}
 	var best_d := GRAB_R
 	for it in items:
-		if it.state not in ["rest", "flying", "stuck"]:
+		if it.state not in ["rest", "flying", "stuck", "enemy"]:
 			continue
 		for v in it.def.volumes:
 			var d := capsule_point_gap(it.xf, v, palm(side))
@@ -153,6 +158,8 @@ func grab(side: String) -> bool:
 				best = it
 	if best.is_empty():
 		return false
+	if best.state == "enemy":
+		disarm(best)
 	best.state = "held"
 	best.side = side
 	best.erase("stuck")
@@ -165,6 +172,17 @@ func grab(side: String) -> bool:
 
 # The weapon in the hand's frame: PistolPose for pistols, the weapon's `grip` point in the palm (a javelin), else the
 # aim pose itself.
+# Wrenched out of an enemy's hand: it staggers, and has nothing to attack with.
+func disarm(it: Dictionary) -> void:
+	for e in enemies:
+		if e.item == it:
+			e.item = {}
+			e.state = "stagger"
+			e.timer = STAGGER_S
+			events.append({"kind": "disarm", "id": e.id, "weapon": it.weapon})
+	it.owner = -1
+
+
 func hold_of(it: Dictionary) -> Transform3D:
 	if it.def.get("hold") == "pistol":
 		return PistolPose.frame(pistol_grip_deg)
@@ -408,6 +426,8 @@ func met(t: Dictionary) -> bool:
 			var half := LullGeom.vec3(t.size) / 2.0
 			var d := (head.origin - at - Vector3(0, half.y, 0)).abs()
 			return d.x <= half.x and d.y <= half.y and d.z <= half.z
+		"broken":
+			return obstacles.any(func(o: Dictionary) -> bool: return o.id == t.obstacle and o.broken)
 		"any":
 			return t.of.any(met)
 	return false
@@ -421,8 +441,8 @@ func spawn_enemy(s: Dictionary) -> Dictionary:
 		if s.has(k) and k != "attack":
 			ai[k] = s[k]
 	var e := {"id": next_id, "spec": s, "body": LullBody.new(cat.bodies[s.body]), "ai": ai,
-			"pos": Vector3(s.at[0], 0, s.at[1]), "yaw": deg_to_rad(s.get("yaw", 0.0)), "phase": 0.0, "walking": 0.0,
-			"state": "walk", "timer": 0.0, "dead": false, "item": {}, "health": ai.health, "max_health": ai.health}
+			"pos": Vector3(s.at[0], 0, s.at[1]) if s.at.size() == 2 else LullGeom.vec3(s.at), "yaw": deg_to_rad(s.get("yaw", 0.0)), "phase": 0.0, "walking": 0.0,
+			"state": s.get("state", "walk"), "timer": s.get("state_s", ai.get(STATE_S.get(s.get("state"), ""), 0.0)), "dead": false, "item": {}, "health": ai.health, "max_health": ai.health}
 	next_id += 1
 	if s.has("weapon"):
 		e.item = add_item(s.weapon, Transform3D.IDENTITY)
@@ -449,7 +469,8 @@ func think(e: Dictionary, dt: float) -> void:
 	e.timer -= dt
 	match e.state:
 		"walk":
-			if in_range and clear:
+			# Disarmed: nothing to attack with, so it only walks.
+			if in_range and clear and not e.item.is_empty():
 				e.state = "aim"
 				e.timer = ai.aim_s
 		"aim":
@@ -541,7 +562,7 @@ func pose_enemy(e: Dictionary, dt: float, aim: Variant) -> void:
 # Steps toward the player, around the first thing in the way; returns metres moved.
 func walk(e: Dictionary, target: Vector3, dt: float) -> float:
 	var r: float = e.body.def.radius
-	var goal := Vector3(target.x, 0, target.z)
+	var goal := Vector3(target.x, e.pos.y, target.z)
 	var to_goal: Vector3 = goal - e.pos
 	var room: float = to_goal.length() - e.ai.keep
 	if room <= 0.0:
@@ -555,11 +576,11 @@ func walk(e: Dictionary, target: Vector3, dt: float) -> float:
 	return before.distance_to(e.pos)
 
 
-func blocking(from: Vector3, to: Vector3, r: float, flag: String) -> Dictionary:
+func blocking(from: Vector3, to: Vector3, r: float, flag: String, feet := 0.0) -> Dictionary:
 	var first := {}
 	var first_t := 2.0
 	for o in obstacles:
-		if o.broken or flag not in o.def.blocks:
+		if o.broken or flag not in o.def.blocks or not at_body_height(o, feet):
 			continue
 		var y: float = o.xf.origin.y
 		var t := LullGeom.segment_box(Vector3(from.x, y, from.z), Vector3(to.x, y, to.z), o.xf, o.half, r)
@@ -570,7 +591,7 @@ func blocking(from: Vector3, to: Vector3, r: float, flag: String) -> Dictionary:
 
 
 func detour(from: Vector3, goal: Vector3, r: float) -> Vector3:
-	var o := blocking(from, goal, r, "move")
+	var o := blocking(from, goal, r, "move", from.y)
 	if o.is_empty():
 		return goal
 	var reach: Vector3 = o.half + Vector3.ONE * (r + CORNER_MARGIN)
@@ -579,7 +600,7 @@ func detour(from: Vector3, goal: Vector3, r: float) -> Vector3:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var c: Vector3 = o.xf * Vector3(sx * reach.x, 0, sz * reach.z)
-			c.y = 0.0
+			c.y = from.y
 			if c.distance_to(from) < 0.05:
 				continue
 			# A corner seen from here and from the goal is a way round; one seen from here only is a step toward one.
@@ -596,14 +617,19 @@ func crosses(a: Vector3, b: Vector3, o: Dictionary, r: float) -> bool:
 	return t >= 0.0 and t < 1.0
 
 
+func at_body_height(o: Dictionary, feet: float) -> bool:
+	var y: float = o.xf.origin.y
+	return y + o.half.y > feet + STEP_H and y - o.half.y < feet + BODY_H
+
+
 func keep_out(e: Dictionary, r: float) -> Vector3:
 	var p: Vector3 = e.pos
 	for o in obstacles:
-		if o.broken or "move" not in o.def.blocks:
+		if o.broken or "move" not in o.def.blocks or not at_body_height(o, e.pos.y):
 			continue
 		var y: float = o.xf.origin.y
 		p = LullGeom.push_out_of_box(Vector3(p.x, y, p.z), r, o.xf, o.half)
-		p.y = 0.0
+		p.y = e.pos.y
 	for other in enemies:
 		if other == e or other.dead:
 			continue

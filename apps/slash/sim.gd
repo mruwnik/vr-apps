@@ -152,8 +152,10 @@ static func direction_ok(dir: int, vel: Vector3) -> bool:
 static func judge(note: Dictionary, hand: String, vel: Vector3, swing_deg: float, dist: float) -> Dictionary:
 	if vel.length() <= MIN_TIP_SPEED:
 		return {"kind": "none", "score": 0}
-	if note.hand != hand or not direction_ok(note.dir, vel):
-		return {"kind": "bad", "score": 0}
+	if note.hand != hand:
+		return {"kind": "bad", "why": "wrong colour", "score": 0}
+	if not direction_ok(note.dir, vel):
+		return {"kind": "bad", "why": "wrong way", "score": 0}
 	return {"kind": "cut", "score": roundi(100.0 * swing_factor(swing_deg) * accuracy(dist))}
 
 

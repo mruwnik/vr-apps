@@ -34,24 +34,29 @@ const BANK_TRY := deg_to_rad(15.0)
 # Ground school shows the bank an arm tilt would fly (rad of bank per rad of the arms' mean tilt).
 const BANK_PER_TILT := 1.2
 const FOLD_SPAN := 0.6
+# The recovery lesson: a stalled wing drops the pinned bird this far; levelled within RECOVERED_BANK counts.
+const DROP := deg_to_rad(25.0)
+const RECOVERED_BANK := deg_to_rad(10.0)
+const WANDS_DOWN := -0.02
 const GREEN_MS := [12.5, 17.0]
 const GREEN_S := 10.0
 const STEADY_TIME := 0.6
 const STEPS := [
 	{"id": "pose", "assist": 1.0, "pinned": true, "text": "GLIDE POSE\nArms out wide and level.\nWands flat, pointing forward. Hold it."},
-	{"id": "aoa", "assist": 1.0, "pinned": true, "text": "WRISTS = ANGLE OF ATTACK\nRoll the wands slowly UP until STALL shows,\nthen back to flat. Too far up = stall."},
-	{"id": "sweep", "assist": 1.0, "pinned": true, "text": "SWEEP = SPEED\nArms forward = slower, back = faster.\nTry both, then back to level."},
+	{"id": "aoa", "assist": 1.0, "pinned": true, "text": "WRISTS = SPEED\nTip the wands UP = slower, DOWN = faster.\nTip them slowly up until STALL shows, then flat."},
+	{"id": "sweep", "assist": 1.0, "pinned": true, "text": "SWEEP = FINE TRIM\nArms a little forward = nose up, back = nose down.\nOnly for small corrections. Try both, then level."},
 	{"id": "tilt", "assist": 1.0, "pinned": true, "text": "TILT = TURN\nTilt your arms like a plane's wings.\nRight arm up banks left. Try both ways."},
 	{"id": "fold", "assist": 1.0, "pinned": true, "text": "FOLD = DIVE\nPull both arms in, then spread again."},
-	{"id": "careful", "assist": 1.0, "pinned": true, "text": "BE CAREFUL\nNever drop your arms. Keep wrists near flat.\nSmall, gentle moves. Glide pose to fly."},
-	{"id": "steady", "assist": 1.0, "text": "FLYING!\nGlide straight. Keep the speed\nin the GREEN band for 10 s."},
+	{"id": "recover", "assist": 1.0, "pinned": true, "text": "IF A WING STALLS\nTip the wands up until a wing stalls and drops.\nThen level against the bank and tip the wands down."},
+	{"id": "careful", "assist": 1.0, "pinned": true, "text": "BE CAREFUL\nNever drop your arms. Keep the wands near flat.\nSmall, gentle moves. Glide pose to fly."},
+	{"id": "steady", "assist": 1.0, "text": "FLYING!\nGlide straight. Keep the speed marker\nin the GREEN band for 10 s (tip the wands)."},
 	{"id": "glide", "assist": 1.0, "text": "Hold your arms out like wings and glide.\nSteer gently through the rings."},
 	{"id": "left", "assist": 0.8, "text": "Turn LEFT: tilt your arms like a plane,\nleft arm down, right arm up.\nTurn until you face the new ring."},
 	{"id": "right", "assist": 0.8, "text": "Now turn RIGHT: right arm down, left arm up."},
-	{"id": "pitch", "assist": 0.6, "text": "Speed: roll your wrists so the wands point\nDOWN to dive faster (over 61 km/h),\nthen UP to slow down (under 47 km/h)."},
+	{"id": "pitch", "assist": 0.6, "text": "SPEED\nTip the wands DOWN to go faster (over 61 km/h),\nthen UP to slow down (under 47 km/h)."},
 	{"id": "thermal", "assist": 0.4, "text": "Rising air! Fly into the glowing column\nand circle inside it (keep one arm tilted)\nuntil you have climbed 30 m."},
 	{"id": "flap", "assist": 0.2, "text": "Flap: sweep both arms down hard,\nthen back up. Four strokes."},
-	{"id": "land", "assist": 0.0, "text": "Glide down and land in the meadow:\nwrists up just above the ground to slow down.\n(Or restart from the menu.)"},
+	{"id": "land", "assist": 0.0, "text": "Glide down and land in the meadow:\ntip the wands up just above the ground to slow down.\n(Or restart from the menu.)"},
 ]
 
 var app: Node
@@ -191,7 +196,7 @@ func step_on(dt: float) -> void:
 			var v: float = f.telemetry.get("airspeed", 0.0)
 			var green: bool = v > GREEN_MS[0] and v < GREEN_MS[1]
 			goal.green_s = goal.green_s + dt if green else 0.0
-			feedback = "%.0f km/h %s  %d / %d s" % [v * 3.6, "GREEN" if green else ("too slow: wrists down" if v < GREEN_MS[0] else "too fast: wrists up"), int(goal.green_s), int(GREEN_S)]
+			feedback = "%.0f km/h %s  %d / %d s" % [v * 3.6, "GREEN" if green else ("too slow: tip the wands down" if v < GREEN_MS[0] else "too fast: tip the wands up"), int(goal.green_s), int(GREEN_S)]
 			if goal.green_s >= GREEN_S:
 				advance()
 		"glide":
@@ -209,7 +214,7 @@ func step_on(dt: float) -> void:
 			var v: float = f.telemetry.get("airspeed", 0.0)
 			if v > FAST_MS:
 				goal.fast = true
-			feedback = "%.0f km/h: %s" % [v * 3.6, "now slow down (wands up)" if goal.fast else "dive faster (wands down)"]
+			feedback = "%.0f km/h: %s" % [v * 3.6, "now slow down: tip the wands up" if goal.fast else "go faster: tip the wands down"]
 			if goal.fast and v < SLOW_MS:
 				advance()
 		"thermal":
@@ -251,7 +256,9 @@ func ground(id: String, f: SoarFlight, dt: float) -> void:
 	var t: Dictionary = f.telemetry
 	var stall: float = maxf(t.left.stall, t.right.stall) if t.has("left") else 0.0
 	var tilt: float = 0.5 * (r.dihedral - l.dihedral)
-	f.basis = pin * Basis(Vector3.FORWARD, -tilt * BANK_PER_TILT) if id == "tilt" else pin
+	# Bank as the pinned bird shows it: positive is a left bank (right wing up), as a raised right arm makes.
+	var bank: float = tilt * BANK_PER_TILT + goal.get("drop", 0.0)
+	f.basis = pin * Basis(Vector3.FORWARD, -bank) if id in ["tilt", "recover"] else pin
 	var pose := glide_pose(l, r)
 	match id:
 		"pose", "careful":
@@ -263,7 +270,7 @@ func ground(id: String, f: SoarFlight, dt: float) -> void:
 			if stall > STALL_SEEN:
 				goal.stalled = true
 			feedback = "angle of attack L %+.0f  R %+.0f deg  %s" % [rad_to_deg(t.left.alpha), rad_to_deg(t.right.alpha),
-					"STALL! now back to flat" if stall > STALL_SEEN else ("now back to flat" if goal.get("stalled") else "wands slowly up")]
+					"STALL! now back to flat" if stall > STALL_SEEN else ("now back to flat" if goal.get("stalled") else "tip the wands slowly up")]
 			if goal.get("stalled") and stall < UNSTALLED and pose == "":
 				advance()
 		"sweep":
@@ -274,12 +281,24 @@ func ground(id: String, f: SoarFlight, dt: float) -> void:
 			if goal.forward and goal.back and pose == "":
 				advance()
 		"tilt":
-			var bank: float = tilt * BANK_PER_TILT
 			goal.left = goal.get("left", false) or bank > BANK_TRY
 			goal.right = goal.get("right", false) or bank < -BANK_TRY
 			feedback = "bank %s %.0f deg   left %s   right %s" % ["left" if bank > 0.0 else "right", rad_to_deg(absf(bank)),
 					"done" if goal.left else "-", "done" if goal.right else "-"]
 			if goal.left and goal.right and pose == "":
+				advance()
+		"recover":
+			if not goal.has("drop") and stall > STALL_SEEN:
+				# The wing that stalls first drops: the left one down is a left bank.
+				goal.drop = DROP if t.left.stall >= t.right.stall else -DROP
+			var wands: float = 0.5 * (l.twist + r.twist)
+			if not goal.has("drop"):
+				feedback = "tip the wands slowly up until a wing stalls"
+			elif stall > UNSTALLED or wands > WANDS_DOWN:
+				feedback = "%s wing dropped: tip the wands DOWN" % ("left" if goal.drop > 0.0 else "right")
+			elif absf(bank) > RECOVERED_BANK:
+				feedback = "now level: %s arm up" % ("left" if goal.drop > 0.0 else "right")
+			else:
 				advance()
 		"fold":
 			goal.folded = goal.get("folded", false) or (l.span < FOLD_SPAN and r.span < FOLD_SPAN)
@@ -295,7 +314,7 @@ static func glide_pose(l: Dictionary, r: Dictionary) -> String:
 	if absf(l.dihedral) > POSE_LEVEL or absf(r.dihedral) > POSE_LEVEL:
 		return "arms level: %s" % ("left arm " + ("down" if l.dihedral > 0.0 else "up") if absf(l.dihedral) > POSE_LEVEL else "right arm " + ("down" if r.dihedral > 0.0 else "up"))
 	if absf(l.twist) > POSE_TWIST or absf(r.twist) > POSE_TWIST:
-		return "wands flat (wrists %s)" % ("down" if l.twist + r.twist > 0.0 else "up")
+		return "wands flat (tip them %s)" % ("down" if l.twist + r.twist > 0.0 else "up")
 	return ""
 
 

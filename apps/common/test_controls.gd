@@ -99,3 +99,19 @@ func test_flick_thresholds_are_tunable() -> void:
 	var got := steps(c, [Vector2(0.6, 0), Vector2(0.2, 0), Vector2(0.6, 0), Vector2(0.05, 0), Vector2(0.6, 0)].map(
 			func(s: Vector2) -> Array: return [Vector2.ZERO, false, s]))
 	assert_true(got == [Vector2(1, 0), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(1, 0)], "steps %s" % [got])
+
+
+# The controls tab shows the thumbstick group once a controller with a stick has been seen here, and the pistol grip
+# only in apps that hold pistols.
+func test_controls_tab_shows_what_applies() -> void:
+	var path := "user://test_controllers.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var shown := func(pistols: bool) -> Array:
+		return Controls.schema(pistols, Controls.stick_seen(path)).filter(func(e: Dictionary) -> bool: return not e.get("hidden", false)).map(
+				func(e: Dictionary) -> String: return e.key)
+	assert_true(shown.call(false) == [], "wands only, no pistols: nothing")
+	Controls.note_profile("/interaction_profiles/htc/vive_controller", path)
+	assert_true(shown.call(true) == ["pistol_grip_deg"], "wands, pistols: the grip")
+	Controls.note_profile("/interaction_profiles/valve/index_controller", path)
+	assert_true(shown.call(false) == ["stick_flick", "stick_return"], "a stick seen: its thresholds")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

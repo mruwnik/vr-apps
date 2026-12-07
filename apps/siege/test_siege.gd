@@ -14,6 +14,7 @@ func blank() -> SiegeWorld:
 	w.barrels = []
 	w.catapults = [SiegeWorld.make_catapult(0, 0.0, 80.0 / w.distance)]
 	w.place(w.catapults[0])
+	w.start()
 	return w
 
 
@@ -261,6 +262,28 @@ func test_near_miss_reports_its_closest_approach() -> void:
 	assert_near(miss[0].gap, 0.2 - BAT.radius - SiegeSim.BOMB_R, 0.01, "closest gap")
 
 
+func near_misses(w: SiegeWorld) -> Array:
+	return w.events.filter(func(e: Dictionary) -> bool: return e.kind == "near_miss")
+
+
+# The bat passes 0.2 m from the bomb's centre on the given side, its surface 7 cm off.
+func test_a_swing_that_misses_says_once_where_the_bat_passed_and_how_far() -> void:
+	for c in [[Vector3(0.0, 0.2, -0.9), "7 cm under"], [Vector3(0.0, -0.2, -0.9), "7 cm over"], [Vector3(0.0, 0.0, -1.4), "7 cm short"]]:
+		var w := blank()
+		w.add_bomb(PIVOT + c[0], Vector3.ZERO, 9.0)
+		swing(w, PIVOT, 0.5, -10.0, 0.4, 0.6, DT)
+		var near := near_misses(w)
+		assert_true(near.size() == 1, "%s: %d near misses" % [c[1], near.size()])
+		assert_true(near.size() == 1 and near[0].words == c[1], "%s" % [near])
+
+
+func test_a_bomb_that_never_came_near_the_bat_is_no_near_miss() -> void:
+	var w := blank()
+	w.add_bomb(PIVOT + Vector3(0.0, 1.5, -0.9), Vector3.ZERO, 9.0)
+	swing(w, PIVOT, 0.5, -10.0, 0.4, 0.6, DT)
+	assert_true(near_misses(w).is_empty(), "%s" % [near_misses(w)])
+
+
 func test_lob_passes_through_aim_point_despite_drag() -> void:
 	var from := Vector3(3.0, 2.0, -30.0)
 	for aim in [Vector3(0.2, 1.4, -0.7), Vector3(-0.4, 1.6, -0.9)]:
@@ -300,6 +323,7 @@ func test_catapults_join_over_time_up_to_the_max_at_varied_bearings_and_ranges()
 	w.catapults_max = 4
 	w.ramp_s = 10.0
 	w.new_game()
+	w.start()
 	var counts := []
 	for t in [5.0, 10.0, 20.0, 60.0]:
 		run(w, t - w.time + DT)
@@ -317,6 +341,7 @@ func test_every_catapult_lobs() -> void:
 	var w := SiegeWorld.new()
 	w.catapults_start = 3
 	w.new_game()
+	w.start()
 	var sources := {}
 	for i in int(3.0 * w.period / DT):
 		w.step(DT)
@@ -345,6 +370,7 @@ func test_hit_bomb_blast_chains_through_barrels_with_delay() -> void:
 func test_catapult_dies_on_third_blast_and_respawns_with_another_cluster() -> void:
 	var w := SiegeWorld.new()
 	w.auto = false
+	w.start()
 	var c: Dictionary = w.catapults[0]
 	var clusters: int = c.clusters
 	for i in 2:
@@ -366,6 +392,18 @@ func test_fuse_end_near_player_costs_exactly_one_segment() -> void:
 	assert_true(w.wall_alive() == SiegeWorld.WALL_SEGMENTS, "exploded early")
 	run(w, 0.3)
 	assert_true(w.wall_alive() == SiegeWorld.WALL_SEGMENTS - 1 and w.bombs.is_empty(), "alive %d" % w.wall_alive())
+
+
+func test_waits_with_harmless_practice_lobs_until_one_is_batted() -> void:
+	var w := SiegeWorld.new()
+	w.add_bomb(Vector3(0.3, 0.08, 1.0), Vector3.ZERO, 0.5)
+	run(w, 30.0)
+	assert_true(not w.started and w.time == 0.0 and w.catapults.size() == w.catapults_start, "started %s time %s" % [w.started, w.time])
+	assert_true(w.wall_alive() == SiegeWorld.WALL_SEGMENTS and w.score == 0, "wall %d score %d" % [w.wall_alive(), w.score])
+	assert_true(w.next_id > 3, "%d practice lobs" % (w.next_id - 1))
+	w.lob()
+	w.hit_nearest(Vector3(0.0, 4.0, -12.0))
+	assert_true(w.started, "batting a practice bomb starts the game")
 
 
 func test_fuse_end_far_from_player_costs_nothing() -> void:

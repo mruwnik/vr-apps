@@ -52,6 +52,15 @@ static func flooring() -> Material:
 	return cached("flooring", func() -> Material: return triplanar("planks", 1 / 1.2, 0.55, 0.6))
 
 
+static func clash() -> Material:
+	return cached("clash", func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1, 0.15, 0.1)
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.no_depth_test = true
+		return m)
+
+
 static func wall() -> Material:
 	return lining("wall")
 

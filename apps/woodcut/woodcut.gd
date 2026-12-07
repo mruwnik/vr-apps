@@ -2,7 +2,13 @@ extends App
 
 const AxeScript := preload("res://woodcut/axe.gd")
 const GRIP_SAVE := "user://axe.json"
-const BOARD_AT := Vector3(-1.3, 1.5, -0.4)
+# Beyond the tree and to its left: in view beside the trunk, clear of both sides the tree is marked to fall to.
+const BOARD_AT := Vector3(-1.6, 1.7, -3.9)
+const BEST_SAVE := "user://woodcut_best.json"
+const AGAIN := "pull both triggers for a new tree"
+const VERDICTS := [[10.0, "on the mark"], [25.0, "close"], [INF, "wide of the mark"]]
+const HOW_TO := ["One trigger: hatchet. Both: felling axe.", "Fell the tree where the orange arrows on the bark point (the flag).",
+		"1. Notch on the arrow side: a flat cut, then a sloped roof down onto it.", "2. Back cut on the other side, a hand above the notch floor."]
 const BOARD_REFRESH_S := 0.2
 const THUD_S := 0.4
 const SCHEMA := [
@@ -27,7 +33,11 @@ var board := Label3D.new()
 var board_age := 0.0
 var last_phase := "standing"
 var last_strike := {}
+var best := {}
+# This size's best before the tree just finished: the board compares with it.
+var record := {}
 var backgrounds: Backgrounds
+var game: GameFlow
 
 
 func _ready() -> void:
@@ -46,6 +56,7 @@ func _ready() -> void:
 	axe.struck.connect(on_strike)
 	axe.calibrated.connect(save_grip)
 	load_grip()
+	best = load_best()
 	add_board()
 	http.panel = "res://woodcut/panel.html"
 	http.route("/swing", swing)
@@ -54,6 +65,14 @@ func _ready() -> void:
 	background.default = BACKGROUND
 	background.group = "look"
 	declare(SCHEMA + [background])
+	# A standing tree is harmless and the board teaches, so the game is on from the start; the flow is the restart.
+	game = GameFlow.adopt(self, "chop")
+	game.start()
+	wire_game()
+
+
+func wire_game() -> void:
+	game.started.connect(func() -> void: newtree({}))
 
 
 func _physics_process(delta: float) -> void:
@@ -80,6 +99,9 @@ func on_strike(result: Dictionary) -> void:
 
 func on_phase(from: String) -> void:
 	view.refresh()
+	if sim.phase == "done":
+		keep_best()
+		finish_tree()
 	if from == "standing":
 		await get_tree().create_timer(WoodcutSim.FALL_S - THUD_S).timeout
 		for hand: XRController3D in [rig.left, rig.right]:
@@ -114,6 +136,8 @@ func set_quality(i: int) -> void:
 
 
 func act(key: String, value: String) -> void:
+	if game.act(key, value):
+		return
 	if key == "tree":
 		newtree({})
 	elif key == "grip" and value == "reset":
@@ -131,7 +155,25 @@ func status() -> Dictionary:
 			"fall_deg": null if sim.phase == "standing" else roundi(sim.fall_deg),
 			"error_deg": null if sim.phase == "standing" else snappedf(sim.error_deg, 0.1),
 			"rounds": "%d/%d" % [sim.rounds_done, WoodcutSim.ROUND_COUNT], "axe": axe.mode, "calibrating": axe.calibrate_on_impact,
-			"last": last_strike.get("kind", "")}
+			"last": last_strike.get("kind", "")}.merged(game.status())
+
+
+func finish_tree() -> void:
+	game.finish("felled %.0f° off the flag: %s\n%d swings  %.0f s" % [sim.error_deg, verdict(sim.error_deg), sim.swings, sim.elapsed_s])
+
+
+func keep_best() -> void:
+	var size: String = settings.values.size
+	record = best.get(size, {})
+	if record and record.swings <= sim.swings:
+		return
+	best[size] = {"swings": sim.swings, "s": roundi(sim.elapsed_s)}
+	FileAccess.open(BEST_SAVE, FileAccess.WRITE).store_string(JSON.stringify(best))
+
+
+static func load_best() -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(BEST_SAVE)) if FileAccess.file_exists(BEST_SAVE) else {}
+	return d if d is Dictionary else {}
 
 
 func save_grip(g: Basis) -> void:
@@ -173,6 +215,8 @@ func swing(q: Dictionary) -> Dictionary:
 # /newtree?bearing=&radius= for a chosen tree; a radius given here is for this tree only, the next settings change
 # goes back to the tree size.
 func newtree(q: Dictionary) -> Dictionary:
+	if game.state != "playing":
+		game.start()
 	var radius := float(q.get("radius", WoodcutSim.SIZES[settings.values.size]))
 	sim.new_tree(float(q["bearing"]) if q.has("bearing") else NAN, radius)
 	last_phase = sim.phase
@@ -186,25 +230,50 @@ func newtree(q: Dictionary) -> Dictionary:
 func add_board() -> void:
 	var panel := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.9, 0.7, 0.03)
+	mesh.size = Vector3(1.6, 1.2, 0.03)
 	mesh.material = view.flat(Color(0.06, 0.07, 0.08))
 	panel.mesh = mesh
 	panel.transform = Transform3D(Basis.looking_at(BOARD_AT - Vector3(0, BOARD_AT.y, 0)), BOARD_AT)
 	add_child(panel)
 	board.pixel_size = 0.0017
-	board.font_size = 36
+	board.font_size = 60
+	board.width = 1.5 / board.pixel_size
+	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.position = Vector3(0, 0, 0.02)
 	board.modulate = Color(0.85, 0.95, 0.8)
 	panel.add_child(board)
 
 
 func refresh_board() -> void:
-	var n := sim.notch()
-	var lines := ["WOODCUT  %s" % sim.phase, "swings %d  %.0f s" % [sim.swings, sim.elapsed_s],
-			"notch %.0f cm  back %.0f cm" % [n.get("depth", 0.0) * 100.0, sim.back().get("depth", 0.0) * 100.0],
-			"hinge %.0f cm" % (sim.hinge() * 100.0), "marker %.0f deg" % sim.marker_deg]
-	if sim.phase != "standing":
-		lines.append("fell %.0f deg, error %.0f deg" % [sim.fall_deg, sim.error_deg])
-	if sim.phase in ["splitting", "done"]:
-		lines.append("rounds %d / %d" % [sim.rounds_done, WoodcutSim.ROUND_COUNT])
-	board.text = "\n".join(lines)
+	board.text = "\n".join(board_lines(sim, record))
+
+
+static func verdict(error_deg: float) -> String:
+	return VERDICTS[VERDICTS.find_custom(func(v: Array) -> bool: return error_deg <= v[0])][1]
+
+
+# How to fell until the first hit, then progress, then the fall's verdict and the tree's result against `best`
+# (this size's fewest swings before it: {"swings", "s"}).
+static func board_lines(s: WoodcutSim, best_tree: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray(["WOODCUT"])
+	if s.phase == "standing" and s.swings == 0:
+		out.append_array(HOW_TO)
+		return out
+	var fell := "felled %.0f° off the flag: %s" % [s.error_deg, verdict(s.error_deg)]
+	match s.phase:
+		"standing":
+			var n := s.notch()
+			out.append_array(["%d swings  %.0f s" % [s.swings, s.elapsed_s], "notch %.0f cm  back cut %.0f cm" % [n.get("depth", 0.0) * 100.0, s.back().get("depth", 0.0) * 100.0],
+					"wood holding it: %.0f cm" % (s.hinge() * 100.0), "", "notch on the arrow side,", "back cut on the other side"])
+		"falling":
+			out.append_array(["TIMBER!", fell])
+		"splitting":
+			out.append_array([fell, "", "split the rounds on the block:", "%d / %d" % [s.rounds_done, WoodcutSim.ROUND_COUNT], "strike down along the dark line"])
+		"done":
+			var against := "first tree of this size"
+			if best_tree and s.swings < best_tree.swings:
+				against = "NEW BEST (was %d swings)" % best_tree.swings
+			elif best_tree:
+				against = "best %d swings  %.0f s" % [best_tree.swings, best_tree.s]
+			out.append_array(["DONE", fell, "%d swings  %.0f s" % [s.swings, s.elapsed_s], against, "", AGAIN])
+	return out

@@ -11,10 +11,12 @@ const SPARK_S := 0.45
 const POOL := 6
 const SPLIT_MPS := 1.3
 const SPIN := 5.0
+const POP_S := 0.7
 
 var full := true
 var halves: Array[Dictionary] = []
 var flashes: Array[Dictionary] = []
+var pops: Array[Dictionary] = []
 var pool: Array[GPUParticles3D] = []
 var next_spark := 0
 var quads := {}
@@ -165,6 +167,22 @@ func flash(at: Vector3, color: Color) -> void:
 	flashes.append({"node": f, "mat": m, "age": 0.0, "color": color.lightened(0.5)})
 
 
+# The verdict at the block, rising and fading: a cut's score, or why the block was lost.
+func pop(at: Vector3, text: String, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.pixel_size = 0.0011
+	l.outline_size = 14
+	l.outline_modulate = Color(0.06, 0.02, 0.1)
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	add_child(l)
+	l.global_position = at
+	pops.append({"node": l, "age": 0.0})
+
+
 func _process(delta: float) -> void:
 	for h in halves:
 		h.age += delta
@@ -181,8 +199,14 @@ func _process(delta: float) -> void:
 		var k: float = f.age / FLASH_S
 		f.node.scale = Vector3.ONE * lerpf(0.35, 1.3, sqrt(k))
 		f.mat.albedo_color = Color(f.color * 4.0 * (1.0 - k) * (1.0 - k), 1.0)
+	for p in pops:
+		p.age += delta
+		p.node.position.y += delta * 0.5
+		p.node.modulate.a = 1.0 - smoothstep(POP_S * 0.5, POP_S, p.age)
+		p.node.outline_modulate.a = p.node.modulate.a
 	expire(halves, HALF_S)
 	expire(flashes, FLASH_S)
+	expire(pops, POP_S)
 
 
 func expire(list: Array[Dictionary], life: float) -> void:
@@ -192,7 +216,8 @@ func expire(list: Array[Dictionary], life: float) -> void:
 
 
 func clear() -> void:
-	for e in halves + flashes:
+	for e in halves + flashes + pops:
 		e.node.queue_free()
 	halves.clear()
 	flashes.clear()
+	pops.clear()

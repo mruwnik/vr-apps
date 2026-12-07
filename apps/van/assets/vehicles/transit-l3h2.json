@@ -1,0 +1,284 @@
+{
+  "name": "Ford Transit L3H2 van (V363 facelift 2019+, 3750 mm wheelbase, medium roof, FWD)",
+  "class": "large van",
+  "twins": [],
+  "units": "metres",
+  "frame": "x=0 at the bottom of the factory bulkhead, where Ford's 'max. load length (at floor with bulkhead)' starts, +x rearward; y=0 top of the bare load floor; z=0 centreline, +z toward the kerb-side sliding door",
+  "status": "BROCHURE-LEVEL. Ford's EU Body and Equipment Mounting Manual (BEMM) could not be fetched (Ford sites refuse automated downloads; fordbbas.com is now an unrelated site; BEMM access is via fordpro-specialvehicles.com or BEMM2@ford.com). Load length, widths, roof height, door openings, overall dimensions and weights are Ford brochure figures; wheel-arch x comes from scaling an undimensioned plan view in the North-American BEMM; the cross-section shape, arch size and the whole cab are estimates.",
+  "drivetrain_note": "FWD chosen: it has the lower floor. RWD/AWD versions of the same body have the load floor about 0.10 m higher: load floor to roof, rear door height and side door height are all 0.10 m less (H2 RWD: 1786 / 1648 / 1600 mm; H3 RWD: 2025 / 1887 / 1600 mm), loading height 615-706 mm. Same length, width and arches between the arches (1392 mm).",
+  "floor_length": 3.533,
+  "floor_length_note": "Ford 2025 brochure 'Max. Laderaumlänge (am Boden mit Trennwand)' 3533 mm. The 19.75MY Irish brochure gives 3494 mm for the same body and overall length, 39 mm less; the newer figure is used. NA spec gives 'cargo floor length' 143.7 in, measured without bulkhead.",
+  "floor_length_at_belt": 3.276,
+  "floor_length_at_belt_note": "Derived: floor length minus 0.257 m, the difference between the NA spec's 'cargo floor length' 143.7 in and 'cargo belt length' 133.6 in (148 in WB). Assumes the EU bulkhead leans like the NA measurement points; +/-0.05.",
+  "load_volume": 11.5,
+  "roof_height_centre": 1.886,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.875,
+      "src": "estimate"
+    },
+    {
+      "y": 0.15,
+      "half_width": 0.885,
+      "src": "estimate"
+    },
+    {
+      "y": 0.5,
+      "half_width": 0.892,
+      "src": "max width 1784 mm (brochure) / 2"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.89,
+      "src": "estimate"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.877,
+      "src": "estimate"
+    },
+    {
+      "y": 1.55,
+      "half_width": 0.848,
+      "src": "estimate"
+    },
+    {
+      "y": 1.7,
+      "half_width": 0.805,
+      "src": "estimate"
+    },
+    {
+      "y": 1.79,
+      "half_width": 0.72,
+      "src": "estimate"
+    },
+    {
+      "y": 1.84,
+      "half_width": 0.58,
+      "src": "estimate"
+    },
+    {
+      "y": 1.87,
+      "half_width": 0.38,
+      "src": "estimate"
+    },
+    {
+      "y": 1.886,
+      "half_width": 0.0,
+      "src": "roof centre = brochure 'load floor to roof'"
+    }
+  ],
+  "cross_section_note": "Only max width 1784 mm and the centre height are Ford figures; height of the widest point, wall taper and roof shoulder radius are estimates. Transit walls are near-vertical up to the belt and tumble in above it. Floor-level half width 0.875 assumes the sill/lower wall trims about 17 mm per side.",
+  "exterior": {
+    "body_width": 2.059,
+    "roof_above_floor": 1.938,
+    "end_thickness": 0.05,
+    "note": "body_width: 'overall width without mirrors (SRW)' 2059 mm. roof_above_floor: max overall height 2530 mm minus max loading height 592 mm (both unladen ends of Ford's ranges, 2025 brochure). end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 2.135,
+    "x_rear": 3.085,
+    "x_centre": 2.61,
+    "length": 0.95,
+    "height": 0.32,
+    "intrusion": 0.196,
+    "note": "intrusion = (1784 - 1392) / 2 mm (brochure). x_centre = rear axle = floor_length - 0.923 m: rear-door inner face to rear axle scaled off the NA BEMM LWB plan view (+/-0.1 m); the same rear overhang (1208 mm) applies to L2 and L3, so the offset is shared. Length 0.95 and height 0.32 (FWD; about 0.1 less on RWD where the floor is higher) are estimates."
+  },
+  "sliding_door": {
+    "x_front": 0.03,
+    "x_rear": 1.33,
+    "head_height": 1.7,
+    "kind": "sliding",
+    "both_sides": true,
+    "note": "Clear width 1300 mm, height 1700 mm FWD (1600 RWD) (brochure; same for H2 and H3). x position estimated: the opening starts just behind the B-pillar/bulkhead. Second sliding door on the driver side is a factory option."
+  },
+  "rear_doors": {
+    "opening_width": 1.565,
+    "opening_height": 1.748,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "load_sill_above_ground": 0.592,
+    "note": "Brochure 'rear door entry width/height' 1565 x 1748 mm (FWD). Loading height range 478-592 mm (laden to unladen); sill assumed flush with the floor. NA spec gives 61.7 in (1567 mm) width."
+  },
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2064,
+    "payload": 1338,
+    "note": "350 FWD van, 2025 brochure: min. kerb mass (without driver) 2064-2141 kg, max. gross payload (without driver) 1284-1338 kg. payload is the brochure maximum; it is not always GVW - min kerb - 75 kg driver (L3H2: 1361). Also sold as 310 (3140 kg), and 390/425 RWD."
+  },
+  "track_note": "NA spec: front 68.2 in, rear 68.6 in (SRW).",
+  "battery": {
+    "location": "unknown; not found in a Ford document for the EU van"
+  },
+  "fuel": {
+    "note": "Tank size not given in the EU brochure; NA BEMM shows a 95 l (25.1 gal) tank option. Filler on the driver's (left) side behind the cab door (photos), position not dimensioned."
+  },
+  "sources": {
+    "floor_length": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure); Ford Ireland 'New Transit Van' brochure 19.75MY (Transit Van 19.75MY V1 IRL EN_EBRO), p.44 'Dimensions (mm)' and p.47 'Weights and loads', copy in a Moldovan tender file https://storage.mtender.gov.md/get/0c3d4ce0-8d7f-427c-af65-89b54765ee92-1697305264537 (brochure)",
+      "confidence": 0.8
+    },
+    "floor_length_at_belt": {
+      "src": "derived from Ford US '2025 Ford Transit Technical Specifications' (fromtheroad.ford.com/.../2025 Ford Transit Technical Specifications.pdf), exterior/interior dimension tables, Cargo Van 130/148 in WB (North-American V363, RWD only; same body shell) (manufacturer spec sheet)",
+      "confidence": 0.5
+    },
+    "roof_height_centre": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) 'Von Ladefläche bis Dach' (FWD); same in Ford Ireland 'New Transit Van' brochure 19.75MY (Transit Van 19.75MY V1 IRL EN_EBRO), p.44 'Dimensions (mm)' and p.47 'Weights and loads', copy in a Moldovan tender file https://storage.mtender.gov.md/get/0c3d4ce0-8d7f-427c-af65-89b54765ee92-1697305264537 (brochure) 'Load floor to roof'",
+      "confidence": 0.8
+    },
+    "cross_section.max_width": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) 'Max. Laderaumbreite' 1784",
+      "confidence": 0.8
+    },
+    "cross_section.shape": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.3
+    },
+    "exterior.body_width": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure)",
+      "confidence": 0.8
+    },
+    "exterior.roof_above_floor": {
+      "src": "derived from Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) overall height and loading height",
+      "confidence": 0.6
+    },
+    "exterior.end_thickness": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) 1784 and 1392 (between arches, SRW)",
+      "confidence": 0.8
+    },
+    "wheel_arches.x": {
+      "src": "Ford 'Transit & E-Transit 2022MY FNA Body and Equipment Mounting Manual' (11/2021), p.166 Figure D 'Precautionary Drill Zones: LWB Van Cargo Area Floor' plan view, scaled with overall length 5981 mm (3.80 mm/px at 250 dpi); copy https://cdn.shopify.com/s/files/1/0713/6359/2382/files/Ford_Transit_2022_Body_and_Equipment_Manual_for_upfitters-PDF.pdf (body-builder guide, undimensioned drawing, scaled +/-0.1 m)",
+      "confidence": 0.45
+    },
+    "wheel_arches.length_height": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.3
+    },
+    "sliding_door.size": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure); NA spec 51.2 x 63.0 in (RWD) agrees",
+      "confidence": 0.8
+    },
+    "sliding_door.x": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.35
+    },
+    "rear_doors": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure); Ford US '2025 Ford Transit Technical Specifications' (fromtheroad.ford.com/.../2025 Ford Transit Technical Specifications.pdf), exterior/interior dimension tables, Cargo Van 130/148 in WB (North-American V363, RWD only; same body shell) (manufacturer spec sheet)",
+      "confidence": 0.8
+    },
+    "weights": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure)",
+      "confidence": 0.8
+    },
+    "load_volume": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) 'Max. Laderaumvolumen (mit Trennwand)' FWD",
+      "confidence": 0.8
+    },
+    "cab.overall": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) (length, wheelbase, front 1023 / rear 1208 mm overhang, width, max height)",
+      "confidence": 0.8
+    },
+    "cab.track": {
+      "src": "Ford US '2025 Ford Transit Technical Specifications' (fromtheroad.ford.com/.../2025 Ford Transit Technical Specifications.pdf), exterior/interior dimension tables, Cargo Van 130/148 in WB (North-American V363, RWD only; same body shell) (manufacturer spec sheet) 68.2 / 68.6 in",
+      "confidence": 0.7
+    },
+    "cab.axles_x": {
+      "src": "rear axle from wheel_arches.x (NA BEMM scaling); front = rear - wheelbase",
+      "confidence": 0.45
+    },
+    "cab.floor_height_above_ground": {
+      "src": "Ford Germany 'Transit Kastenwagen' e-brochure 2025 (ford-bro-transit_van_2025_ebroschure), Technische Daten 'Abmessungen Kastenwagen' and 'Gewicht und Zuladung' tables, dealer-hosted copy https://www.stuecken-dopp.de/wp-content/uploads/ford-bro-transit_van_2025_ebroschure.pdf (brochure) 'Ladehöhe' unladen end of range",
+      "confidence": 0.65
+    },
+    "cab.profile_windscreen_door_dash_seat": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos); +/-0.1 m",
+      "confidence": 0.25
+    },
+    "bemm_search": {
+      "src": "Not reachable: ford.co.nz Transit_E-Transit_English_112023.pdf, ford.co.za Transit-2016-75 BEMM, me.ford.com Transit-Custom-BEMM.pdf (Akamai 'Access Denied'/403), manualshive (bot wall), fordbbas.com (domain now unrelated), fordpro-specialvehicles.com (522).",
+      "confidence": 1.0
+    }
+  },
+  "guessed": [
+    "cross_section shape (only max width and centre height are Ford figures)",
+    "wheel arch length 0.95 and height 0.32; arch x +/-0.1 m (scaled from an undimensioned NA plan view)",
+    "sliding door x position",
+    "floor_length_at_belt (derived from NA floor-minus-belt difference)",
+    "end_thickness",
+    "entire cab side profile, windscreen, door, dashboard, steering wheel and seat positions",
+    "ribs, roof bows, tie-downs, battery and tank positions: not included"
+  ],
+  "cab": {
+    "overall": {
+      "length": 5.981,
+      "wheelbase": 3.75,
+      "front_overhang": 1.023,
+      "rear_overhang": 1.208,
+      "height": 2.53,
+      "width_body": 2.059,
+      "width_with_mirrors": 2.474
+    },
+    "axles_x": {
+      "front": -1.14,
+      "rear": 2.61
+    },
+    "track": {
+      "front": 1.732,
+      "rear": 1.742
+    },
+    "floor_height_above_ground": {
+      "value": 0.592
+    },
+    "windscreen": {
+      "base": [
+        -1.05,
+        0.65
+      ],
+      "top": [
+        -0.4,
+        1.42
+      ]
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.163,
+        "y": -0.3
+      },
+      "front_fascia_top_grille": {
+        "x": -2.133,
+        "y": 0.45
+      },
+      "bonnet_leading_edge": {
+        "x": -2.103,
+        "y": 0.5
+      }
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.0,
+      "rear_edge_x": -0.12
+    },
+    "dashboard": {
+      "rear_face_x": -0.8,
+      "top_y": 0.9
+    },
+    "steering_wheel_hub": {
+      "x": -0.72,
+      "y": 0.8
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.72,
+      "backrest_bottom_x": -0.22,
+      "cushion_top_y": 0.48,
+      "backrest_top": [
+        -0.1,
+        1.25
+      ]
+    },
+    "note": "All cab positions are estimates from photos and Ford's overall dimensions (front of vehicle to front wheel centre 1023 mm), +/-0.1 m. Cab floor assumed level with the load floor (FWD)."
+  }
+}

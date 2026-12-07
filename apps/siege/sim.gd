@@ -40,7 +40,8 @@ static func bat_ends(wand: Transform3D, bat: Dictionary) -> Array[Vector3]:
 
 # One frame of bat and bomb motion, sampled finely enough that a fast swing cannot tunnel, then bisected to the touch.
 # Ends lerp, so the bat turning about the hand is a chord, which is what the point velocity below assumes too.
-# Contact: {"t", "bomb", "point", "normal", "u" (0 ring .. 1 tip)}; no contact: {"gap"} = closest surface distance.
+# Contact: {"t", "bomb", "point", "normal", "u" (0 ring .. 1 tip)}; no contact: {"gap", "bomb", "point"} at the
+# closest surface distance.
 static func sweep(bat: Dictionary, b0: Vector3, b1: Vector3) -> Dictionary:
 	var e0 := bat_ends(bat.from, bat)
 	var e1 := bat_ends(bat.to, bat)
@@ -54,11 +55,12 @@ static func sweep(bat: Dictionary, b0: Vector3, b1: Vector3) -> Dictionary:
 				"u": a.distance_to(point) / maxf(a.distance_to(b), 1e-6)}
 	var travel := maxf(e0[0].distance_to(e1[0]), e0[1].distance_to(e1[1])) + b0.distance_to(b1)
 	var n := clampi(ceili(travel / (SAMPLE_SHARE * reach)), 1, Sweep.MAX_STEPS)
-	var gap := INF
+	var closest := {"gap": INF}
 	for i in n + 1:
 		var s: Dictionary = at.call(float(i) / n)
 		if s.gap > 0.0:
-			gap = minf(gap, s.gap)
+			if s.gap < closest.gap:
+				closest = s
 			continue
 		var lo := float(i - 1) / n
 		for k in BISECTIONS if i > 0 else 0:
@@ -70,7 +72,7 @@ static func sweep(bat: Dictionary, b0: Vector3, b1: Vector3) -> Dictionary:
 		var out: Vector3 = s.bomb - s.point
 		s.normal = out.normalized() if out.length() > 1e-6 else (b0 - b1).normalized()
 		return s
-	return {"gap": gap}
+	return {"gap": closest.gap, "bomb": closest.get("bomb"), "point": closest.get("point")}
 
 
 # Velocity of the bat's surface at the contact over this frame: hand motion plus the turn times the lever arm.

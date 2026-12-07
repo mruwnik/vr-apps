@@ -4,6 +4,7 @@ extends RefCounted
 const TREE_H := 12.0
 const FALL_S := 2.0
 const MARKER_M := 10.0
+const MARKER_SPREAD_DEG := 40.0
 const AXE_KG := 1.5
 const HATCHET_KG := 0.6
 const HANDLE_HATCHET_M := 0.5
@@ -137,7 +138,7 @@ func new_tree(marker := NAN, trunk_r := TRUNK_R) -> void:
 	radius = trunk_r
 	# Fall left or right: both the notch and the back cut then sit on the flanks, a side-step away in a 2 x 1.5 m space.
 	var side := 90.0 if rng.randf() < 0.5 else 270.0
-	marker_deg = side + rng.randf_range(-40.0, 40.0) if is_nan(marker) else marker
+	marker_deg = side + rng.randf_range(-MARKER_SPREAD_DEG, MARKER_SPREAD_DEG) if is_nan(marker) else marker
 	kerfs.clear()
 	rounds.clear()
 	phase = "standing"

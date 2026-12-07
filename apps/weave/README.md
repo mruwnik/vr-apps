@@ -5,7 +5,7 @@ Enemies land in the front arc (within about ±50°) on the beat and fire slow em
 arrive on later beats. Lean, duck and weave out of their way, under bars and round walls, and shoot back on the beat.
 
 - Run: `./run.sh weave` (headless: `VR_HTTP_PORT=8471 ./run.sh weave --xr-mode off`, stop with `fuser -k 8471/tcp`),
-  then `/act?key=game&v=play` or the page's play button. Stand where you want to play when the song starts: that
+  then `/act?key=game&v=start` or both triggers held. Stand where you want to play when the song starts: that
   head position is the stance, and every bullet, bar and wall is placed relative to it.
 - Settings: song, difficulty (easy, normal, hard), `no_fail` (on by default: an empty shield never ends the song),
   rail speed (metres per beat, 0 to stand still; scenery only, since enemies ride along with you and bullets are
@@ -25,8 +25,8 @@ arrive on later beats. Lean, duck and weave out of their way, under bars and rou
   not the bullet just leaving it. Kills are judged against the nearest beat of the song.
 - Headless instruments: `/world`, `/shoot?hand=l|r&yaw=&pitch=` or `&at=next` (nearest enemy) / `&at=bullet`,
   `/head?x=&y=&z=` (`clear=1`), `/showcase?on=1[&fire=1]`, and the puppet: `/puppet?on=1&lean=0.5&duck=0.6` plays
-  the song. Its head follows `dodger.gd` (it learns of each bullet 0.3 s after it is fired and plans through the next
-  few threats it knows of), and its guns take turns shooting the next enemy up on the beat.
+  the song. Its head follows `dodger.gd` (it learns of each bullet 0.3 s after it is fired and plans through the
+  threats it knows of in the next 2 s), and its guns take turns shooting the next enemy up on the beat.
 - Files: `sim.gd` holds the geometry (same numbers as `tools/weaveflow.py`), `world.gd` the game state and events,
   `dodger.gd` the head planner, `cues.gd` the puppet, `weave.gd` the scene, settings and routes, and the rest the look.
 - Tests: `test_weave.gd` (the dodger clears every committed map without a hit, as the game judges it), `test_look.gd`,

@@ -1,0 +1,262 @@
+{
+  "name": "Volkswagen Caddy Cargo Maxi (Caddy 5, 2970 mm wheelbase)",
+  "class": "mid van",
+  "twins": [
+    "Ford Transit Connect L2 (2022+, built on the Caddy 5)"
+  ],
+  "units": "metres",
+  "frame": "x=0 cab partition (standard 'Trennwand hoch' on the Cargo) = start of the published 2150 mm 'Laderaumbodenlänge'; it sits on the B-pillar line (side-view scaling puts the front-door rear edge within +/-0.03 of it). +x rearward. y=0 bare load floor, z=0 centreline, +z kerb (right, standard sliding-door) side.",
+  "status": "Brochure/price-list primary values (VW tables) plus the VW body-builder guideline's Basisdaten table; no dimensioned interior drawing found. Wheel arch x is derived from the axle position; arch height/length, cross-section shape and all cab points are estimates.",
+  "floor_length": 2.15,
+  "floor_length_note": "L1 'Laderaumbodenlänge' 2150 mm (Cargo Maxi, with the standard partition), price list p.27; same in ZA brochure and Aufbaurichtlinie p.29. Passenger Caddy Maxi / Kombi Maxi (no partition): 2265 mm behind the 1st seat row with row 2 removed (passenger price list p.45), i.e. the Kombi floor starts about 0.115 m further forward (behind the seat backrests, x=-0.115 in this frame).",
+  "roof_height_centre": 1.264,
+  "load_volume": 3.7,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.807,
+      "src": "max load width B2 1614 mm (price list p.27); assumed at floor level behind the arches"
+    },
+    {
+      "y": 0.55,
+      "half_width": 0.807,
+      "src": "assumed vertical to belt line"
+    },
+    {
+      "y": 0.85,
+      "half_width": 0.77,
+      "src": "estimate, tumblehome above belt"
+    },
+    {
+      "y": 1.05,
+      "half_width": 0.72,
+      "src": "estimate"
+    },
+    {
+      "y": 1.18,
+      "half_width": 0.63,
+      "src": "estimate, roof shoulder"
+    },
+    {
+      "y": 1.24,
+      "half_width": 0.45,
+      "src": "estimate"
+    },
+    {
+      "y": 1.264,
+      "half_width": 0.0,
+      "src": "H6 Ladehöhe 1264 mm (Maxi, bare floor; 1261 with optional floor covering)"
+    }
+  ],
+  "cross_section_note": "Only max width 1614, width between arches 1230 and load height 1264 are published. Rear opening is 1234 wide, so the body narrows towards the rear portal; mid-load-space profile above the belt is guessed from the exterior (body width 1855 at the door handle).",
+  "exterior": {
+    "body_width": 1.855,
+    "roof_above_floor": 1.293,
+    "end_thickness": 0.06,
+    "note": "body_width W103 1855 mm 'Messstelle Türgriff' (Aufbaurichtlinie p.28), 2100 with mirrors. roof_above_floor = body height 1823 (Maxi, without rails) minus derived floor height 0.53. end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 0.99,
+    "x_rear": 1.79,
+    "x_centre": 1.39,
+    "length": 0.8,
+    "height": 0.25,
+    "intrusion": 0.192,
+    "note": "intrusion = (1614-1230)/2 (price list B1/B2). x_centre = rear axle: x=0 lies 1575 mm behind the front axle (side-view scaling of the SWB, 1163 mm from B-pillar to rear axle +215 mm Maxi wheelbase extension = 1378; floor-length check: 2150 floor ending ~0.24 m inside the 993 mm rear overhang gives 1395). Length and height are estimates from the 205/60 R16 / 215/55 R17 tyre (about 0.65 m diameter) plus travel clearance."
+  },
+  "sliding_door": {
+    "x_front": 0.03,
+    "x_rear": 0.866,
+    "head_height": 1.096,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0
+  },
+  "sliding_door_note": "Cargo Maxi sliding door 836 x 1096 mm (price list p.27; Aufbaurichtlinie p.29 lists both 836 and 846; ZA brochure says 846 x 1095). SWB 695/703 x 1096. Right-hand door standard, left optional. Front edge position (just behind the B-pillar) and the head height being measured from the load floor are assumptions.",
+  "rear_doors": {
+    "opening_width": 1.234,
+    "opening_height": 1.122,
+    "kind": "barn",
+    "load_sill_above_ground": 0.589,
+    "opening_angle_deg": [
+      180
+    ]
+  },
+  "rear_doors_note": "Standard Cargo: wing doors 1234 x 1122; optional tailgate 1234 x 1130 (price list p.27). Passenger Caddy/California: tailgate 1185 x 1122 (passenger price list p.45; trimmed sides). Ladekante H2 589 mm (Maxi). Opening angle 180 is the commonly advertised standard; not checked in a VW document.",
+  "weights": {
+    "gvw": 2300,
+    "kerb": 1590,
+    "payload": 710
+  },
+  "weights_note": "Cargo Maxi 2.0 TDI 75/90 kW 6-speed: GVW 2300, kerb 1590, payload 710-509 depending on equipment. Other ratings: 1.5 TSI 2250/1521-1550; 2.0 TDI DSG 2350/1620; 4MOTION 2400/1695. Roof load 100 kg.",
+  "spare_wheel": {
+    "location": "tyre repair kit standard; optional steel/alloy spare (price list option list 'Reserverad'; location not stated, probably under the rear floor)"
+  },
+  "floor_ribs": "Cargo floor is pressed steel with longitudinal ribs and lashing eyes (6 on the Cargo per VW marketing, positions not dimensioned). Optional rubber floor covering lowers the load height by 3 mm.",
+  "floor_height_note": "Floor above ground 0.53 is derived: body height 1823 minus Ladehöhe 1264 minus about 0.03 roof skin. The published Ladekante (sill) is 589 mm; VW states all heights +/-50 mm. If the floor is level with the sill, roof_height_centre leaves only 0.03 for the roof structure, so 0.53-0.59 is the honest range.",
+  "notes": "Camper versions: VW Caddy California Maxi (factory, Kombi body with tailgate and windows) and many aftermarket kits (Reimo, Ququq, Flowcamper) for the Cargo/Kombi Maxi. Front overhang 890, rear overhang 993 (1094 with towbar).",
+  "sources": {
+    "floor_length": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf); VW South Africa Caddy Cargo MY24 brochure p.10 'Loading dimensions' (https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/62243%20VW%20MY24%20Brochure%20Update%20Caddy%20Cargo%202023_8%20AUG%20(1).pdf); VW Aufbaurichtlinie Der Caddy, Aug 2024, p.29 (text extraction only: values listed without their codes; mapping done by matching the price-list values)",
+      "confidence": 0.85
+    },
+    "roof_height_centre": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf) (H6 Ladehöhe; height of the measuring point not stated)",
+      "confidence": 0.75
+    },
+    "load_volume": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf)",
+      "confidence": 0.8
+    },
+    "cross_section": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf) for 1614 / 1230 / 1264; the shape above the belt is an ESTIMATE",
+      "confidence": 0.4
+    },
+    "exterior.body_width": {
+      "src": "VW Aufbaurichtlinie Der Caddy (ab MJ 2021), Ausgabe August 2024, p.28 Basisdaten Caddy Cargo (body-builder guide; read via text extraction at https://www.manualslib.de/manual/1335691/Volkswagen-Der-Caddy-2021.html?page=28)",
+      "confidence": 0.9
+    },
+    "exterior.roof_above_floor": {
+      "src": "derived: VW Aufbaurichtlinie Der Caddy (ab MJ 2021), Ausgabe August 2024, p.28 Basisdaten Caddy Cargo (body-builder guide; read via text extraction at https://www.manualslib.de/manual/1335691/Volkswagen-Der-Caddy-2021.html?page=28) H100-B 1823 minus estimated floor height",
+      "confidence": 0.5
+    },
+    "exterior.end_thickness": {
+      "src": "guessed",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf) B1/B2 1230/1614",
+      "confidence": 0.8
+    },
+    "wheel_arches.x_centre": {
+      "src": "derived from VW Aufbaurichtlinie Der Caddy (ab MJ 2021), Ausgabe August 2024, p.28 Basisdaten Caddy Cargo (body-builder guide; read via text extraction at https://www.manualslib.de/manual/1335691/Volkswagen-Der-Caddy-2021.html?page=28) overhangs/wheelbase and side-view scaling, +/-0.05",
+      "confidence": 0.55
+    },
+    "wheel_arches.length_height": {
+      "src": "ESTIMATE from tyre size",
+      "confidence": 0.3
+    },
+    "sliding_door": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf); VW Aufbaurichtlinie Der Caddy, Aug 2024, p.29 (text extraction only: values listed without their codes; mapping done by matching the price-list values); VW South Africa Caddy Cargo MY24 brochure p.10 'Loading dimensions' (https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/62243%20VW%20MY24%20Brochure%20Update%20Caddy%20Cargo%202023_8%20AUG%20(1).pdf) (size); position ESTIMATE",
+      "confidence": 0.75
+    },
+    "rear_doors": {
+      "src": "VW Nutzfahrzeuge 'Der neue Caddy Cargo' Preisliste MY2021, p.27 Abmessungen table + drawing (https://professional.auto-motor-und-sport.de/static-download/news/8135901/Volkswagen-Nutzfahrzeuge-Der-Caddy-Cargo-Preisliste.pdf) (size, sill 589)",
+      "confidence": 0.85
+    },
+    "weights": {
+      "src": "same price list p.26 Gewichte",
+      "confidence": 0.85
+    },
+    "cab.overall": {
+      "src": "VW Aufbaurichtlinie Der Caddy (ab MJ 2021), Ausgabe August 2024, p.28 Basisdaten Caddy Cargo (body-builder guide; read via text extraction at https://www.manualslib.de/manual/1335691/Volkswagen-Der-Caddy-2021.html?page=28) (L101 2970, L103 4853, L104 890, L105 993, H100-B 1823, W103 1855)",
+      "confidence": 0.95
+    },
+    "cab.track": {
+      "src": "VW Aufbaurichtlinie Der Caddy (ab MJ 2021), Ausgabe August 2024, p.28 Basisdaten Caddy Cargo (body-builder guide; read via text extraction at https://www.manualslib.de/manual/1335691/Volkswagen-Der-Caddy-2021.html?page=28) W101.1/W101.2 at ET 47 (1570 / 1606)",
+      "confidence": 0.9
+    },
+    "cab.axles_x": {
+      "src": "derived, see wheel_arches.note",
+      "confidence": 0.55
+    },
+    "cab.floor_height_above_ground": {
+      "src": "derived, see floor_height_note",
+      "confidence": 0.45
+    },
+    "cab.profile": {
+      "src": "ESTIMATE scaled off the price-list side-view photo (p.27, SWB shown, 'nicht maßstabgerecht'): 6.12 mm/px horizontally from the 2755 wheelbase, 6.34 mm/px vertically from the 1819 height, Maxi = SWB cab + 215 mm wheelbase; +/-0.06 m",
+      "confidence": 0.4
+    },
+    "cab.interior": {
+      "src": "ESTIMATE: no drawing; typical compact-van geometry fitted to the scaled side view",
+      "confidence": 0.25
+    },
+    "unmapped_guideline_values": {
+      "src": "VW Aufbaurichtlinie Der Caddy, Aug 2024, p.29 (text extraction only: values listed without their codes; mapping done by matching the price-list values): Maxi column also lists 2001, 1233, 1201 (load lengths of 5-seat/FlexCab variants or a length at height; SWB counterparts 1648, 880, 848) and 1239/1237 (heights of other variants). Not used.",
+      "confidence": 0.3
+    }
+  },
+  "guessed": [
+    "Cross-section shape above the belt line (only 1614 max width, 1230 between arches and 1264 height are published)",
+    "Wheel arch length (0.80) and height (0.25); x from derived axle position +/-0.05",
+    "Sliding door front edge x (0.03) and that its 1096 height is from the load floor",
+    "Floor height above ground (0.53, range 0.53-0.59) and hence roof_above_floor",
+    "end_thickness",
+    "All cab points (photo scaling of a 'not to scale' brochure image +/-0.06; dashboard, steering wheel and seat are typical compact-van values)"
+  ],
+  "cab": {
+    "frame": "same as the file: x=0 partition/B-pillar line, y=0 load floor; y above ground = y + 0.53",
+    "overall": {
+      "length": 4.853,
+      "wheelbase": 2.97,
+      "front_overhang": 0.89,
+      "rear_overhang": 0.993,
+      "height": 1.823,
+      "width_body": 1.855,
+      "width_with_mirrors": 2.1,
+      "length_with_towbar": 4.954
+    },
+    "axles_x": {
+      "front": -1.575,
+      "rear": 1.395
+    },
+    "track": {
+      "front": 1.57,
+      "rear": 1.606
+    },
+    "floor_height_above_ground": {
+      "value": 0.53
+    },
+    "ground_clearance_min": {
+      "value": 0.159,
+      "src": "price list H1 (under engine shield), Maxi",
+      "confidence": 0.85
+    },
+    "windscreen": {
+      "base": [
+        -1.44,
+        0.55
+      ],
+      "top": [
+        -0.67,
+        1.18
+      ]
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.46,
+        "y": -0.28
+      },
+      "front_fascia_top_grille": {
+        "x": -2.44,
+        "y": 0.29
+      },
+      "bonnet_leading_edge": {
+        "x": -2.35,
+        "y": 0.36
+      }
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.17,
+      "rear_edge_x": 0.0
+    },
+    "dashboard": {
+      "rear_face_x": -1.15,
+      "top_y": 0.45
+    },
+    "steering_wheel_hub": {
+      "x": -0.95,
+      "y": 0.57
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.78,
+      "backrest_bottom_x": -0.28,
+      "cushion_top_y": 0.24,
+      "backrest_top": [
+        -0.1,
+        0.9
+      ]
+    }
+  }
+}

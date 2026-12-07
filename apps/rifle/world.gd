@@ -147,6 +147,7 @@ func start_round(at_level := level) -> void:
 	launched = 0
 	shots = 0
 	played = true
+	last = {}
 	clear_targets()
 	begin_stage(0)
 
@@ -160,6 +161,7 @@ func new_game() -> void:
 	played = false
 	phase = "idle"
 	stage = -1
+	last = {}
 	clear_targets()
 
 

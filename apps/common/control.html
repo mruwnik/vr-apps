@@ -24,13 +24,15 @@ input[type=number]{font:inherit;width:5em;background:#222;color:#eee;border:1px 
 p{color:#888;font-size:15px}
 </style></head><body>
 <h1 id="title"></h1>
-<div id="state" class="readout">…</div>
+<div id="workout" class="readout"></div>
 <img id="view" alt="live view">
-<details><summary class="readout">status</summary><div id="appstate" class="readout"></div></details>
+<details><summary class="readout">status</summary><div id="appstate" class="readout"></div><div id="state" class="readout">…</div></details>
 <div id="tabs" class="row"></div>
 <div id="tab"></div>
 <template id="general">
 <div class="row"><button data-q="/recenter">recenter</button><button data-q="/home">home</button></div>
+<p>recenter: puts the wearer back on the start spot, facing the way the app starts (also: hold menu) · home: lines the
+room up with the world, wherever the wearer stands</p>
 <label for="bright">brightness <output></output></label><input id="bright" type="range" min="0.05" max="1" step="0.01">
 <h2>room</h2>
 <p id="roomline">…</p>
@@ -47,6 +49,13 @@ p{color:#888;font-size:15px}
 const $ = s => document.querySelector(s);
 const get = async path => (await fetch(path)).json();
 const num = v => typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(2)) : Array.isArray(v) ? v.map(num).join(' ') : v;
+// As many decimals as the step has, then the unit (Settings.fmt in the HUD).
+const fmt = (v, step, unit) => {
+  let d = 0;
+  while (d < 4 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
+  return (+v).toFixed(d) + (unit ? ' ' + unit : '');
+};
+const shown = el => { el.labels[0].querySelector('output').textContent = fmt(el.value, +el.step || 0.01, el.dataset.unit); };
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 $('#title').textContent = document.title;
 
@@ -55,15 +64,16 @@ const slide = (el, send) => {
   let timer;
   el.onpointerdown = () => { held = el; };
   el.onpointerup = el.onchange = () => { held = null; };
-  el.oninput = () => { held = el; el.labels[0].querySelector('output').textContent = el.value; clearTimeout(timer); timer = setTimeout(() => send(el.value), 80); };
+  el.oninput = () => { held = el; shown(el); clearTimeout(timer); timer = setTimeout(() => send(el.value), 80); };
 };
-const setv = (el, v) => { if (el !== held) el.value = v; el.labels[0].querySelector('output').textContent = num(+v); };
+const setv = (el, v) => { if (el !== held) el.value = v; shown(el); };
 
 let state = {};
 const show = s => {
   // Another app took the port (switched from the HUD, the hub or restart.sh): load its page instead.
   if (state.name && s.name && s.name !== state.name) location.href = location.pathname === '/' ? '/' : '/' + s.name;
   state = s;
+  $('#workout').textContent = s.workout ? `${s.workout.zone} ${num(s.workout.met)} MET  ${num(s.workout.kcal)} kcal  ${num(s.workout.minutes)} min (/workout)` : '';
   $('#state').textContent = `head ${num(s.head)}  ${num(s.fps)} fps  origin ${num(s.x)} ${num(s.y)} ${num(s.z)} ${num(s.yaw)}°`;
   if ($('#bright')) setv($('#bright'), s.bright);
   if (s.app) $('#appstate').textContent = Object.entries(s.app).map(([k, v]) => `${k} ${num(v)}`).join('\n');
@@ -136,7 +146,7 @@ const control = (box, e, send = change) => {
   if (e.type === 'float' || e.type === 'int') {
     const id = 's-' + e.key;
     box.insertAdjacentHTML('beforeend', `<label for="${id}">${esc(label)} <output></output></label>` +
-      `<input id="${id}" type="range" min="${e.min}" max="${e.max}" step="${e.step || (e.type === 'int' ? 1 : 0.01)}">`);
+      `<input id="${id}" type="range" min="${e.min}" max="${e.max}" step="${e.step || (e.type === 'int' ? 1 : 0.01)}" data-unit="${esc(e.unit || '')}">`);
     const el = document.getElementById(id);
     slide(el, v => send(e.key, v));
     controls[e.key] = v => setv(el, v);
@@ -148,12 +158,13 @@ const control = (box, e, send = change) => {
   const options = e.type === 'bool' ? [true, false] : e.options;
   const buttons = options.map(o => {
     const b = document.createElement('button');
-    b.textContent = e.type === 'bool' ? `${label} ${o ? 'on' : 'off'}` : o;
+    b.textContent = e.type === 'bool' ? `${label} ${o ? 'on' : 'off'}` : e.names?.[o] ?? o;
     b.onclick = () => e.type === 'action' ? get(`/act?key=${encodeURIComponent(e.key)}&v=${encodeURIComponent(o)}`).then(show) : send(e.key, o);
     row.append(b);
     return [o, b];
   });
   box.append(row);
+  if (e.note) box.insertAdjacentHTML('beforeend', `<p class="note">${esc(e.note)}</p>`);
   controls[e.key] = v => buttons.forEach(([o, b]) => b.classList.toggle('on', o === v));
 };
 

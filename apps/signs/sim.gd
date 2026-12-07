@@ -13,6 +13,9 @@ const CIRCLE_POINTS := 48
 const CLOSED_STARTS := 8
 const CLOSED := ["shield", "frost"]
 const MIRRORED := ["bolt"]
+# Signs are drawn upright on a vertical plane, so a template only competes for strokes tilted less than this from it.
+# Unbounded, a V drawn right to left is a turned 7 and the two can't both be drawn either way.
+const MAX_TILT := deg_to_rad(60.0)
 
 static var defs: Dictionary = make_defs()
 
@@ -106,11 +109,18 @@ static func translate_to_origin(pts: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-static func normalize(pts: PackedVector2Array) -> PackedVector2Array:
+static func indicative_angle(pts: PackedVector2Array) -> float:
 	var r := resample(pts, N)
 	var c := centroid(r)
-	var indicative := atan2(c.y - r[0].y, c.x - r[0].x)
-	return translate_to_origin(scale_to_square(rotate_about_centroid(r, -indicative)))
+	return atan2(c.y - r[0].y, c.x - r[0].x)
+
+
+static func normalize(pts: PackedVector2Array) -> PackedVector2Array:
+	return translate_to_origin(scale_to_square(rotate_about_centroid(resample(pts, N), -indicative_angle(pts))))
+
+
+static func shape(sign: String, pts: PackedVector2Array) -> Dictionary:
+	return {"sign": sign, "points": normalize(pts), "angle": indicative_angle(pts)}
 
 
 static func path_distance(a: PackedVector2Array, b: PackedVector2Array) -> float:
@@ -160,6 +170,12 @@ static func mirrored(pts: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
+static func reversed(pts: PackedVector2Array) -> PackedVector2Array:
+	var out := pts.duplicate()
+	out.reverse()
+	return out
+
+
 # A closed shape can be started anywhere and drawn either way round.
 static func closed_variants(pts: PackedVector2Array) -> Array[PackedVector2Array]:
 	var ring := resample(pts, N + 1).slice(0, N)
@@ -169,21 +185,24 @@ static func closed_variants(pts: PackedVector2Array) -> Array[PackedVector2Array
 			var seq := PackedVector2Array()
 			for i in N + 1:
 				seq.append(ring[(k * N / CLOSED_STARTS + (-i if flip else i) + N) % N])
-			out.append(normalize(seq))
+			out.append(seq)
 	return out
 
 
-# `extra` maps a sign to trained, already normalised strokes.
+# An open sign can be drawn from either end.
+static func open_variants(sign: String) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = [defs[sign], reversed(defs[sign])]
+	if sign in MIRRORED:
+		out.append_array([mirrored(defs[sign]), reversed(mirrored(defs[sign]))])
+	return out
+
+
+# `extra` maps a sign to trained, already normalised strokes; their tilt is unknown, so they compete at any.
 static func template_set(extra := {}) -> Array:
 	var out := []
 	for sign: String in defs:
-		var shapes: Array[PackedVector2Array] = [normalize(defs[sign])]
-		if sign in CLOSED:
-			shapes = closed_variants(defs[sign])
-		if sign in MIRRORED:
-			shapes.append(normalize(mirrored(defs[sign])))
-		for s in shapes:
-			out.append({"sign": sign, "points": s})
+		for pts in closed_variants(defs[sign]) if sign in CLOSED else open_variants(sign):
+			out.append(shape(sign, pts))
 	for sign: String in extra:
 		for s: PackedVector2Array in extra[sign]:
 			out.append({"sign": sign, "points": s})
@@ -195,8 +214,11 @@ static func template_set(extra := {}) -> Array:
 # Best score per sign, highest first.
 static func recognize(stroke: PackedVector2Array, templates: Array) -> Array:
 	var cand := normalize(stroke)
+	var tilt := indicative_angle(stroke)
 	var best := {}
 	for t: Dictionary in templates:
+		if t.has("angle") and absf(angle_difference(tilt, t.angle)) > MAX_TILT:
+			continue
 		var score := 1.0 - distance_at_best_angle(cand, t.points) / HALF_DIAGONAL
 		best[t.sign] = maxf(best.get(t.sign, -1.0), score)
 	var ranked := best.keys().map(func(s: String) -> Dictionary: return {"sign": s, "score": best[s]})

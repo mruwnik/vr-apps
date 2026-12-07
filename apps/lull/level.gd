@@ -4,7 +4,13 @@ extends RefCounted
 # Level files (res://lull/levels/*.json): format in README.md. validate() lists every problem as "path: why".
 
 const FORMAT := "lull-level/1"
-const TRIGGERS := ["start", "time", "cleared", "zone", "any"]
+const TRIGGERS := ["start", "time", "cleared", "zone", "broken", "any"]
+const STATES := ["walk", "aim", "swing", "cool"]
+# The wearer: enemies that hold back (keep beyond CLOSE_M) need a gun in reach: one lying within REACH_M of the start, or a
+# gunner on the floor that comes within CLOSE_M, close enough to take it from. "gunless": true opts out. A design
+# rule checked over every shipped level by test_level.gd, not a format error: test levels are free to break it.
+const CLOSE_M := 1.2
+const REACH_M := 1.3
 
 
 static func read(path: String) -> Dictionary:
@@ -14,7 +20,7 @@ static func read(path: String) -> Dictionary:
 
 static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 	var c := LullCheck.new()
-	c.dict(l, "", ["format", "name", "floor", "player", "obstacles", "items", "waves"])
+	c.dict(l, "", ["format", "name", "floor", "player", "obstacles", "items", "waves", "board", "gunless"])
 	if l.get("format") != FORMAT:
 		c.fail("format", "must be \"%s\"" % FORMAT)
 	if c.dict(l.get("floor", {}), "floor", ["size"]):
@@ -22,6 +28,9 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 	if c.dict(l.get("player"), "player", ["at", "yaw"]):
 		c.vec(l.player, "at", "player", 2)
 		c.number(l.player, "yaw", "player", -INF, false)
+	c.flag(l, "gunless", "")
+	if l.has("board"):
+		c.vec(l, "board", "", 3)
 	var obstacles := c.list(l, "obstacles", "")
 	for i in obstacles.size():
 		var p := LullCheck.at("obstacles", i)
@@ -39,6 +48,10 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		c.one_of(items[i], "weapon", p, cat.weapons)
 		c.vec(items[i], "at", p, 3)
 		c.number(items[i], "yaw", p, -INF, false)
+	var obstacle_ids := {}
+	for o in obstacles:
+		if o is Dictionary and o.get("id", "") != "":
+			obstacle_ids[o.id] = true
 	var waves := c.list(l, "waves", "")
 	var ids := {}
 	for i in waves.size():
@@ -50,7 +63,7 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 		var p := LullCheck.at("waves", i)
 		if not c.dict(waves[i], p, ["id", "trigger", "delay", "spawns"]):
 			continue
-		trigger(c, waves[i].get("trigger"), p + ".trigger", ids)
+		trigger(c, waves[i].get("trigger"), p + ".trigger", ids, obstacle_ids)
 		c.number(waves[i], "delay", p, 0.0, false)
 		var spawns := c.list(waves[i], "spawns", p)
 		for j in spawns.size():
@@ -61,8 +74,8 @@ static func validate(l: Dictionary, cat: Dictionary) -> Array[String]:
 	return c.errors
 
 
-static func trigger(c: LullCheck, t: Variant, path: String, ids: Dictionary) -> void:
-	if not c.dict(t, path, ["on", "t", "wave", "at", "size", "of"]) or not c.one_of(t, "on", path, TRIGGERS):
+static func trigger(c: LullCheck, t: Variant, path: String, ids: Dictionary, obstacle_ids: Dictionary) -> void:
+	if not c.dict(t, path, ["on", "t", "wave", "at", "size", "of", "obstacle"]) or not c.one_of(t, "on", path, TRIGGERS):
 		return
 	match t.on:
 		"time":
@@ -72,21 +85,25 @@ static func trigger(c: LullCheck, t: Variant, path: String, ids: Dictionary) -> 
 		"zone":
 			c.vec(t, "at", path, 3)
 			c.vec(t, "size", path, 3, true)
+		"broken":
+			c.one_of(t, "obstacle", path, obstacle_ids)
 		"any":
 			var of := c.list(t, "of", path)
 			if of.is_empty():
 				c.fail(path + ".of", "needs at least one trigger")
 			for i in of.size():
-				trigger(c, of[i], LullCheck.at(path + ".of", i), ids)
+				trigger(c, of[i], LullCheck.at(path + ".of", i), ids, obstacle_ids)
 
 
 static func spawn(c: LullCheck, s: Variant, path: String, cat: Dictionary) -> void:
 	var ai_keys: Array = cat.ai.values().reduce(func(acc: Array, a: Dictionary) -> Array: return acc + a.keys(), [])
 	ai_keys = ai_keys.filter(func(k: String) -> bool: return k != "shield")
-	if not c.dict(s, path, ["body", "ai", "weapon", "at", "yaw"] + ai_keys):
+	if not c.dict(s, path, ["body", "ai", "weapon", "at", "yaw", "state", "state_s"] + ai_keys):
 		return
 	c.one_of(s, "body", path, cat.bodies)
-	c.vec(s, "at", path, 2)
+	c.vec(s, "at", path, 3 if s.get("at") is Array and s.at.size() == 3 else 2)
+	c.one_of(s, "state", path, STATES, false)
+	c.number(s, "state_s", path, 0.0, false)
 	c.number(s, "yaw", path, -INF, false)
 	var weapon_ok := c.one_of(s, "weapon", path, cat.weapons, false)
 	if not c.one_of(s, "ai", path, cat.ai):
@@ -113,3 +130,17 @@ static func cleared_waves(t: Variant) -> Array:
 	if t.get("on") == "cleared":
 		return [t.get("wave")]
 	return t.get("of", []).reduce(func(acc: Array, o: Variant) -> Array: return acc + cleared_waves(o), []) if t.get("on") == "any" else []
+
+
+# Every enemy comes to melee range, or a gun is to hand, or the level opts out (see CLOSE_M).
+static func gun_in_reach(l: Dictionary, cat: Dictionary) -> bool:
+	if l.get("gunless", false):
+		return true
+	var spawns: Array = l.waves.reduce(func(acc: Array, w: Dictionary) -> Array: return acc + w.spawns, [])
+	# One on a ledge never comes down, whatever its keep.
+	var comes_close := func(s: Dictionary) -> bool: return s.at.size() == 2 and s.get("keep", cat.ai[s.ai].keep) <= CLOSE_M
+	var start := Vector2(l.player.at[0], l.player.at[1])
+	var on_table: bool = l.get("items", []).any(func(i: Dictionary) -> bool:
+		return cat.weapons[i.weapon].has("gun") and Vector2(i.at[0], i.at[2]).distance_to(start) <= REACH_M)
+	var to_take := spawns.any(func(s: Dictionary) -> bool: return comes_close.call(s) and cat.weapons.get(s.get("weapon", ""), {}).has("gun"))
+	return on_table or to_take or spawns.all(comes_close)

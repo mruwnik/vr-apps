@@ -65,11 +65,11 @@ func add(parent: Node3D, n: MeshInstance3D, is_core := false) -> MeshInstance3D:
 
 
 func indigo() -> ShaderMaterial:
-	return BeatshotLook.mat(BeatshotLook.INDIGO, Color.BLACK, 0.0, 0.45)
+	return BeatshotLook.mat(BeatshotLook.INDIGO, Color.BLACK, 0.0, 1.6, BeatshotLook.MAGENTA.lerp(BeatshotLook.CREAM, 0.45))
 
 
 func band() -> ShaderMaterial:
-	return BeatshotLook.mat(hand_colour, hand_colour, 0.8)
+	return BeatshotLook.mat(hand_colour, hand_colour, 1.6)
 
 
 func build_drone() -> void:

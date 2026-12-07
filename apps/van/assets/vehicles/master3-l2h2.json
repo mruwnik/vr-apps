@@ -1,0 +1,267 @@
+{
+  "name": "Renault Master III L2H2 panel van, FWD (3682 mm wheelbase, H2 roof)",
+  "class": "large van",
+  "twins": [
+    "Nissan NV400 L2H2 FWD",
+    "Nissan Interstar L2H2 FWD (2021-2024)",
+    "Opel/Vauxhall Movano B L2H2 FWD (2010-2021)",
+    "Renault Trucks Master L2H2 FWD"
+  ],
+  "units": "metres",
+  "frame": "x=0 start of Renault's 'longueur utile' (cab partition line), +x rearward; y=0 load floor; z=0 centreline, +z sliding-door (right/kerb) side",
+  "status": "BROCHURE-LEVEL. No Renault body-builder guide was obtainable (Renault's converter portal needs a login; the Opel/Vauxhall Movano B conversion guidelines, which have the loading-area drawings, are blocked to automated download). All interior figures are Renault brochure table values; positions along x are derived from brochure overall dimensions and a scaled brochure drawing.",
+  "floor_length": 3.083,
+  "floor_length_at_belt": 3.03,
+  "floor_length_at_belt_note": "'longueur utile à 1,1 m' (Morocco 2023) = 'à 1 m du plancher' (Swiss 2018): same figure",
+  "load_volume": 10.8,
+  "roof_height_centre": 1.894,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.865,
+      "src": "guessed"
+    },
+    {
+      "y": 0.3,
+      "half_width": 0.878,
+      "src": "guessed"
+    },
+    {
+      "y": 0.9,
+      "half_width": 0.8825,
+      "src": "max width 1765 (largeur utile), height of widest point not published"
+    },
+    {
+      "y": 1.3,
+      "half_width": 0.872,
+      "src": "guessed"
+    },
+    {
+      "y": 1.6,
+      "half_width": 0.835,
+      "src": "guessed"
+    },
+    {
+      "y": 1.75,
+      "half_width": 0.765,
+      "src": "guessed"
+    },
+    {
+      "y": 1.84,
+      "half_width": 0.62,
+      "src": "guessed"
+    },
+    {
+      "y": 1.88,
+      "half_width": 0.4,
+      "src": "guessed"
+    },
+    {
+      "y": 1.894,
+      "half_width": 0.0,
+      "src": "hauteur utile 1894"
+    }
+  ],
+  "cross_section_note": "Only max width 1765 and height 1894 are published. Body 2070 wide, so walls average 0.15 m per side. Taper and roof shoulder are guessed from the rear-view silhouette (near-vertical sides, rounded shoulder).",
+  "exterior": {
+    "body_width": 2.07,
+    "roof_above_floor": 1.954,
+    "end_thickness": 0.05,
+    "note": "body_width 2070 without mirrors (2470 with). roof_above_floor = overall height 2499 - load sill min 545. end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 1.744,
+    "x_rear": 2.694,
+    "height": 0.26,
+    "intrusion": 0.193,
+    "x_centre": 2.219,
+    "length": 0.95
+  },
+  "wheel_arches_note": "Only the 1380 width between arches is published. Intrusion = (1765-1380)/2. Centred on the rear axle (wheelbase - 1.463); length 0.95 and height 0.26 (225/65R16, 0.70 m tyre, sill 0.545 above ground) are estimates.",
+  "sliding_door": {
+    "x_front": 0.0,
+    "x_rear": 1.27,
+    "head_height": 1.78,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0
+  },
+  "sliding_door_note": "Clear width 1270, height 1780 (L2/L3 H2). Front edge assumed at x=0 (opening starts just behind the B-pillar on the drawing). Left-hand sliding door is an option on Master III.",
+  "rear_doors": {
+    "opening_width": 1.58,
+    "opening_height": 1.82,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "load_sill_above_ground": 0.545,
+    "opening_angle_deg": [
+      180,
+      270
+    ],
+    "opening_width_upper": 1.577
+  },
+  "rear_doors_note": "Width 1580 measured 169 mm above the floor; upper entry 1577 (Swiss brochure). 'hauteur entrée' 1820. Load sill min/max 545/562 mm. 270 deg opening per Swiss brochure text.",
+  "weights": {
+    "gvw": 3500,
+    "kerb": 1971,
+    "payload": 1536
+  },
+  "tie_downs_note": "Brochure: up to 12 lashing rings; positions not published.",
+  "sources": {
+    "floor_length": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'longueur utile'; same in Renault Master brochure Suisse (Sept 2018, Phase 1/2), technical table p.~30: rear door entry upper 1577 / lower 1580, 'Hauteur avant sous pavillon à 14°' 1017, front overhang 842 (older bumper), https://cdn.group.renault.com/ren/ch/renault-new-cars/brochures/Renault_Master_BR_f.pdf (brochure)",
+      "confidence": 0.8
+    },
+    "floor_length_at_belt": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'longueur utile à 1,1 m'",
+      "confidence": 0.8
+    },
+    "cross_section.max_width_and_height": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'largeur utile 1765', 'hauteur utile 1894'",
+      "confidence": 0.8
+    },
+    "cross_section.shape": {
+      "src": "estimate",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'largeur entre les passages de roues 1380'; derived (1765-1380)/2",
+      "confidence": 0.75
+    },
+    "wheel_arches.x": {
+      "src": "estimate: centred on rear axle, axle x from x=0 derived: rear door outer skin = rear axle + 1024 rear overhang - ~0.11 bumper protrusion (drawing) - ~0.05 door; minus 'longueur utile' gives load start 1.463 m behind the front axle, 0.06 m behind the drawn B-pillar rear edge (1.40 m)",
+      "confidence": 0.45
+    },
+    "wheel_arches.length_height": {
+      "src": "estimate from tyre size and floor height",
+      "confidence": 0.3
+    },
+    "sliding_door": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'porte latérale coulissante' 1270 x 1780; x_front estimate",
+      "confidence": 0.75
+    },
+    "rear_doors": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'porte arrière' width at 169 mm 1580, 'hauteur entrée' 1820, 'seuil de chargement'; Renault Master brochure Suisse (Sept 2018, Phase 1/2), technical table p.~30: rear door entry upper 1577 / lower 1580, 'Hauteur avant sous pavillon à 14°' 1017, front overhang 842 (older bumper), https://cdn.group.renault.com/ren/ch/renault-new-cars/brochures/Renault_Master_BR_f.pdf (brochure)",
+      "confidence": 0.8
+    },
+    "weights": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'poids et charges fourgon traction', 3.5 t: MVODM mini (kerb, 90% fuel, no driver) and charge utile maxi; 3.3 t rating also offered for L2",
+      "confidence": 0.8
+    },
+    "exterior": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) overall width 2070/2470, heights L2H2 2499; roof_above_floor derived",
+      "confidence": 0.7
+    },
+    "cab.overall": {
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) drawing dims 869 / 3682 / 1024, L 5575, track 1750/1730",
+      "confidence": 0.8
+    },
+    "cab.axles_x": {
+      "src": "x=0 derived: rear door outer skin = rear axle + 1024 rear overhang - ~0.11 bumper protrusion (drawing) - ~0.05 door; minus 'longueur utile' gives load start 1.463 m behind the front axle, 0.06 m behind the drawn B-pillar rear edge (1.40 m)",
+      "confidence": 0.5
+    },
+    "cab.profile": {
+      "src": "scaled off the side-view drawing in Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure); L1H1 silhouette, 5.54 mm/px horizontal (5075 mm overall), 5.84 mm/px vertical (2307 mm height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "cab.interior": {
+      "src": "estimate (no drawing of dashboard, wheel or seat)",
+      "confidence": 0.25
+    }
+  },
+  "guessed": [
+    "cross_section shape (only max width 1765 and height 1894 are published)",
+    "wheel arch x (centred on the rear axle), length 0.95 and height 0.26",
+    "x=0 relative to the front axle (1.463 m, derived from overall length, overhang and load length with a guessed 0.16 m for door and bumper)",
+    "sliding door front edge at x=0",
+    "end_thickness",
+    "cab profile points scaled off a small brochure render (+/-0.05 m)",
+    "dashboard, steering wheel hub and driver seat positions"
+  ],
+  "cab": {
+    "frame": "same as the file; y above ground = y + 0.545",
+    "overall": {
+      "length": 5.575,
+      "wheelbase": 3.682,
+      "front_overhang": 0.869,
+      "rear_overhang": 1.024,
+      "height": 2.499,
+      "width_body": 2.07,
+      "width_with_mirrors": 2.47
+    },
+    "axles_x": {
+      "front": -1.463,
+      "rear": 2.219
+    },
+    "track": {
+      "front": 1.75,
+      "rear": 1.73
+    },
+    "floor_height_above_ground": {
+      "value": 0.545,
+      "src": "rear load sill min, Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure)",
+      "confidence": 0.75
+    },
+    "ground_clearance_min": {
+      "value": 0.174,
+      "src": "Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure) 'garde au sol mini'",
+      "confidence": 0.8
+    },
+    "windscreen": {
+      "base": [
+        -1.54,
+        0.94
+      ],
+      "top": [
+        -0.79,
+        1.62
+      ],
+      "src": "scaled off the side-view drawing in Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure); L1H1 silhouette, 5.54 mm/px horizontal (5075 mm overall), 5.84 mm/px vertical (2307 mm height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.316,
+        "y": -0.224
+      },
+      "front_fascia_top_grille": {
+        "x": -2.3,
+        "y": 0.62
+      },
+      "bonnet_leading_edge": {
+        "x": -2.18,
+        "y": 0.92
+      },
+      "src": "scaled off the side-view drawing in Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure); L1H1 silhouette, 5.54 mm/px horizontal (5075 mm overall), 5.84 mm/px vertical (2307 mm height), +/-0.05 m",
+      "confidence": 0.45
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.18,
+      "rear_edge_x": -0.06,
+      "src": "scaled off the side-view drawing in Renault Master (Phase 2, 2019+) brochure Maroc 'ct-mobile-master-21072023', p.5 '04. dimensions fourgon traction' drawing + 'dimensions intérieures fourgon traction (mm)' and 'poids et charges' tables, https://cdn.group.renault.com/ren/ma/ebrochure-2023/master/ct-mobile-master-21072023.pdf (brochure); L1H1 silhouette, 5.54 mm/px horizontal (5075 mm overall), 5.84 mm/px vertical (2307 mm height), +/-0.05 m",
+      "confidence": 0.5
+    },
+    "dashboard": {
+      "rear_face_x": -1.15,
+      "top_y": 0.95,
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "steering_wheel_hub": {
+      "x": -0.95,
+      "y": 0.85,
+      "src": "estimate",
+      "confidence": 0.25
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.75,
+      "backrest_bottom_x": -0.25,
+      "cushion_top_y": 0.45,
+      "backrest_top": [
+        -0.12,
+        1.2
+      ],
+      "src": "estimate",
+      "confidence": 0.25
+    }
+  }
+}

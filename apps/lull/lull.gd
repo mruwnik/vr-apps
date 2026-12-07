@@ -10,6 +10,7 @@ const LOGGED := ["hit", "kill", "sever", "dead", "clear", "shatter", "wave", "sc
 const PULSE_S := {"shot": 0.04, "deflect": 0.05, "grab": 0.02, "parry": 0.08}
 # Weakest hit pulse, as a share of full strength.
 const HIT_PULSE_MIN := 0.15
+const CLEAR_BEAT_S := 0.8
 
 @onready var view: Node3D = $View
 
@@ -18,6 +19,14 @@ var clock := LullClock.new()
 var meter := LullMeter.new()
 var board := Label3D.new()
 var last := {}
+var veil := LullVeil.new()
+# The campaign being played, or null in free play (the "level" setting).
+var run: LullCampaign = null
+var chosen_level := ""
+# The end of this attempt (death or clear) has been acted on.
+var settled := false
+# Real seconds since the scene was cleared: a beat to see the last one fall before the wipe.
+var cleared_for := 0.0
 
 
 static func levels() -> Array:
@@ -28,6 +37,7 @@ func schema() -> Array:
 	var names := levels()
 	return [
 		{"key": "game", "type": "action", "options": ["restart"], "label": "game"},
+		{"key": "play", "type": "action", "options": play_options(), "label": "campaign (scenes once unlocked)"},
 		{"key": "level", "type": "choice", "default": "first_light" if "first_light" in names else names[0], "options": names, "label": "level"},
 		{"key": "time_min", "type": "float", "default": 0.04, "min": 0.0, "max": 0.5, "step": 0.01, "label": "time when still", "group": "time"},
 		{"key": "time_max", "type": "float", "default": 1.0, "min": 0.2, "max": 2.0, "step": 0.05, "label": "time when moving", "group": "time"},
@@ -38,6 +48,7 @@ func schema() -> Array:
 		{"key": "rise_s", "type": "float", "default": 0.05, "min": 0.0, "max": 1.0, "step": 0.01, "label": "speed-up smoothing s", "group": "time"},
 		{"key": "fall_s", "type": "float", "default": 0.25, "min": 0.0, "max": 2.0, "step": 0.05, "label": "slow-down smoothing s", "group": "time"},
 		{"key": "throw_gain", "type": "float", "default": 1.5, "min": 0.5, "max": 3.0, "step": 0.1, "label": "throw speed x", "group": "play"},
+		{"key": "throw_floor", "type": "float", "default": 0.3, "min": 0.0, "max": 1.0, "step": 0.05, "label": "time while a throw flies, at least", "group": "play"},
 		{"key": "aim_assist_deg", "type": "float", "default": 2.5, "min": 0.0, "max": 6.0, "step": 0.5, "label": "aim assist °", "group": "play"},
 		{"key": "reload_s", "type": "float", "default": 1.0, "min": 0.2, "max": 4.0, "step": 0.1, "label": "reload s (real time)", "group": "play"},
 		{"key": "fire_cooldown_s", "type": "float", "default": 0.12, "min": 0.03, "max": 1.0, "step": 0.01, "label": "gun cooldown s (real time)", "group": "play"},
@@ -48,20 +59,29 @@ func schema() -> Array:
 	]
 
 
+# Each campaign, then its scenes.
+static func play_options() -> Array:
+	return LullCampaign.names().reduce(func(acc: Array, n: String) -> Array:
+		return acc + [n] + LullCampaign.read(n).scenes.map(func(s: Dictionary) -> String: return s.level), [])
+
+
 func _ready() -> void:
 	super()
+	holds_pistols = true
 	view.build(world)
 	add_board()
 	declare(schema())
 	var hands: Hands = get_tree().get_first_node_in_group("hands")
 	hands.grab.connect(on_trigger)
-	rig.button.connect(func(hand: XRController3D, action: String) -> void:
-		if action == "grab_click":
-			world.release(rig.side(hand)))
 	rig.step.connect(func(_hand: XRController3D, _dir: Vector2) -> void:
-		if world.over != "":
+		if world.over != "clear" or (run and not run.finished()):
+			return
+		if run:
+			play(run.name)
+		else:
 			restart())
 	rig.on_home = func() -> void: rig.recenter()
+	rig.camera.add_child(veil)
 	http.route("/lull/do", remote)
 
 
@@ -83,13 +103,20 @@ func _physics_process(delta: float) -> void:
 	last.head = room_head
 	last.left = poses.left
 	last.right = poses.right
-	var scale := clock.update(delta, head_speed, hand_speed)
+	var scale := clock.update(delta, head_speed, hand_speed, LullClock.throw_in_flight(world.items))
 	world.set_player(head, poses.left, poses.right)
+	# The grip lets go on its press, polled so the puppet's grip works too.
+	for side in poses:
+		var grip: bool = rig.pressed(rig.left if side == "left" else rig.right, "grab_click")
+		if grip and not last.get(side + "_grip", false):
+			world.release(side)
+		last[side + "_grip"] = grip
 	world.step(delta * scale, delta)
 	for e in world.events:
 		react(e)
 	view.sync(world, world.events, delta * scale, delta, scale)
 	world.events.clear()
+	settle(delta)
 	meter.show_scale(scale)
 	refresh_board(scale)
 
@@ -124,6 +151,7 @@ func apply_settings() -> void:
 	clock.gamma = v.gamma
 	clock.hand_weight = v.hand_weight
 	clock.rise_s = v.rise_s
+	clock.throw_floor = v.throw_floor
 	clock.fall_s = v.fall_s
 	world.fire_cooldown_s = v.fire_cooldown_s
 	world.throw_gain = v.throw_gain
@@ -133,7 +161,9 @@ func apply_settings() -> void:
 	place_meter(v.meter)
 	view.drain = v.desaturate
 	view.set_quality(v.quality)
-	if world.level.is_empty() or world.level.get("file", "") != v.level:
+	if world.level.is_empty() or chosen_level != v.level:
+		chosen_level = v.level
+		run = null
 		restart()
 
 
@@ -144,19 +174,61 @@ func place_meter(side: String) -> void:
 		(rig.left if side == "left" else rig.right).add_child(meter)
 
 
-func act(key: String, _value: String) -> void:
+func act(key: String, value: String) -> void:
 	if key == "game":
 		restart()
+	elif key == "play":
+		play(value)
+
+
+# A campaign from its first scene, or one of its scenes once unlocked (the run goes on from there).
+func play(what: String) -> void:
+	for n in LullCampaign.names():
+		var c := LullCampaign.new(n)
+		var i: int = c.def.scenes.map(func(s: Dictionary) -> String: return s.level).find(what)
+		if n != what and i < 0:
+			continue
+		if not c.can_start(maxi(i, 0)):
+			print("lull scene %s is locked" % what)
+			return
+		run = c
+		run.start(maxi(i, 0))
+		veil.wipe(run.scene().line, restart)
+		return
+
+
+# Death restarts the scene at once; a clear, after a beat, wipes to the next scene of a campaign or ends it.
+func settle(delta: float) -> void:
+	if world.over == "" or settled or veil.busy():
+		return
+	if world.over == "dead":
+		settled = true
+		if run:
+			run.died()
+		veil.wipe("", restart, 0.15, 0.1, 0.35)
+		return
+	cleared_for += delta
+	if run == null or cleared_for < CLEAR_BEAT_S:
+		return
+	settled = true
+	run.cleared(world.score)
+	print("lull campaign %s scene %d cleared, score %d" % [run.name, run.index, world.score])
+	if run.finished():
+		veil.wipe(run.def.get("outro", ""), func() -> void: pass, 0.5, 1.2, 0.8)
+	else:
+		veil.wipe(run.scene().line, restart)
 
 
 func restart() -> void:
-	var path := LEVEL_DIR.path_join(settings.values.level + ".json")
+	var path := run.path() if run else LEVEL_DIR.path_join(settings.values.level + ".json")
 	var l := LullLevel.read(path)
 	var errs := LullLevel.validate(l, LullCatalog.shared())
 	if not errs.is_empty():
 		push_error("lull: %s does not validate: %s" % [path, errs])
 		return
-	l.file = settings.values.level
+	l.file = path.get_file().get_basename()
+	settled = false
+	cleared_for = 0.0
 	world.load_level(l)
 	view.build(world)
 	rig.spawn = world.spawn_point()
@@ -165,7 +237,8 @@ func restart() -> void:
 
 
 func status() -> Dictionary:
-	return {"level": world.level.get("name", ""), "time": snappedf(clock.scale, 0.01), "over": world.over,
+	return {"level": world.level.get("name", ""), "campaign": "%s %d/%d" % [run.def.name, run.index + 1, run.size()] if run and not run.finished() else "-",
+			"unlocked": "%d / %d" % [run.unlocked, run.size()] if run else "-", "time": snappedf(clock.scale, 0.01), "over": world.over,
 			"score": world.score, "kills": world.kills, "misses": world.misses,
 			"alive": world.alive().size(), "waves": "%d / %d" % [world.waves.filter(func(w: Dictionary) -> bool: return w.spawned).size(), world.waves.size()],
 			"held": "%s / %s" % [world.hands.left.item.get("weapon", "-"), world.hands.right.item.get("weapon", "-")],
@@ -204,8 +277,14 @@ func refresh_board(scale: float) -> void:
 	var tally := "score %d   %d down, %d missed" % [w.score, w.kills, w.misses]
 	match w.over:
 		"dead":
-			line = "struck down\n%s\npad or stick: again" % tally
+			line = "struck down\n%s" % tally
 		"clear":
-			line = "all still\n%s\npad or stick: again" % tally
-	board.text = "LULL  %s\n%s" % [w.level.get("name", ""), line]
-	board.global_transform = rig.spawn * Transform3D(Basis(Vector3.UP, atan2(-BOARD_AT.x, -BOARD_AT.z)), BOARD_AT)
+			line = "all still\n%s%s" % [tally, "" if run and not run.finished() else "\npad or stick: again"]
+	var title := "LULL  %s" % w.level.get("name", "")
+	if run and run.finished():
+		title = "%s\n%s" % [run.def.name.to_upper(), run.summary()]
+	elif run:
+		title = "%s  %d/%d  %s" % [run.def.name.to_upper(), run.index + 1, run.size(), w.level.get("name", "")]
+	board.text = "%s\n%s" % [title, line]
+	var at: Vector3 = LullGeom.vec3(w.level.board) if w.level.has("board") else BOARD_AT
+	board.global_transform = rig.spawn * Transform3D(Basis(Vector3.UP, atan2(-at.x, -at.z)), at)

@@ -1,0 +1,60 @@
+{
+	"format": "lull-level/1",
+	"name": "The Press Hall",
+	"floor": {"size": [16, 16]},
+	"player": {"at": [0, 0], "yaw": 0},
+	"obstacles": [
+		{"kind": "solid", "at": [0, 0, -0.75], "size": [1.4, 0.8, 0.5], "id": "table"},
+		{"kind": "solid", "at": [0, 0, -5.5], "size": [3.0, 2.6, 1.4], "id": "press"},
+		{"kind": "crate", "at": [-1.7, 0, -1.6], "size": [0.8, 0.8, 0.8], "yaw": 10},
+		{"kind": "crate", "at": [-1.7, 0.8, -1.6], "size": [0.7, 0.7, 0.7], "yaw": 35},
+		{"kind": "crate", "at": [1.8, 0, -2.2], "size": [0.8, 0.8, 0.8], "yaw": -20},
+		{"kind": "crate", "at": [-2.8, 0, -4.4], "size": [0.9, 0.9, 0.9], "yaw": 5},
+		{"kind": "crate", "at": [2.9, 0, -4.0], "size": [0.9, 0.9, 0.9], "yaw": 30},
+		{"kind": "crate", "at": [2.9, 0.9, -4.0], "size": [0.8, 0.8, 0.8]},
+		{"kind": "crate", "at": [1.5, 0, 2.0], "size": [0.7, 0.7, 0.7], "yaw": 15}
+	],
+	"items": [
+		{"weapon": "blade", "at": [0.15, 0.82, -0.65], "yaw": 95},
+		{"weapon": "club", "at": [-0.3, 0.84, -0.88], "yaw": 70},
+		{"weapon": "pistol", "at": [0.5, 0.83, -0.66], "yaw": 80},
+		{"weapon": "brick", "at": [-0.55, 0.85, -0.65], "yaw": 0}
+	],
+	"waves": [
+		{
+			"id": "windup",
+			"trigger": {"on": "start"},
+			"delay": 0.0,
+			"spawns": [
+				{"body": "human", "ai": "brawler", "weapon": "club", "at": [-1.3, -0.5], "yaw": -110, "state": "aim", "state_s": 1.5},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.6, -6.0], "yaw": 180, "keep": 6.0, "state": "aim", "state_s": 1.2}
+			]
+		},
+		{
+			"id": "flank",
+			"trigger": {"on": "cleared", "wave": "windup"},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [-4.5, -2.0], "yaw": -90},
+				{"body": "human", "ai": "brawler", "weapon": "spear", "at": [4.5, -1.0], "yaw": 90},
+				{"body": "human", "ai": "brawler", "weapon": "club", "at": [0.5, -7.5], "yaw": 180}
+			]
+		},
+		{
+			"id": "bales",
+			"trigger": {
+				"on": "any",
+				"of": [
+					{"on": "cleared", "wave": "flank"},
+					{"on": "time", "t": 16}
+				]
+			},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-2.6, -6.8], "yaw": 180, "keep": 5.5},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [3.6, -6.4], "yaw": 180, "keep": 5.5},
+				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [0.0, 5.0], "yaw": 0}
+			]
+		}
+	]
+}

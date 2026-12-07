@@ -12,8 +12,13 @@ const SHOULDER_R := 0.16
 const SHOULDER_STEADY := 0.35
 const SWAY_RATE := 5.0
 const SETTLE_S := 0.15
+const HOWTO := """HOW TO SHOOT
+Trigger hand: the wand's handle is the pistol grip.
+Front hand on the fore-end steadies the rifle.
+Bolt: grab the knob, pull it back, let go.
+Empty: hold the front hand under the magazine.
+Both triggers or the START gong: start a round."""
 const SCHEMA := [
-	{"key": "game", "type": "action", "options": ["start round", "skip stage", "new game", "auto shot"], "label": "game"},
 	{"key": "trigger_hand", "type": "choice", "default": "right", "options": ["right", "left"], "label": "trigger hand", "group": "rifle"},
 	{"key": "sights", "type": "choice", "default": "irons", "options": ["irons", "scope"], "label": "sights", "group": "rifle"},
 	{"key": "power", "type": "float", "default": 4.0, "min": 2.0, "max": 8.0, "step": 0.5, "label": "scope power x", "group": "rifle"},
@@ -37,10 +42,13 @@ var gun: RifleGun
 var atmosphere: RifleAtmosphere
 var board := Label3D.new()
 var board_age := 0.0
+var empty_tag := Label3D.new()
+var game: GameFlow
+var howto := HowToCard.new(HOWTO)
 
 var theta := 0.0
 var frame := Transform3D.IDENTITY
-var offset := RifleFrame.default_offset()
+var offset := RifleFrame.default_offset(PistolPose.DEFAULT_DEG)
 # What the front hand is doing: free, support, bolt, reload.
 var front_state := "free"
 var front_held := false
@@ -60,11 +68,19 @@ func _ready() -> void:
 	add_child(atmosphere)
 	view.build(world)
 	add_board()
+	add_empty_tag()
+	add_child(howto)
+	howto.face_from(Vector3(1.1, 1.45, -1.0))
 	http.route("/shoot", shoot_route)
 	http.route("/aim", func(_q: Dictionary) -> Dictionary: return auto_shot())
 	http.route("/sight", sight_pose)
 	http.route("/still", still, "image/jpeg")
-	declare(SCHEMA + [RifleAtmosphere.setting(), RifleAtmosphere.quality_setting()])
+	declare([GameFlow.action(["skip stage", "auto shot"])] + SCHEMA + [RifleAtmosphere.setting(), RifleAtmosphere.quality_setting(), HowToCard.SETTING])
+	game = GameFlow.adopt(self, "start the round")
+	game.started.connect(start_round)
+	game.stopped.connect(func() -> void:
+		world.new_game()
+		reload())
 	view.warm_up()
 
 
@@ -75,6 +91,8 @@ func apply_settings() -> void:
 	theta = RifleSim.zero_angle(RifleFrame.sight_y(v.sights == "scope") - RifleFrame.BORE_Y, v.zero_m, v.muzzle_ms)
 	if action.kind != v.action:
 		action = RifleAction.new(v.action)
+	if front_state != "support":
+		offset = RifleFrame.default_offset(v.pistol_grip_deg)
 	build_gun()
 	view.tracers = v.tracers
 	view.sound.volume = v.volume
@@ -82,6 +100,7 @@ func apply_settings() -> void:
 	atmosphere.select(v.sky)
 	var q := atmosphere.set_quality(v.quality, get_viewport())
 	gun.set_scope_resolution([384, 512, 768][q])
+	howto.visible = v.howto
 	refresh_board()
 
 
@@ -98,25 +117,29 @@ func build_gun() -> void:
 
 
 func act(key: String, value: String) -> void:
-	if key != "game":
+	if game.act(key, value) or key != "game":
+		refresh_board()
 		return
 	match value:
-		"start round":
-			world.start_round()
 		"skip stage":
 			if world.phase == "stage":
 				world.end_stage()
-		"new game":
-			world.new_game()
 		"auto shot":
 			auto_shot()
 	refresh_board()
 
 
+# Both triggers or the START gong; the gong starts the round in the world, so the flow only follows.
+func start_round() -> void:
+	if world.phase == "idle":
+		world.start_round()
+	reload()
+
+
 func status() -> Dictionary:
-	return {"level": world.level, "phase": world.phase, "stage": RifleWorld.STAGES[world.stage] if world.stage >= 0 else "-",
+	return game.status().merged({"level": world.level, "phase": world.phase, "stage": RifleWorld.STAGES[world.stage] if world.stage >= 0 else "-",
 			"score": world.score, "best": world.best, "hits": "%d / %d" % [world.hits, world.launched], "shots": world.shots,
-			"rounds": action.rounds(), "hold": hold_name(), "front": front_state}.merged(atmosphere.status())
+			"ammo": action.rounds(), "hold": hold_name(), "front": front_state}).merged(atmosphere.status())
 
 
 func hold_name() -> String:
@@ -166,7 +189,7 @@ func hold(delta: float) -> void:
 		front_state = "free"
 	if front_state == "support":
 		settle = minf(settle + delta / SETTLE_S, 1.0)
-		var held_by_both := RifleFrame.two_hand(r, f)
+		var held_by_both := RifleFrame.two_hand(r, f, settings.values.pistol_grip_deg)
 		var kept := RifleFrame.one_hand(r, offset)
 		frame = Transform3D(kept.basis.orthonormalized().slerp(held_by_both.basis, smoothstep(0.0, 1.0, settle)), held_by_both.origin)
 		offset = RifleFrame.offset_from(r, frame)
@@ -189,6 +212,8 @@ func hold(delta: float) -> void:
 	sway_t += delta
 	frame = RifleFrame.swayed(frame, RifleSim.sway(sway_t, sway_amp))
 	gun.global_transform = frame
+	empty_tag.visible = action.rounds() == 0 and front_state != "reload"
+	empty_tag.global_position = frame * (RifleFrame.MAG + Vector3(0, -0.1, 0))
 
 
 func grasp(local: Vector3) -> void:
@@ -205,7 +230,7 @@ func grasp(local: Vector3) -> void:
 # Near the fore-end as drawn, or as it would be in the wand's own pose: an odd one-hand pose left over from a
 # brushed support never locks the front hand out.
 func on_fore_end(r: Transform3D, local: Vector3, palm: Vector3) -> bool:
-	var natural := (RifleFrame.one_hand(r, RifleFrame.default_offset())).affine_inverse() * palm
+	var natural := (RifleFrame.one_hand(r, RifleFrame.default_offset(settings.values.pistol_grip_deg))).affine_inverse() * palm
 	return RifleFrame.on_fore_end(local, RifleFrame.SUPPORT_R) or RifleFrame.on_fore_end(natural, RifleFrame.SUPPORT_R)
 
 
@@ -269,14 +294,25 @@ func feel(e: Dictionary) -> void:
 	match e.kind:
 		"hit":
 			buzz(rear(), 0.3, 0.02)
+			if settings.values.howto:
+				settings.change({"howto": false})
 		"stage":
-			action.refill()
-			gun.set_bolt(action.bolt)
+			if game.state != "playing":
+				game.start()
+			reload()
 			print("rifle stage %s level %d (%d targets)" % [e.name, e.level, e.count])
 		"round_end":
+			reload()
+			game.finish("round over: %d of %d" % [e.hits, e.count])
 			print("rifle round end: score %d, %d of %d, level %d%s" % [e.score, e.hits, e.count, e.level, " (level up)" if e.up else ""])
 		"near":
 			print("rifle near %s: lead %.2f m, rise %.2f m" % [e.target, e.lead, e.off.y])
+
+
+# A full magazine for every stage and between rounds: running dry is for within a stage.
+func reload() -> void:
+	action.refill()
+	gun.set_bolt(action.bolt)
 
 
 # --- headless ---
@@ -339,16 +375,34 @@ func add_board() -> void:
 	panel.add_child(board)
 
 
+func add_empty_tag() -> void:
+	empty_tag.text = "empty: hold front hand here"
+	empty_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	empty_tag.font_size = 32
+	empty_tag.outline_size = 8
+	empty_tag.pixel_size = 0.0007
+	empty_tag.modulate = Color(1.0, 0.8, 0.4)
+	empty_tag.visible = false
+	add_child(empty_tag)
+
+
+func ammo_line() -> String:
+	if action.rounds() == 0 and front_state != "reload":
+		return "EMPTY: hold the front hand\nunder the magazine"
+	var bolt := action.kind == "bolt" and not action.chambered and action.mag > 0
+	return "ammo %d+%d%s" % [action.mag, 1 if action.chambered else 0, "  (work the bolt)" if bolt else ""]
+
+
 func refresh_board() -> void:
 	var lines := ["RANGE   level %d" % world.level, "score %d   best %d" % [world.score, world.best]]
 	match world.phase:
 		"idle":
-			lines.append("shoot the START gong" if not world.played else "round over: %d of %d\nshoot the gong to go again" % [world.hits, world.launched])
+			lines.append("both triggers or the START gong" if not world.played else "round over: %d of %d\nboth triggers or the gong again" % [world.hits, world.launched])
 		"stage":
 			lines.append("%s   %d / %d" % [RifleWorld.STAGES[world.stage].to_upper(), world.stage_hits, world.stage_count])
 		"break":
 			lines.append("next: %s" % RifleWorld.STAGES[world.stage + 1].to_upper())
-	lines.append("rounds %d%s" % [action.rounds(), "  (bolt!)" if action.kind == "bolt" and not action.chambered and action.mag > 0 else ""])
+	lines.append(ammo_line())
 	if world.last.has("lead"):
 		lines.append("last: " + RifleWorld.miss_words(world.last))
 	elif world.last.has("points"):

@@ -3,11 +3,11 @@
 Rhythm melee: both wands are blades (ember orange left, tide cyan right); cut blocks along their arrows, duck ceilings, lean out of walls, avoid bombs.
 
 - `sim.gd` geometry, judging, map checker. `swing.gd` blade motion. `world.gd` game state, no nodes. `blade.gd`, `view.gd`, `slash.gd` scene side.
-- Look ("eclipse"): `stage.gd` sky, sea, obelisks, ridges, causeway (beat uniforms set once a frame), `view.gd` blocks/bombs/slabs, `fx.gd` cut halves, sparks, flash, `trail.gd` blade ribbon; shapes are drawn in the `*.gdshader`s, no textures. Effects setting `lean` drops glow, sparks and trails. `/showcase?z=-4[&cut=1&age=0.1][&off=1]` lays out every arrow in both hands, a bomb and a wall for snapshots.
+- Look ("eclipse"): `stage.gd` sky, sea, obelisks, ridges, causeway (beat uniforms set once a frame), `view.gd` blocks/bombs/slabs, `fx.gd` cut halves, sparks, flash, `trail.gd` blade ribbon; shapes are drawn in the `*.gdshader`s, no textures. Graphics setting `low` drops glow, sparks and trails. `/showcase?z=-4[&cut=1&age=0.1][&off=1]` lays out every arrow in both hands, a bomb and a wall for snapshots.
 - Maps: one per song and difficulty, see "Adding songs" below.
 - Flow: `tools/slashflow.py <map>` models where each hand ends after each cut and flags transitions that need a wind-up, a jump, a crossover, a backhand or an impossible stack. The generator only places cuts it passes; the app shows the selected song's result in status (`flow`) and lists every flag at `/flow?song=&difficulty=&strict=` (strictness defaults to the map's own).
 - Stand line: the floor pad marks the head plane the beat is timed to (blocks reach `HIT_Z` in front of it on the beat). "beat timed to" = where you stand when play starts (default) or the room centre. It turns red and the board and status say which way to step when the head is more than 15 cm off in z (25 ms at 6 m/s) or 25 cm sideways.
-- Play/stop and settings are on the page (`/act?key=game&v=play`, `/settings?song=`). Headless instruments: `/head?x=&y=&z=` (`clear=1`), `/cut?hand=&from=&to=&ms=` or `/cut?next=1` (swing through the next block).
+- Both triggers held start the song (common README "Start and restart"); start/stop and settings are also on the page (`/act?key=game&v=start`, `/settings?song=`). Headless instruments: `/head?x=&y=&z=` (`clear=1`), `/cut?hand=&from=&to=&ms=` or `/cut?next=1` (swing through the next block).
 - Run headless next to others: `VR_HTTP_PORT=8094 ./run.sh slash --xr-mode off`.
 - Tests: `godot --headless --path apps -s common/test_runner.gd`; tools: `.venv/bin/python -m pytest tools`.
 
@@ -25,7 +25,7 @@ song to the song list (page and HUD) within a couple of seconds; pick it and a d
 when ffmpeg is missing, the file is not audio, or no beat is found (then give `--bpm` and `--offset`). It runs under
 the repo's `.venv` (librosa) by itself.
 
-`groove-120` (made by `tools/groove.py`, exact beats, no analysis) is the bundled example and the default song.
+`tools/groove.py` synthesises the bundled songs (warm-up 100 bpm, the default, up to 150 bpm; exact beats, no analysis) and writes their maps.
 `songs/` is gitignored: the audio is personal. Maps are committed, but the public export keeps only groove's.
 
 Map format (`maps/<slug>.json` = normal, `<slug>.easy.json`, `<slug>.hard.json`), one item per line:

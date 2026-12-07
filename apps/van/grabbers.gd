@@ -26,3 +26,12 @@ func on_grab(side: String, closed: bool) -> void:
 		if g.grab(side):
 			holding[side] = g
 			return
+
+
+# A rebuilt grabber takes the old one's place, including any grab it was holding.
+func swap(old: Object, new: Object) -> void:
+	for m in by_mode:
+		by_mode[m] = by_mode[m].map(func(g: Object) -> Object: return new if g == old else g)
+	for side in holding:
+		if holding[side] == old:
+			holding[side] = new

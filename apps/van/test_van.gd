@@ -5,9 +5,9 @@ const Van := preload("res://van/van.gd")
 
 # Door holes are cut per profile strip, so each door head must be a profile vertex on the interpolated wall.
 func test_cross_section_has_door_heads() -> void:
-	var shell: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL))
+	var shell: Dictionary = Vehicles.read(Vehicles.DEFAULT)
 	var pts: Array[Vector2] = Van.cross_section(shell)
-	for head in [shell.sliding_door.head_height_high_roof, shell.rear_doors.opening_height]:
+	for head in [shell.sliding_door.head_height, shell.rear_doors.opening_height]:
 		var i := pts.find_custom(func(p: Vector2) -> bool: return is_equal_approx(p.x, head))
 		assert_true(i > 0, "door head %s is a profile vertex" % head)
 		assert_true(pts[i - 1].y >= pts[i].y and pts[i].y >= pts[i + 1].y, "head %s half width lies between its neighbours" % head)
@@ -45,7 +45,7 @@ func test_repeated_pad_clicks_keep_stepping() -> void:
 	rig.origin.add_child(rig.camera)
 	van.rig = rig
 	van.board = Label3D.new()
-	van.shell = {"floor_length": 3.4}
+	van.shell = Vehicles.read(Vehicles.DEFAULT)
 	var profile: Array[Vector2] = [Vector2(0, 0.8), Vector2(1.9, 0.8)]
 	van.profile = profile
 	van.settings = Settings.new([{"key": "slide_step", "type": "float", "min": 0.0, "max": 1.0, "default": 0.2}], "")
@@ -56,3 +56,10 @@ func test_repeated_pad_clicks_keep_stepping() -> void:
 	assert_true(rig.origin.position.distance_to(Vector3(0.6, 0, 0.2)) < 1e-5, "sideways: %s" % rig.origin.position)
 	for n in [van.board, rig.camera, rig.origin, rig, van]:
 		n.free()
+
+
+# The board lists what doesn't fit, biggest first, so the wearer sees it without the page; a long list is cut.
+func test_board_lists_problems() -> void:
+	assert_true(Van.problem_text([]) == "no clashes", Van.problem_text([]))
+	var many := ["a 0.10 m into the roof", "b / c 0.30 m", "sliding door blocked: d by 0.05 m"]
+	assert_true(Van.problem_text(many, 2) == "3 clashes:\nb / c 0.30 m\na 0.10 m into the roof\n+1 more", Van.problem_text(many, 2))

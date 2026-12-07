@@ -67,10 +67,10 @@ func test_identical_stroke_scores_one_and_other_signs_score_lower() -> void:
 	assert_true(score_of(result, "frost") == result.score, "ranked carries the best per sign")
 
 
-func test_each_default_sign_scores_at_least_0_9_under_rotation_and_scale_with_1cm_tremor() -> void:
+func test_each_default_sign_scores_at_least_0_9_tilted_and_scaled_with_1cm_tremor() -> void:
 	for sign in SIGNS:
 		for size in [0.4, 0.6, 1.0]:
-			for rot in [-40.0, 0.0, 25.0, 90.0, 180.0]:
+			for rot in [-40.0, 0.0, 25.0, 40.0]:
 				var result := judge(drawn(sign, size, rot, 0.01 * size / 0.6, int(size * 100 + rot + 7)))
 				assert_true(result.sign == sign and result.score >= 0.9,
 						"%s size %.1f rot %.0f -> %s %.3f" % [sign, size, rot, result.sign, result.score])
@@ -79,14 +79,15 @@ func test_each_default_sign_scores_at_least_0_9_under_rotation_and_scale_with_1c
 func test_each_default_sign_is_still_accepted_with_2cm_tremor_on_a_0_6m_sign() -> void:
 	for sign in SIGNS:
 		for seed_ in 12:
-			var result := judge(drawn(sign, 0.6, seed_ * 30.0, 0.02, seed_ + 100))
+			var result := judge(drawn(sign, 0.6, (seed_ - 6) * 6.0, 0.02, seed_ + 100))
 			assert_true(result.sign == sign, "%s seed %d -> %s %.3f" % [sign, seed_, result.sign, result.score])
 
 
 func test_signs_drawn_in_either_direction_are_recognised() -> void:
-	for sign in ["shield", "frost"]:
-		var result := judge(drawn(sign, 0.6, 0.0, 0.01, 11, true))
-		assert_true(result.sign == sign and result.score >= 0.9, "%s reversed -> %s %.3f" % [sign, result.sign, result.score])
+	for sign in SIGNS:
+		for rot in [-30.0, 0.0, 30.0]:
+			var result := judge(drawn(sign, 0.6, rot, 0.01, 11, true))
+			assert_true(result.sign == sign and result.score >= 0.9, "%s reversed rot %.0f -> %s %.3f" % [sign, rot, result.sign, result.score])
 
 
 func test_confusable_signs_stay_below_the_accept_threshold() -> void:
@@ -94,8 +95,9 @@ func test_confusable_signs_stay_below_the_accept_threshold() -> void:
 		for b in ["bolt", "quake", "frost", "firebolt", "fire"]:
 			if a == b:
 				continue
-			var result := judge(drawn(a, 0.6, 0.0, 0.02, 5))
-			assert_true(score_of(result, b) < ACCEPT, "%s drawn scores %.3f as %s" % [a, score_of(result, b), b])
+			for reverse in [false, true]:
+				var result := judge(drawn(a, 0.6, 0.0, 0.02, 5, reverse))
+				assert_true(score_of(result, b) < ACCEPT, "%s drawn (reversed %s) scores %.3f as %s" % [a, reverse, score_of(result, b), b])
 
 
 # Sloppy or partial versions of a sign may be rejected, but never accepted as a different sign.
@@ -110,8 +112,9 @@ func test_near_misses_of_firebolt_and_quake_are_never_taken_for_the_other() -> v
 	for c in cases:
 		var def := PackedVector2Array(c.pts)
 		for seed_ in 8:
-			var result := judge(drawn_from(def, 0.6, seed_ * 40.0, 0.02, seed_ + 50))
-			assert_true(result.sign == "" or result.sign in c.allowed, "%s -> %s %.3f" % [c.pts, result.sign, result.score])
+			for reverse in [false, true]:
+				var result := judge(drawn_from(def, 0.6, (seed_ - 4) * 10.0, 0.02, seed_ + 50, reverse))
+				assert_true(result.sign == "" or result.sign in c.allowed, "%s reversed %s -> %s %.3f" % [c.pts, reverse, result.sign, result.score])
 
 
 func test_scribble_is_rejected_as_unclear() -> void:

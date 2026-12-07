@@ -190,7 +190,7 @@ func add_meshes(n: Node3D, cells: Array) -> void:
 # Rows on the skin's own vertices (so the panel matches the hole's edges) plus the window's; the inner face T in.
 func sliding_cells() -> Array:
 	var door: Dictionary = shell.sliding_door
-	var head: float = door.head_height_high_roof
+	var head: float = door.head_height
 	var win: bool = windows[0]
 	var ys: Array = walls.steel.map(func(p: Vector2) -> float: return p.x).filter(func(y: float) -> bool: return y > GAP and y < head)
 	ys += [GAP, head] + ([SLIDING_WINDOW[1].x, SLIDING_WINDOW[1].y] if win else [])

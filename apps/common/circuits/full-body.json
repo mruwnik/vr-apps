@@ -1,0 +1,11 @@
+{
+  "name": "Full body",
+  "description": "About 25 minutes alternating arm work and squatting: chop, slash, bat, chop again.",
+  "steps": [
+    {"app": "woodcut", "minutes": 5, "settings": {"size": "medium"}, "rest_s": 30},
+    {"app": "slash", "minutes": 4, "settings": {"difficulty": "normal"}, "act": [["game", "start"]], "rest_s": 30},
+    {"app": "siege", "minutes": 5, "rest_s": 30},
+    {"app": "slash", "minutes": 4, "settings": {"difficulty": "hard"}, "act": [["game", "start"]], "rest_s": 30},
+    {"app": "woodcut", "minutes": 5, "settings": {"size": "large"}}
+  ]
+}

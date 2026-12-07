@@ -1,0 +1,9 @@
+{"eye": 1.65, "rim": 0.05,
+"drums": {
+ "mid": {"az": 0, "dist": 0.55, "y": 0.95, "tilt": 35, "r": 0.24, "pose": "stand"},
+ "low_l": {"az": -38, "dist": 0.62, "y": 0.35, "tilt": 15, "r": 0.24, "pose": "squat"},
+ "low_r": {"az": 38, "dist": 0.62, "y": 0.35, "tilt": 15, "r": 0.24, "pose": "squat"},
+ "high_l": {"az": -45, "dist": 0.62, "y": 1.98, "tilt": 105, "r": 0.22, "pose": "reach"},
+ "high_r": {"az": 45, "dist": 0.62, "y": 1.98, "tilt": 105, "r": 0.22, "pose": "reach"},
+ "side_l": {"az": -90, "dist": 0.6, "y": 1.0, "tilt": 40, "r": 0.24, "pose": "turn"},
+ "side_r": {"az": 90, "dist": 0.6, "y": 1.0, "tilt": 40, "r": 0.24, "pose": "turn"}}}

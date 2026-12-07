@@ -143,17 +143,32 @@ func test_bolt_action_needs_a_cycle_between_shots_and_semi_does_not() -> void:
 	assert_true(semi.fire(), "refilled")
 
 
-# Two hands: the barrel runs from the rear palm to the front palm and rolls with the rear hand. Letting go of the
-# front keeps the rifle where it was relative to the rear hand.
-func test_two_hand_frame_points_from_rear_to_front_and_one_hand_keeps_it() -> void:
+# The rear hand holds a pistol grip at the shared grip angle (PistolPose), alone and with the front hand on the
+# fore-end, where the barrel runs from the rear fist to the front palm and rolls with the pistol's top. Letting go of
+# the front keeps the rifle where it was relative to the rear hand.
+func test_rear_hand_holds_a_pistol_grip_alone_and_with_the_front_hand() -> void:
 	var rear := Transform3D(Basis.from_euler(Vector3(0.3, 0.2, 0.1)), Vector3(0.2, 1.3, -0.2))
 	var front := Transform3D(Basis.from_euler(Vector3(-0.2, 0.5, 0.0)), Vector3(0.05, 1.38, -0.55))
-	var f := RifleFrame.two_hand(rear, front)
-	var along := (front * RifleFrame.PALM - rear * RifleFrame.PALM).normalized()
-	assert_near((-f.basis.z).angle_to(along), 0.0, 1e-4, "barrel along the palms")
-	assert_near(f.origin.distance_to(rear * RifleFrame.PALM), 0.0, 1e-5, "grip in the rear palm")
-	assert_near(f.basis.y.dot(rear.basis.y - along * along.dot(rear.basis.y)), (rear.basis.y - along * along.dot(rear.basis.y)).length(), 1e-4, "rolls with the rear hand")
-	var offset := RifleFrame.offset_from(rear, f)
-	var moved := Transform3D(Basis.from_euler(Vector3(0.1, -0.4, 0.2)), Vector3(0.1, 1.2, 0.0))
-	var one := RifleFrame.one_hand(moved, offset)
-	assert_near((moved.affine_inverse() * one).origin.distance_to((rear.affine_inverse() * f).origin), 0.0, 1e-5, "same place in the hand")
+	for deg: float in [95.0, PistolPose.DEFAULT_DEG, 125.0]:
+		var pistol := rear * PistolPose.frame(deg)
+		var alone := RifleFrame.one_hand(rear, RifleFrame.default_offset(deg))
+		assert_near(alone.basis.z.angle_to(pistol.basis.z), 0.0, 1e-4, "%s deg: barrel along the pistol's" % deg)
+		assert_near(alone.basis.y.angle_to(pistol.basis.y), 0.0, 1e-4, "%s deg: top up the pistol's" % deg)
+		var f := RifleFrame.two_hand(rear, front, deg)
+		var along := (front * RifleFrame.PALM - alone.origin).normalized()
+		var top := pistol.basis.y - along * along.dot(pistol.basis.y)
+		assert_near((-f.basis.z).angle_to(along), 0.0, 1e-4, "%s deg: barrel along the palms" % deg)
+		assert_near(f.origin.distance_to(alone.origin), 0.0, 1e-5, "%s deg: same grip" % deg)
+		assert_near(f.basis.y.angle_to(top), 0.0, 1e-4, "%s deg: rolls with the pistol" % deg)
+		var offset := RifleFrame.offset_from(rear, f)
+		var moved := Transform3D(Basis.from_euler(Vector3(0.1, -0.4, 0.2)), Vector3(0.1, 1.2, 0.0))
+		var one := RifleFrame.one_hand(moved, offset)
+		assert_near((moved.affine_inverse() * one).origin.distance_to((rear.affine_inverse() * f).origin), 0.0, 1e-5, "%s deg: same place in the hand" % deg)
+
+
+func test_a_new_game_or_round_forgets_the_last_shot() -> void:
+	for begin: Callable in [func(w: RifleWorld) -> void: w.new_game(), func(w: RifleWorld) -> void: w.start_round()]:
+		var w := quiet_world()
+		w.last = {"target": "plate", "points": 0, "moving": false, "lead": 0.0, "side": 0.3, "rise": -0.2, "d": 0.4}
+		begin.call(w)
+		assert_true(w.last.is_empty(), "%s" % [w.last])

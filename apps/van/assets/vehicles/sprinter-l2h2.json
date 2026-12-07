@@ -1,4 +1,7 @@
 {
+  "name": "Mercedes-Benz Sprinter L2H2 (W907, 3665 mm wheelbase, high roof, RWD)",
+  "class": "large van",
+  "twins": [],
   "units": "metres",
   "frame": "x=0 B-pillar line = start of the Mercedes '130.6 in' cargo-length dimension (front edge of the cargo floor behind the cab seats), +x rearward; y=0 top of raw floor rib crest; z=0 centreline; +z toward the right (passenger/sliding-door side)",
   "status": "PARTIALLY MEASURED from official Mercedes 2D upfitter drawings (cargo-2500-1, 29.03.2023): sheets 001-011 are ONLY general-arrangement sheets (side/top/front/rear views); NONE contains an interior cross-section, pillar plan or roof-bow plan. Measured (labelled dimensions): cargo floor length, max width 70.4 in, width between arches 53.1, arch length 36.2 / height 12.7, arch x positions (68.3 in from B-pillar line), sliding-door clear 49.6 x 59.8 (std roof) / 71.6 (high roof), rear door clear 61.2 x 61.0 (std) / 72.7 (HR), rear load floor 26.6 in. Scaled from the drawn views (approx, +/-3%): C pillar, D pillar, roof-rail feet. Still guessed: the cross-section shape, rib widths, wall ribs between pillars, floor ribbing.",
@@ -183,19 +186,19 @@
   "sliding_door": {
     "x_front": 0.0,
     "x_rear": 1.26,
-    "outline_x_rear": 1.375,
+    "head_height": 1.819,
+    "kind": "sliding",
+    "both_sides": true,
     "sill_height": 0.0,
-    "head_height": 1.519,
-    "head_height_high_roof": 1.819,
-    "side": "right"
+    "outline_x_rear": 1.375
   },
-  "sliding_door_note": "Clear width 49.6 in, clear height 59.8 in (std roof, sheet 001) / 71.6 in (high roof, sheet 006), both measured from the load-floor line, so sill is level with the floor line. Opening scales to about 51.9 in on the drawn view, so the 49.6 label is the clear opening inside the seals; the door cutout outline reaches 1.375 m. Front edge at the B-pillar line (+/-0.03).",
+  "sliding_door_note": "Clear width 49.6 in, clear height 59.8 in (std roof, sheet 001) / 71.6 in (high roof, sheet 006), both measured from the load-floor line, so sill is level with the floor line. Opening scales to about 51.9 in on the drawn view, so the 49.6 label is the clear opening inside the seals; the door cutout outline reaches 1.375 m. Front edge at the B-pillar line (+/-0.03). Standard roof (L2H1): head 1.519.",
   "rear_doors": {
     "opening_width": 1.554,
     "opening_height": 1.847,
-    "opening_height_std_roof": 1.549,
+    "kind": "barn",
     "sill_height": 0.0,
-    "load_floor_above_ground": 0.676
+    "load_sill_above_ground": 0.676
   },
   "floor_ribs": "Raw floor has raised longitudinal ribbing. The BEG implies the ribbing crest sits 11 mm below the top of a 12 mm plywood floor, so plywood top is about 0.011 m above y=0 if y=0 is the rib crest. Rib pitch and valley depth not found; assume 0.010-0.015 m deep, guessed.",
   "floor_level_notes": "Seat-side floor width at the front is about 61 in (1.55 m) in the older plan, narrowing at the 9 in partition depth. Fully flat otherwise except wheel arches.",
@@ -261,6 +264,14 @@
     "interior_cross_section_search": {
       "src": "Searched (no usable result): Upfit Supply 144WB guide (cloudflare blocked, cached copy only gives 70.4/53.1/36x12x9 wheel wells, 66.5/77.5 in inside roof height, wall space 116/71 in), Vanometry, Parked in Paradise, Emery Custom Builds, Far Out Ride, sprinter-source threads, Flatline ceiling kit, 3D Warehouse/Sketchfab (no stated measurements), BEG p.79/120/123/125/131 (bow list, side-wall picture, no section)",
       "confidence": 1.0
+    },
+    "weights": {
+      "src": "ADAC Autokatalog 332797 / 332855 (manufacturer data, EU spec): Sprinter Kastenwagen Standard Hochdach 3,5t 317 CDI (Hinterradantrieb) (ab 02/24): Leergewicht EU 2197 kg, Zuladung 1303 kg, zGG 3500 kg; load volume 10.5 m3; overall height 2616 mm, width 1993 mm. https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mercedes-benz/sprinter/907-910/332797/",
+      "confidence": 0.75
+    },
+    "twins": {
+      "src": "No current European badge twin: the VW Crafter stopped sharing the Sprinter body in 2016; Freightliner Sprinter was North America only.",
+      "confidence": 0.8
     }
   },
   "guessed": [
@@ -275,7 +286,7 @@
   ],
   "floor_length_drawing_in": 138.4,
   "roof_height_centre_note": "Drawings give 79.1 in (2.009 m) high roof / 67.7 in (1.720 m) std roof as a vertical dimension on the side view, but its arrow runs up to the OUTER roof line, and overall height 104.8 in minus rear load-floor height 26.6 in = 78.2 in (1.986 m) outer roof above the floor line. So the interior ceiling at centre must be below 1.986 m; 1.94 (lead brief) stays plausible. 2.009 is the published 'interior height' figure and is NOT consistent with the drawing's own overall height.",
-  "rear_doors_note": "Sheet 006 rear view: clear width 61.2 in, clear height 72.7 in (high roof; 61.0 in std roof, sheet 001). Rear load-floor height above ground 26.6 in (0.676 m) read from side view (sheets 001/006; 144 in: 26.6, 170 in: 26.3).",
+  "rear_doors_note": "Sheet 006 rear view: clear width 61.2 in, clear height 72.7 in (high roof; 61.0 in std roof, sheet 001). Rear load-floor height above ground 26.6 in (0.676 m) read from side view (sheets 001/006; 144 in: 26.6, 170 in: 26.3). Standard roof opening height 1.549.",
   "cab": {
     "frame": "same as the rest of the file: x=0 B-pillar line (start of the 130.6 in dim, 882 px on sheet 001), +x rearward so cab is negative; y=0 raw cargo floor line (the horizontal line level with the 67.7/71.6 in arrow foot); z half-widths from the front view. y above ground = y + 0.676 (label 26.6 in).",
     "frame_note": "BEG 2026-9 p.62-63: dimension origin = middle of front axle; front end 1021 mm ahead of it; back of B-pillar 1503 mm behind it. Drawing scaling puts the axle at x=-1.472 (BEG says -1.503 if x=0 is the B-pillar back), a 0.03 m offset; the file's x=0 line is the drawing's 130.6 in start line. The 2D sheets are drawn about 3% flatter than the labels vertically and show the floor line only 24.0 in above ground (label 26.6 in); probably laden ride height, so use label values for absolute heights and drawn values for shapes.",
@@ -289,7 +300,8 @@
       "width_body": 2.019,
       "width_with_mirrors": 2.344,
       "src": "labels on sheet 001 / 006: 233.5, 144.3, 40.2, 49.1, 93.6 (std), 104.8 (HR, sheet 006), 79.5, 92.3 in; BEG p.61 for 2019 mm",
-      "confidence": 0.95
+      "confidence": 0.95,
+      "height": 2.662
     },
     "axles_x": {
       "front": -1.472,
@@ -473,5 +485,13 @@
         "clearance_behind_seats_when_turned": null
       }
     }
-  }
+  },
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2197,
+    "payload": 1303
+  },
+  "weights_note": "317 CDI RWD 3.5 t (Standard Hochdach), EU kerb weight from ADAC (ab 02/24). Other ratings: 3.88 t (417 CDI), 4.1 t, 5.0 t (twin tyres). US sheet 006/001 GVWR 9,039 lb (4.1 t).",
+  "load_volume": 10.5,
+  "notes": "EU data (ADAC, manufacturer figures) give overall height 2616 mm and width 1993 mm; the US sheets/BEG give 104.8 in (2662 mm) and 2019 mm. The 46 mm height gap is consistent across H1/H2 and lengths; probably different measuring load state or tyres. Not changed. The 2D DXF files in DXF_US_Cargo_1.zip (Cargo2500_DXF_US.zip, 001_..._V43_us.DXF) carry different labels from the PDFs of the same variant (on the floor 147.6 vs 138.4 in, height 90.4 vs 93.6 in, door 59.5 vs 59.8 in, floor-to-roof 66.4 vs 67.7 in) and no arch dimensions; the PDFs (29.03.2023) were kept as the reference."
 }

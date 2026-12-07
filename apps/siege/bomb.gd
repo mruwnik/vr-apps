@@ -1,9 +1,12 @@
 class_name SiegeBomb
 extends Node3D
 # A cast-iron ball with a burning fuse that shortens as its time runs out. Batted back it trails fire and smoke.
+# Incoming it wears a glow of constant apparent size and a faint spark trail, so it can be followed against a dark sky
+# from the catapult on.
 
 const FUSE_M := 0.07
 const TUMBLE := 2.5
+const GLOW_SIZE := 0.05
 
 var body := MeshInstance3D.new()
 var fuse := MeshInstance3D.new()
@@ -11,6 +14,8 @@ var flame := MeshInstance3D.new()
 var light: OmniLight3D
 var sparks: GPUParticles3D
 var trail: GPUParticles3D
+var glow := MeshInstance3D.new()
+var wake: GPUParticles3D
 var flicker := 0.0
 
 
@@ -47,6 +52,18 @@ func _init() -> void:
 	flame.material_override = SiegeLook.puff(Color(1.0, 0.7, 0.3), true, BaseMaterial3D.BILLBOARD_ENABLED)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(flame)
+	var g := QuadMesh.new()
+	g.size = Vector2.ONE * GLOW_SIZE
+	glow.mesh = g
+	var gm := SiegeLook.puff(Color(1.0, 0.8, 0.45), true, BaseMaterial3D.BILLBOARD_ENABLED)
+	gm.fixed_size = true
+	gm.no_depth_test = true
+	glow.material_override = gm
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glow)
+	var w := SiegeFx.process(Vector2(0.0, 0.1), 180.0, 0.0, 0.0, SiegeFx.fade([[0.0, Color(1, 0.85, 0.55, 0.7)], [1.0, Color(1, 0.5, 0.2, 0)]]), Vector2(0.6, 1.0))
+	wake = stream(w, [10, 16, 24][SiegeFx.quality], 0.5, SiegeLook.puff(SiegeFx.SPARK, true), 0.12)
+	add_child(wake)
 	if SiegeFx.quality > 0:
 		light = OmniLight3D.new()
 		light.light_color = SiegeFx.FIRE
@@ -82,6 +99,8 @@ func arm() -> void:
 	if trail:
 		return
 	fuse.visible = false
+	glow.visible = false
+	wake.emitting = false
 	var hot := SiegeLook.iron().duplicate() as StandardMaterial3D
 	hot.emission_enabled = true
 	hot.emission = Color(1.0, 0.3, 0.05)

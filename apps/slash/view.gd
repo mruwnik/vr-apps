@@ -5,6 +5,7 @@ const LEFT := Color(1.0, 0.38, 0.06)
 const RIGHT := Color(0.06, 0.78, 1.0)
 const SLAB := Color(0.75, 0.25, 1.0)
 const POP_IN_M := 4.0
+const MISS := Color(1.0, 0.35, 0.3)
 
 var world: SlashWorld
 var spawn_m := 30.0
@@ -157,6 +158,9 @@ func show_items(kind: String, items: Array[Dictionary], first: int, seen: Dictio
 func react(e: Dictionary, motion: Dictionary) -> void:
 	if e.kind != "cut":
 		stage.hurt()
+	if e.has("col"):
+		var at := Vector3(SlashSim.cell_x(e.col), SlashSim.ROW_Y[e.row] + SlashSim.BOX_HALF + 0.1, hit_z())
+		fx.pop(at, str(e.score) if e.kind == "cut" else e.why, hand_color(e.hand).lightened(0.4) if e.kind == "cut" else MISS)
 	if not e.kind in ["cut", "bad"]:
 		return
 	var key := block_key(e)

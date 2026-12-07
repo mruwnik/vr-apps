@@ -5,7 +5,7 @@ const HALF := 1.0
 
 
 func seat() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL)).cab.driver_seat
+	return Vehicles.read(Vehicles.DEFAULT).cab.driver_seat
 
 
 func merged(b: Dictionary) -> AABB:

@@ -4,7 +4,7 @@ const Van := preload("res://van/van.gd")
 
 
 func walls() -> Walls:
-	var s: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL))
+	var s: Dictionary = Vehicles.read(Vehicles.DEFAULT)
 	return Walls.new(s, Van.cross_section(s), 1.0)
 
 

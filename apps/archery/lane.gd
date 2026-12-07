@@ -59,6 +59,20 @@ static func hit_test(a: Vector3, b: Vector3, lanes: Dictionary) -> Dictionary:
 	return best
 
 
+# Where a flight (its trail) passed the butt at `distance`, in words: right/left and high/low of the face centre where
+# it crossed the face's plane, else how far short it came down.
+static func miss_words(trail: PackedVector3Array, lanes: Dictionary, distance: float) -> String:
+	var plane := -distance + FRONT
+	for i in range(1, trail.size()):
+		var a := trail[i - 1]
+		var b := trail[i]
+		if a.z > plane and b.z <= plane:
+			var p := a.lerp(b, (a.z - plane) / (a.z - b.z))
+			var off := {"moving": false, "side": p.x - lanes[distance], "rise": p.y - CENTRE, "d": Vector2(p.x - lanes[distance], p.y - CENTRE).length()}
+			return "%s of the %d m butt" % [RifleWorld.miss_words(off), distance]
+	return "%.0f m short of the %d m butt" % [trail[-1].z - plane if trail.size() > 0 else distance, distance]
+
+
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
 	var r := hit_test(a, b, LANES)
 	if r.get("kind") == "butt":

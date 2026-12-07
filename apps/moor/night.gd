@@ -36,6 +36,8 @@ var since_save := 0.0
 var sign_label: Label3D
 var board: MeshInstance3D
 var journal_path := ""
+# The board shows the welcome unless the dev journal's "Current state" was asked for (moor's "board" setting).
+var journal := false
 var journal_mtime := 0
 var since_sign := 0.0
 
@@ -133,7 +135,7 @@ func make_stars() -> MultiMeshInstance3D:
 func make_sign() -> void:
 	journal_path = ProjectSettings.globalize_path("res://").path_join("../journal.md").simplify_path()
 	sign_label = Label3D.new()
-	sign_label.font_size = 24
+	sign_label.font_size = 32
 	sign_label.pixel_size = 0.002
 	sign_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	sign_label.width = 900
@@ -156,16 +158,29 @@ func refresh_sign(force := false) -> void:
 	if mtime == journal_mtime and not force:
 		return
 	journal_mtime = mtime
-	sign_label.text = current_state(FileAccess.get_file_as_string(journal_path))
+	var room: Dictionary = $"../Rig".room
+	sign_label.text = current_state(FileAccess.get_file_as_string(journal_path)) if journal else welcome(room.is_empty())
 	# Label3D's aabb is local to the label and centred on its text block.
 	var box := sign_label.get_aabb()
 	board.mesh.size = Vector3(box.size.x + 0.2, box.size.y + 0.2, 0.01)
 	board.position = SIGN_POS + box.get_center() - Vector3(0, 0, 0.02 + box.size.z / 2.0 + 0.005)
 
-func current_state(journal: String) -> String:
+static func welcome(no_room: bool) -> String:
+	return "\n".join([
+		"Welcome to the moor.",
+		"",
+		"Menu button (above the trackpad): the apps and settings. Point at them, pull the trigger to choose.",
+		"Hold menu for a second: recenter, the world lines up with where you stand.",
+		"Most games start when you pull both triggers and hold them.",
+		"",
+		"Here: walk about, the ground remembers where you've been. A trigger changes your lantern's colour.",
+	] + (["", "No room is set up yet: menu > apps > Room setup marks your floor and walls so the games fit your space."] if no_room else []))
+
+
+func current_state(journal_text: String) -> String:
 	var lines: PackedStringArray = []
 	var inside := false
-	for line in journal.split("\n"):
+	for line in journal_text.split("\n"):
 		if line.begins_with("## "):
 			inside = line.strip_edges() == "## Current state"
 			continue

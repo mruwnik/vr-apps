@@ -1,0 +1,306 @@
+{
+  "name": "Toyota Proace / Citroen Jumpy / Peugeot Expert panel van (K0, 2016+), long body (5309 mm, 3275 mm wheelbase)",
+  "class": "mid van",
+  "twins": [
+    "Citroen Jumpy / Dispatch XL",
+    "Peugeot Expert Long",
+    "Opel/Vauxhall Vivaro (2019+) 5.30 m body (Opel 'L')",
+    "Fiat Scudo (2022+) L3",
+    "Toyota Proace Long"
+  ],
+  "units": "metres",
+  "frame": "x=0 foot of the standard steel bulkhead at floor level, +x rearward; y=0 load floor; z=0 centreline, +z right (kerb side; sliding doors on both sides are common).",
+  "frame_note": "No body-builder drawing was found (Stellantis' converter portal converters-and-stellantis.com needs a login), so the x origin is placed from brochure figures: rear door inner face assumed ~0.11 m ahead of the rear bumper (front axle to rear end = 3275 + 1153 = 4428), minus the 2780 floor length => bulkhead foot ~1.54 m behind the front axle. +/-0.1 m. The side-view photo puts the B-pillar ~1.56 behind the front axle, consistent.",
+  "status": "BROCHURE-LEVEL ONLY. Load-space length/width/height, door openings and overall dimensions are from manufacturer spec sheets; every position along x (arches, door, pillars) and the whole cab are estimates from a photo. Replace with the Stellantis K0 body-builder drawings when available.",
+  "floor_length": 2.78,
+  "floor_length_note": "Peugeot AU spec: 'maximum load length with standard fitted bulkhead' 2780; 'if bulkhead removed' 2862 (the figure most brochures quote as floor length, e.g. Toyota 2862); with the Smart Cargo / Moduwork flap bulkhead and folding passenger seat 4024-4026.",
+  "floor_length_at_belt": 2.535,
+  "floor_length_at_belt_note": "Toyota press kit 'mid-height load length' 2535; reference point (with or without bulkhead) not stated. Greek Toyota brochure gives 2763 ('internal load length') and 2436 mid-height for an earlier spec, so treat as +/-0.1.",
+  "load_volume": 6.1,
+  "roof_height_centre": 1.397,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.8,
+      "src": "guessed"
+    },
+    {
+      "y": 0.3,
+      "half_width": 0.814,
+      "src": "guessed"
+    },
+    {
+      "y": 0.7,
+      "half_width": 0.818,
+      "src": "max load width 1636 (Toyota) / 1628 (Peugeot, Citroen); height of the widest point unknown"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.795,
+      "src": "guessed taper"
+    },
+    {
+      "y": 1.2,
+      "half_width": 0.745,
+      "src": "guessed taper"
+    },
+    {
+      "y": 1.33,
+      "half_width": 0.66,
+      "src": "guessed roof shoulder"
+    },
+    {
+      "y": 1.38,
+      "half_width": 0.45,
+      "src": "guessed camber"
+    },
+    {
+      "y": 1.397,
+      "half_width": 0.0,
+      "src": "max load height 1397 (all brochures)"
+    }
+  ],
+  "cross_section_note": "Only max width and height are published. Toyota 1636 'between sides' vs Peugeot/Citroen 1628: probably different measuring points. Crew-cab models list 1618, so the wall tapers. The K0 sides are visibly tumblehome (narrower at the roof) in photos; shape is a guess.",
+  "exterior": {
+    "body_width": 1.92,
+    "roof_above_floor": 1.43,
+    "end_thickness": 0.11,
+    "note": "body_width 1920 without mirrors (Toyota, Peugeot; 2204 with mirrors). roof_above_floor guessed as inner height 1397 + ~0.035 roof skin/bows. end_thickness guessed (rear door + bumper step)."
+  },
+  "wheel_arches": {
+    "x_front": 1.29,
+    "x_rear": 2.17,
+    "height": 0.3,
+    "intrusion": 0.189,
+    "x_centre": 1.735,
+    "length": 0.88,
+    "note": "Width between arches 1258 (all sources); intrusion = (1636-1258)/2 = 0.189 (0.185 with 1628). Arch centred on the rear axle at x 1.735 (wheelbase 3.275 - 1.54); length and height are guesses from a 215/65 R16 tyre (diameter ~0.69) and typical arch boxes. Long body has the same wheelbase, so the arch is at the same x; the extra 350 mm is all rear overhang."
+  },
+  "sliding_door": {
+    "x_front": 0.14,
+    "x_rear": 1.075,
+    "head_height": 1.241,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0,
+    "note": "Clear opening 935 wide x 1241 high (Peugeot AU spec, Citroen sheet; UK dealer sites the same). Toyota GR brochure lists 745 for the side-door opening and the Toyota UK press kit table gives 1238/1258 x 1282, apparently with rear-door width swapped in; 935 x 1241 taken as correct. x position: the door panel spans about 0.02..1.20 in the photo; opening centred in it. Right door standard, left often standard/optional by market; electric/hands-free option."
+  },
+  "rear_doors": {
+    "opening_width": 1.282,
+    "opening_height": 1.22,
+    "kind": "barn",
+    "opening_angle_deg": [
+      180,
+      250
+    ],
+    "load_sill_above_ground": 0.633,
+    "note": "1282 x 1220 (Peugeot AU, Citroen, Toyota). 180 deg standard (Toyota). 250 deg hinges and a tailgate (Toyota: medium and long Comfort) are options; 250 deg from memory. Loading threshold 600 laden / 633 unladen (Citroen XL); 613 for the medium (vandimensions, third party)."
+  },
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.08,
+      "kind": "B",
+      "side": "both",
+      "src": "bulkhead line, estimate"
+    },
+    {
+      "x": 1.16,
+      "width": 0.17,
+      "kind": "C",
+      "side": "both",
+      "src": "behind the sliding door opening, estimate from photo"
+    },
+    {
+      "x": 2.73,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both",
+      "src": "rear portal, estimate"
+    }
+  ],
+  "fuel": {
+    "tank_litres": 69,
+    "filler_side": "left",
+    "filler_x": 1.56,
+    "note": "69 l (Toyota press kit) / 70 l (Citroen). Filler flap visible above/ahead of the left rear wheel in the brochure photo (estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)). AdBlue filler is inside the driver's B-pillar, reached with the driver's door open (Toyota press kit). Tank position not found."
+  },
+  "spare_wheel": {
+    "location": "under the rear of the floor (estimate; not verified for K0)",
+    "x": 2.35
+  },
+  "battery": {
+    "location": "under the cab floor in front of the driver's seat (from memory of the K0/EMP2 owner handbook; unverified)"
+  },
+  "weights": {
+    "gvw": 3100,
+    "kerb": 1692,
+    "payload": 1408
+  },
+  "weights_note": "Toyota press kit, 2.0D 140 6MT: min kerb 1692, GVW 3100. Irish brochure: kerb 1707-1930 (auto), max payload 1360 (payload rating, not GVW-kerb). Peugeot AU: tare 1666-1698. Lighter 1.5D versions have GVW 2620-2760.",
+  "notes": "K0 platform (EMP2 front, own rear). Same body for Citroen Jumpy/Dispatch, Peugeot Expert, Opel/Vauxhall Vivaro (from 2019), Toyota Proace (2016-2024; 2024 facelift 'Proace' keeps the body) and Fiat Scudo (2022+). A 4.61 m Compact/XS variant has a 2925 wheelbase (not in this file). Passenger versions (SpaceTourer/Traveller/Zafira Life/Proace Verso/Ulysse) share the shell with windows. Long = medium + 350 mm rear overhang, same wheelbase.",
+  "cab": {
+    "frame": "same x/y frame; front axle at x=-1.54 (estimate, see frame_note)",
+    "overall": {
+      "length": 5.309,
+      "wheelbase": 3.275,
+      "front_overhang": 0.881,
+      "rear_overhang": 1.153,
+      "height": 1.94,
+      "width_body": 1.92,
+      "width_with_mirrors": 2.204,
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; Toyota Ireland Proace brochure 2022.02, p.6 and p.20, https://www.toyota.ie/content/dam/toyota/nmsc/ireland/cross-model/brochures/15.Proace-PDF-Brochure-2022.02_tcm-3044-1974830.pdf. Peugeot AU lists height 1940 (std) / 1948 (long) and the Citroen sheet 5333 length, 904/1153 overhangs for the XL",
+      "confidence": 0.85
+    },
+    "axles_x": {
+      "front": -1.54,
+      "rear": 1.735,
+      "src": "derived from brochure lengths (frame_note)",
+      "confidence": 0.45
+    },
+    "track": {
+      "front": 1.63,
+      "rear": 1.618,
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf (Citroen sheet: 1627 / 1600)",
+      "confidence": 0.8
+    },
+    "floor_height_above_ground": {
+      "value": 0.49,
+      "src": "derived: overall height 1.899-1.940 minus inner height 1.397 minus ~0.035 roof gives 0.47-0.51. Published loading thresholds 0.600-0.633 are higher, so either the rear sill sits above the floor or the 1397 is not floor-to-roof at the centre; unresolved",
+      "confidence": 0.35
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.421,
+        "y": -0.22,
+        "src": "x from front overhang 881; y estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+        "confidence": 0.4
+      },
+      "front_fascia_top_grille": {
+        "x": -2.4,
+        "y": 0.4,
+        "src": "estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+        "confidence": 0.3
+      },
+      "bonnet_leading_edge": {
+        "x": -2.3,
+        "y": 0.55,
+        "src": "estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+        "confidence": 0.3
+      }
+    },
+    "windscreen": {
+      "base": [
+        -1.17,
+        0.83
+      ],
+      "top": [
+        -0.55,
+        1.38
+      ],
+      "src": "estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+      "confidence": 0.35
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.04,
+      "rear_edge_x": -0.02,
+      "src": "estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+      "confidence": 0.35
+    },
+    "dashboard": {
+      "rear_face_x": -0.95,
+      "top_y": 0.8,
+      "src": "guess",
+      "confidence": 0.2
+    },
+    "steering_wheel_hub": {
+      "x": -0.78,
+      "y": 0.75,
+      "src": "guess",
+      "confidence": 0.2
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.65,
+      "backrest_bottom_x": -0.18,
+      "cushion_top_y": 0.45,
+      "backrest_top": [
+        -0.05,
+        1.1
+      ],
+      "src": "guess (seat must clear the bulkhead at x=0)",
+      "confidence": 0.2
+    }
+  },
+  "sources": {
+    "floor_length": {
+      "src": "Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf; Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf",
+      "confidence": 0.75
+    },
+    "roof_height_centre": {
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf (1397 max load height)",
+      "confidence": 0.8
+    },
+    "cross_section": {
+      "src": "max width 1636 (Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf) / 1628 (Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf); shape guessed",
+      "confidence": 0.35
+    },
+    "exterior": {
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; roof_above_floor and end_thickness guessed",
+      "confidence": 0.6
+    },
+    "wheel_arches": {
+      "src": "width between arches 1258 from Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf and Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf; position/length/height estimated",
+      "confidence": 0.4
+    },
+    "sliding_door": {
+      "src": "Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf; Citroen Jumpy XL technical details sheet (third-party Canva copy of Citroen data, 2024), https://ayy.fi/system/files/2024-10/Citroen-Jumpy-technical%20details-1_2024.pdf.pdf; conflicting Toyota Greece Proace & Proace Verso brochure (2020), technical tables p.16-17, https://www.toyota.gr/content/dam/toyota/nmsc/greece/brochures/Proace-and-Proace-Verso_20031613_tcm-3030-1806368_tcm-3030-1806368.pdf (745) and Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; x estimated from photo",
+      "confidence": 0.5
+    },
+    "rear_doors": {
+      "src": "Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf; Citroen Jumpy XL technical details sheet (third-party Canva copy of Citroen data, 2024), https://ayy.fi/system/files/2024-10/Citroen-Jumpy-technical%20details-1_2024.pdf.pdf; Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf",
+      "confidence": 0.8
+    },
+    "ribs": {
+      "src": "estimate",
+      "confidence": 0.3
+    },
+    "fuel": {
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; filler side from estimated from the side-view photo in the Toyota Greece brochure p.17 (627 px image, scaled with the 3275 wheelbase between wheel centres, ~8 mm/px, perspective error +/-0.1 m)",
+      "confidence": 0.5
+    },
+    "spare_wheel": {
+      "src": "estimate",
+      "confidence": 0.3
+    },
+    "battery": {
+      "src": "memory, unverified",
+      "confidence": 0.4
+    },
+    "weights": {
+      "src": "Toyota (GB) Proace Van press kit 220407M, technical specifications tables, https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220407M-Proace-Press-Kit.pdf; Toyota Ireland Proace brochure 2022.02, p.6 and p.20, https://www.toyota.ie/content/dam/toyota/nmsc/ireland/cross-model/brochures/15.Proace-PDF-Brochure-2022.02_tcm-3044-1974830.pdf; Peugeot Australia 'Expert Van Equipment & Technical Specifications', cargo-bay dimensions and weights tables, https://resource.digitaldealer.com.au/pdf/90164720762a1911006481387864892.pdf",
+      "confidence": 0.8
+    },
+    "load_volume": {
+      "src": "Toyota Ireland Proace brochure 2022.02, p.6 and p.20, https://www.toyota.ie/content/dam/toyota/nmsc/ireland/cross-model/brochures/15.Proace-PDF-Brochure-2022.02_tcm-3044-1974830.pdf (5.3 / 6.1 m3; +0.5 with Smart Cargo)",
+      "confidence": 0.8
+    },
+    "cab": {
+      "src": "overall/track from brochures (0.8-0.85); everything else estimated from a photo or guessed (0.2-0.4)",
+      "confidence": 0.4
+    },
+    "interior_search": {
+      "src": "Searched without success for the K0 body-builder guide: converters-and-stellantis.com (login), vauxhall.co.uk/opel.de/peugeot PDFs (403 to scripted download), Fiat/Toyota portals. Vauxhall X82 conversion guidelines found are the previous Renault-based Vivaro.",
+      "confidence": 1.0
+    }
+  },
+  "guessed": [
+    "x origin (bulkhead 1.54 m behind the front axle) and therefore every x position",
+    "wheel-arch length, height and x",
+    "sliding-door x position",
+    "pillar positions and widths",
+    "entire cross_section shape (only max width and height known)",
+    "floor height above ground (conflicts with published sill height)",
+    "whole cab profile, dashboard, steering wheel and seat",
+    "spare wheel and battery location"
+  ]
+}

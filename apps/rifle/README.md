@@ -4,16 +4,18 @@ A straight-pull rimfire at an outdoor range. `./run.sh rifle`; page on :8080.
 
 ## Handling
 
-- **Trigger hand** (`trigger_hand`, default right): its wand is the pistol grip; the rifle frame's origin is that palm
-  (`RifleFrame.PALM`, the common hands' palm).
-- **Front hand on the fore-end:** the barrel runs from the rear palm to the front palm and rolls with the rear hand
+- **Trigger hand** (`trigger_hand`, default right): its wand's handle is the pistol grip, at the shared grip angle
+  (`pistol_grip_deg`, controls tab; `PistolPose`) like every gun; the rifle frame's origin is that fist.
+- **Front hand on the fore-end:** the barrel runs from the rear fist to the front palm and rolls with the pistol's top
   (`RifleFrame.two_hand`). `support` = `near` (default): the front palm within 12 cm of the fore-end holds it; it lets go
   by sliding back past the fore-end's rear end (towards the receiver) or losing tracking. `hold`: only while grip or
   trigger is held. One-handed, the rifle keeps its last pose relative to the rear wand (no jump) and sways
   (`sway_one` deg, two hands `sway_two`; a butt within 16 cm of the trigger-side shoulder sways 0.35 as much).
 - **Bolt** (`action` = `bolt`): after a shot the case stays in until the front hand grabs the knob (grip or trigger
   within 9 cm), pulls it back 10 cm and lets go (it springs shut and feeds). `semi` cycles itself.
-- **Reload:** front hand grabs at the magazine (under the receiver) for 0.6 s. Every stage starts with a full magazine.
+- **Reload:** front hand grabs at the magazine (under the receiver) for 0.6 s; an empty rifle says so under the
+  magazine and on the board. New games, rounds and stages start with a full magazine. The board's `ammo 4+1` is
+  magazine + chamber.
 - **Sights:** fibre-optic irons (two green dots on the rear blade, red dot on the front post, dots in a row with the
   red one on the target), or `sights` = `scope` (`power` 2-8x). Both are zeroed at `zero_m` (default 50 m): the bore is
   tilted up by `RifleSim.zero_angle` so the bullet crosses the sight line there; nearer it hits a little low (sight
@@ -42,7 +44,7 @@ shot. `volume` setting (look group), 0 mutes.
 
 Five stages, each a real discipline: steel plates out to ~100 m (hold over), a running target crossing a rail at 45 m
 (double points in the white ring), going-away clays from the trap house, crossing clays from the high houses, and
-springing teal from the reeds. Shoot the START gong to begin. Hit at least half and the next round is a level up:
+springing teal from the reeds. Hold both triggers (GameFlow) or shoot the START gong to begin. Hit at least half and the next round is a level up:
 faster targets, further plates, doubles. `test_rifle` has a perfect shooter clear levels 1, 3 and 6.
 
 ## Scope

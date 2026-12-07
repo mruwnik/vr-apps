@@ -11,7 +11,7 @@ const SCHEMA := [
 	{"key": "telegraph", "type": "float", "min": 0.3, "max": 1.2, "step": 0.05, "default": 0.6, "label": "telegraph s"},
 	{"key": "health", "type": "int", "min": 0, "max": 10, "step": 1, "default": 10, "label": "health (0 = practice)"},
 	{"key": "haptics", "type": "bool", "default": true},
-	{"key": "game", "type": "action", "options": ["new game"]},
+	GameFlow.ACTION,
 ]
 
 @onready var view: Node3D = $View
@@ -22,6 +22,7 @@ var lantern := Node3D.new()
 var board := Label3D.new()
 var board_age := 0.0
 var head_override: Variant = null
+var game: GameFlow
 
 
 func _ready() -> void:
@@ -36,11 +37,19 @@ func _ready() -> void:
 	http.route("/swing", swing)
 	http.route("/head", head)
 	declare(SCHEMA)
+	game = GameFlow.adopt(self)
+	game.started.connect(func() -> void:
+		world.new_game()
+		refresh_board())
 
 
 func _physics_process(delta: float) -> void:
 	club.sample(delta)
+	if game.state != "playing":
+		return
 	advance(delta, club.motion())
+	if world.over():
+		game.finish("GAME OVER  score %d  wave %d" % [world.score, world.wave])
 
 
 func advance(delta: float, motion: Dictionary) -> Array:
@@ -71,17 +80,15 @@ func apply_settings() -> void:
 	refresh_board()
 
 
-func act(key: String, _value: String) -> void:
-	if key == "game":
-		world.new_game()
-		refresh_board()
+func act(key: String, value: String) -> void:
+	game.act(key, value)
 
 
 func status() -> Dictionary:
 	var s := world.state()
 	return {"score": s.score, "combo": s.combo, "wave": s.wave,
 			"health": "practice" if s.practice else "%d/%d%s" % [s.health, s.max_health, "  GAME OVER" if s.over else ""],
-			"ghosts": s.ghosts.size(), "wisps": s.missiles.size()}
+			"ghosts": s.ghosts.size(), "wisps": s.missiles.size()}.merged(game.status())
 
 
 func attach() -> void:
@@ -165,4 +172,4 @@ func add_board() -> void:
 
 func refresh_board() -> void:
 	var life := "practice" if world.max_health == 0 else "health %d / %d" % [world.health, world.max_health]
-	board.text = "GHOSTS\nscore %d\nwave %d  combo %d\n%s%s" % [world.score, world.wave, world.combo, life, "\nGAME OVER\nnew game on the page" if world.over() else ""]
+	board.text = "GHOSTS\nscore %d\nwave %d  combo %d\n%s%s" % [world.score, world.wave, world.combo, life, "\nGAME OVER" if world.over() else ""]

@@ -1,0 +1,65 @@
+{
+	"format": "lull-level/1",
+	"name": "The Last Tram",
+	"floor": {"size": [12, 14]},
+	"player": {"at": [0, 0], "yaw": 0},
+	"board": [-1.0, 1.75, -1.6],
+	"obstacles": [
+		{"kind": "solid", "at": [-1.25, 0, -1.0], "size": [0.1, 0.9, 8.0]},
+		{"kind": "glass", "at": [-1.25, 0.9, -3.4], "size": [0.04, 1.2, 3.2], "id": "window_l1"},
+		{"kind": "glass", "at": [-1.25, 0.9, 0.6], "size": [0.04, 1.2, 4.0], "id": "window_l2"},
+		{"kind": "solid", "at": [1.25, 0, -3.95], "size": [0.1, 0.9, 2.1]},
+		{"kind": "glass", "at": [1.25, 0.9, -3.95], "size": [0.04, 1.2, 2.1], "id": "window_r1"},
+		{"kind": "solid", "at": [1.25, 0, 1.25], "size": [0.1, 0.9, 2.5]},
+		{"kind": "glass", "at": [1.25, 0.9, 1.25], "size": [0.04, 1.2, 2.5], "id": "window_r2"},
+		{"kind": "solid", "at": [0, 2.1, -1.0], "size": [2.6, 0.12, 8.0]},
+		{"kind": "solid", "at": [0, 0, -5.05], "size": [2.6, 2.1, 0.1]},
+		{"kind": "solid", "at": [-0.85, 0, 3.05], "size": [0.9, 2.1, 0.1]},
+		{"kind": "solid", "at": [0.85, 0, 3.05], "size": [0.9, 2.1, 0.1]},
+		{"kind": "solid", "at": [-0.95, 0, -2.3], "size": [0.5, 0.45, 1.1]},
+		{"kind": "solid", "at": [-0.95, 0, 1.7], "size": [0.5, 0.45, 1.1]},
+		{"kind": "solid", "at": [0.95, 0, 1.7], "size": [0.5, 0.45, 1.1]},
+		{"kind": "solid", "at": [-0.9, 0, -0.5], "size": [0.45, 0.74, 0.55], "id": "table_l"},
+		{"kind": "solid", "at": [0.9, 0, 0.5], "size": [0.45, 0.74, 0.55], "id": "table_r"},
+		{"kind": "fence", "at": [3.6, 0, -1.0], "size": [0.08, 1.0, 9.0]}
+	],
+	"items": [
+		{"weapon": "blade", "at": [-0.82, 0.76, -0.45], "yaw": 90},
+		{"weapon": "brick", "at": [-0.92, 0.79, -0.65], "yaw": 0},
+		{"weapon": "club", "at": [0.82, 0.77, 0.45], "yaw": 80},
+		{"weapon": "brick", "at": [0.95, 0.79, 0.62], "yaw": 30}
+	],
+	"waves": [
+		{
+			"id": "aisle",
+			"trigger": {"on": "start"},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [0.0, -3.9], "yaw": 180},
+				{"body": "human", "ai": "brawler", "weapon": "club", "at": [0.1, -4.6], "yaw": 180}
+			]
+		},
+		{
+			"id": "platform",
+			"trigger": {
+				"on": "any",
+				"of": [
+					{"on": "cleared", "wave": "aisle"},
+					{"on": "time", "t": 9}
+				]
+			},
+			"delay": 0.5,
+			"spawns": [
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.6, -5.5], "yaw": -160, "keep": 1.1}
+			]
+		},
+		{
+			"id": "rear",
+			"trigger": {"on": "cleared", "wave": "aisle"},
+			"delay": 2.5,
+			"spawns": [
+				{"body": "human", "ai": "brawler", "weapon": "club", "at": [0.0, 4.4], "yaw": 0}
+			]
+		}
+	]
+}

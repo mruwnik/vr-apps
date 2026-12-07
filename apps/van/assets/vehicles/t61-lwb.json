@@ -1,0 +1,415 @@
+{
+  "name": "Volkswagen Transporter T6.1 panel van, long wheelbase (3400 mm), normal roof",
+  "class": "mid van",
+  "twins": [],
+  "units": "metres",
+  "frame": "x=0 foot of the factory partition at floor level (start of VW L3 'Länge Ladeöffnung innen bis Trennwand Boden'), +x rearward; y=0 bare steel load floor (VW 'ohne Bodenbelag'); z=0 centreline, +z right (sliding-door side, standard on the right).",
+  "status": "From the official VW dimension drawing (Baumaße T6.1 Kasten, 2021, with 6 cross-sections and a load-floor plan) and the Nov 2023 body-builder guideline tables. Cab outline points scaled from the drawing; dashboard, steering wheel and seat are estimates.",
+  "floor_length": 2.975,
+  "floor_length_note": "ARL L212-1 'Gepäckraumbodenlänge' 2572 (SWB) / 2975 (LWB). Drawing: L3 partition foot to inner edge of the load opening 2400/2800 (x=2.40/2.80); the floor runs on under the tailgate to its inner skin, which matches 2572/2975 within ~0.02.",
+  "floor_length_at_belt": 2.714,
+  "floor_length_at_belt_note": "ARL L214 'Länge Laderaum in Höhe Oberkante Fahrerlehne' 2314/2714. Drawing L1 (load-opening inner edge to the partition at the top) 2205/2605: the full-height partition leans back 0.195 m from floor to roof.",
+  "load_volume": 6.7,
+  "roof_height_centre": 1.41,
+  "roof_height_note": "ARL H201 max load height normal roof 1410. Drawing table: 1387 at the front interior light (H201-1), 1371 at the rear light (H201-2), all without floor cover (13 mm less with rubber-wood floor). High roof (LWB only, not this file): 1940.",
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.84,
+      "src": "scaled, section F-F"
+    },
+    {
+      "y": 0.23,
+      "half_width": 0.83,
+      "src": "labelled 830 (non-door side), section F-F"
+    },
+    {
+      "y": 0.5,
+      "half_width": 0.82,
+      "src": "interpolated"
+    },
+    {
+      "y": 0.78,
+      "half_width": 0.809,
+      "src": "labelled 809 to the lashing rail (non-door side), F-F; door side 814, total 1625 with sliding doors both sides"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.772,
+      "src": "scaled, F-F"
+    },
+    {
+      "y": 1.265,
+      "half_width": 0.707,
+      "src": "labelled 707 (non-door side; door side 681), F-F"
+    },
+    {
+      "y": 1.37,
+      "half_width": 0.68,
+      "src": "scaled roof edge, F-F"
+    },
+    {
+      "y": 1.395,
+      "half_width": 0.45,
+      "src": "scaled roof camber"
+    },
+    {
+      "y": 1.41,
+      "half_width": 0.0,
+      "src": "ARL H201 1410"
+    }
+  ],
+  "cross_section_note": "Section F-F is at the centre of the sliding door (x~0.63). Further back the body narrows: C-C at the rear axle has 1578 at y~0.72 and 1391 near the roof; D-D at the C-pillar 1372 at the floor (pillar foot), 1577 at y~0.4, 1373 (695+678) near the roof; B-B (x~2.0) 1377 near the roof. ARL W200 'größte Gepäckraumbreite' 1700 is not reached in any drawn section (max 1660 at F-F); probably measured into the sliding-door aperture or between pillar recesses.",
+  "exterior": {
+    "body_width": 1.904,
+    "roof_above_floor": 1.446,
+    "end_thickness": 0.13,
+    "note": "body_width ARL W103. roof_above_floor = H100 1990 overall height minus 544 unladen floor height (both unladen); drawing scales 1.42-1.45. end_thickness: tailgate inner skin to outer at mid height scales 0.13-0.2 (dims 170/199 to the bumper line)."
+  },
+  "wheel_arches": {
+    "x_front": 1.673,
+    "x_rear": 2.52,
+    "height": 0.341,
+    "intrusion": 0.228,
+    "x_centre": 2.097,
+    "length": 0.847,
+    "note": "Schnitt A-A: arch 847 long at floor (dimension), front at VW X 2563 (scaled), centred on the rear axle. Height H504 341 above bare floor (329 with rubber-wood floor). Intrusion = (W200 1700 - W202 1244)/2 per ARL; the 2021 drawing gives W202 'max. Breite Radhaus' 1220, i.e. 0.24, and the wall right above the arch is at 1578 (C-C), so the step from wall to arch face is ~0.18."
+  },
+  "sliding_door": {
+    "x_front": 0.09,
+    "x_rear": 1.11,
+    "head_height": 1.282,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0,
+    "note": "Clear width 1017 (electric door 951 SWB / 954 LWB), clear height 1282 above bare floor (ARL L508/H508, drawing H508; high sliding door 1734 on high roof only). x scaled from the right-side view (L1/L3 dimension lines), +/-0.03; the drawing's '920' (partition top to door rear edge) gives x_rear 1.115. Left sliding door optional (drawing 'Schiebetür beidseitig')."
+  },
+  "rear_doors": {
+    "opening_width": 1.473,
+    "opening_height": 1.299,
+    "kind": "tailgate",
+    "load_sill_above_ground": 0.566,
+    "opening_angle_deg": [
+      180,
+      250
+    ],
+    "note": "Standard tailgate (Heckklappe) 1473 x 1299 (ARL W206/H202, brochure). Barn doors (Flügeltüren, option) 1473 x 1292, 180 deg (drawing 'Opening angle 180'; 250 deg option per VW catalogue, unverified). The 2021 drawing table gives W206 'Breite Ladeöffnung' 1438, 35 mm less than the ARL. Load sill H196 568 SWB / 566 LWB above ground. opening_angle_deg applies to the barn-door option."
+  },
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.08,
+      "kind": "B",
+      "side": "both",
+      "src": "partition / B-pillar line, drawing"
+    },
+    {
+      "x": 1.255,
+      "width": 0.2,
+      "kind": "C",
+      "side": "both",
+      "src": "Schnitt D-D 'Mitte C-Säule' at VW X 2545; width from sliding-door rear edge 1.11 (estimate)"
+    },
+    {
+      "x": 2.77,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both",
+      "src": "rear portal, inner edge of load opening at x 2.40/2.80 (L3); width estimated"
+    }
+  ],
+  "roof_bows": [
+    {
+      "x": -0.055
+    },
+    {
+      "x": 0.295
+    },
+    {
+      "x": 0.585
+    },
+    {
+      "x": 0.985
+    },
+    {
+      "x": 1.385
+    },
+    {
+      "x": 1.703
+    },
+    {
+      "x": 2.005
+    },
+    {
+      "x": 2.263
+    },
+    {
+      "x": 2.405
+    }
+  ],
+  "roof_bows_note": "These are the factory roof-rack mounting points (drawing plan 'Befestigungspunkte Dachträgersystem': P200/201 at 616, +640, +800, +620 mm from the front roof edge at VW X 619; P300 at 966, +690, +718; LR extra P201/P401). They sit on the roof frame, probably at the bows (unconfirmed). LWB values beyond 2.0 are the SWB chain plus the P201/P401 offsets, low confidence.",
+  "horizontal_rails": [
+    {
+      "name": "lashing rail (Verzurrschiene, option)",
+      "y": 0.66,
+      "note": "drawing Schnitt A-A: 660 above bare floor (648 with rubber-wood floor)"
+    },
+    {
+      "name": "half-height partition top",
+      "y": 0.69,
+      "note": "scaled, Schnitt A-A"
+    }
+  ],
+  "tie_downs": [
+    {
+      "x": 0.114,
+      "z": -0.594,
+      "y": 0.0
+    },
+    {
+      "x": 0.114,
+      "z": 0.594,
+      "y": 0.0
+    },
+    {
+      "x": 1.231,
+      "z": -0.613,
+      "y": 0.0
+    },
+    {
+      "x": 1.231,
+      "z": 0.613,
+      "y": 0.0
+    },
+    {
+      "x": 1.635,
+      "z": -0.613,
+      "y": 0.0
+    },
+    {
+      "x": 1.635,
+      "z": 0.613,
+      "y": 0.0
+    },
+    {
+      "x": 2.774,
+      "z": -0.548,
+      "y": 0.0
+    },
+    {
+      "x": 2.774,
+      "z": 0.548,
+      "y": 0.0
+    }
+  ],
+  "tie_downs_note": "Drawing plan 'Position Verzurrösen': SWB 6 rings (P100, 250 daN; reinforced P102 470 daN), LWB 8 (P101). Pairs 1188, 1226, 1096 apart; front pair at VW X ~1404, middle 2521 (+400 for the extra LWB pair), rear pair 354 ahead of the bumper (VW X 3644 SWB / 4064 LWB). x scaled +/-0.02. Two extra seat-belt-thread points P104 near the C-pillar.",
+  "windows": [],
+  "windows_note": "Panel van has no side glass as standard; options: window in sliding door / opposite side panel, glazed tailgate or barn doors. Cut-out dimensions not on this drawing (see the VW Beklebungsvorlagen PDFs for outlines).",
+  "fuel": {
+    "tank_litres": 70,
+    "filler_side": "right",
+    "filler_x": 0.05,
+    "tank_side": "left",
+    "tank_x_front": 0.2,
+    "tank_x_rear": 1.15,
+    "note": "70 l (80 l option) per ADAC. Tank under the left floor: shown in sections F-F and E-E (x 0.63, 0.98), absent in D-D (x 1.255); fore-aft extent estimated. Filler: right side behind the front door (front of the sliding door), from memory of the T5/T6 layout, not from the drawing; AdBlue filler behind the same flap below the fuel filler (ARL 2.6.5.2)."
+  },
+  "spare_wheel": {
+    "location": "under the rear floor, lying flat on the centreline (drawn in Schnitt B-B)",
+    "x": 2.4,
+    "weight_kg": 31
+  },
+  "battery": {
+    "location": "engine bay, front left behind the headlamp (ARL: 'im Motorraum in Fahrtrichtung links hinter dem Scheinwerfer')"
+  },
+  "floor_ribs": "Bare floor has longitudinal pressings (visible in Schnitt B-B as a corrugated line); depth not dimensioned, the drawing's floor-cover tables say the optional rubber-wood floor adds 12-13 mm.",
+  "weights": {
+    "gvw": 2800,
+    "kerb": 1876,
+    "payload": 924
+  },
+  "weights_note": "ADAC: LWB 2.0 TDI 66 kW, kerb (EU, incl. 75 kg driver) 1876, GVW 2800. VW offers GVW 2600/2800/3000/3080/3200 (ARL 2.2.1); a 3000 kg SWB 110 kW tested by kfz-anzeiger had 1080 payload. DSG/4MOTION add ~100-350 kg.",
+  "notes": "Twins: none; the 2025 Transporter T7 is a Ford Transit Custom twin (different body), and the Multivan T7 (2022+) is on the car-based MQB platform, so neither shares these dimensions. High-roof (Hochdach) variant exists on LWB only: load height 1940, high sliding door 1734, barn doors 1694 high, overall height 2477.",
+  "cab": {
+    "frame": "x = VW X - 1290 (VW X=0 is the front axle centre; 1290 = partition foot at floor level from Schnitt A-A, cross-checked by L3 2400 = load-opening inner (X 3698) minus partition foot); y = VW Z - 130 (floor at Z 130 in Schnitt A-A).",
+    "overall": {
+      "length": 5.304,
+      "wheelbase": 3.4,
+      "front_overhang": 0.908,
+      "rear_overhang": 0.993,
+      "height": 1.99,
+      "width_body": 1.904,
+      "width_with_mirrors": 2.297,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf (L101 ML3 wheelbase; ML1 unladen 3003/3403; L103, L104, L105, H100 normal roof, W103 at door handles); mirrors from ADAC",
+      "confidence": 0.95
+    },
+    "axles_x": {
+      "front": -1.29,
+      "rear": 2.11,
+      "src": "front axle is VW X=0 on the drawing; rear = front + wheelbase. Partition foot X=1290 +/-15",
+      "confidence": 0.85
+    },
+    "track": {
+      "front": 1.634,
+      "rear": 1.64,
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf W101-1 / W102-2 at wheel offset ET50 (1622-1634 front, 1628-1640 rear for ET56..ET50)",
+      "confidence": 0.9
+    },
+    "floor_height_above_ground": {
+      "value": 0.544,
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf table H422 'ohne Bodenbelag': 544 unladen (ML1, 205/65 R16 and 215/65 R16; 552 with 235/60 R16), 458 at GVW; ARL H196 load sill 568 SWB / 566 LWB",
+      "confidence": 0.9
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.194,
+        "y": -0.18,
+        "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m (x from L104 908 overhang)",
+        "confidence": 0.7
+      },
+      "front_fascia_top_grille": {
+        "x": -2.17,
+        "y": 0.47,
+        "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m",
+        "confidence": 0.6
+      },
+      "bonnet_leading_edge": {
+        "x": -2.05,
+        "y": 0.54,
+        "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m",
+        "confidence": 0.6
+      },
+      "bonnet_at_windscreen_base": {
+        "x": -1.34,
+        "y": 0.83,
+        "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m",
+        "confidence": 0.6
+      }
+    },
+    "windscreen": {
+      "base": [
+        -1.34,
+        0.83
+      ],
+      "top": [
+        -0.62,
+        1.38
+      ],
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m; roof is flat from the windscreen header back, so top[1] is close to the load-space roof",
+      "confidence": 0.6
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.04,
+      "rear_edge_x": 0.07,
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf: scaled off the 500 mm X/Z grid of Schnitt A-A and the side views (VW X=0 at the front axle; file x = VW X - 1290), +/-0.02 m; rear edge = B-pillar line at X 1360, which is 0.07 behind the partition foot because the partition leans back (0.195 further back at the top: L1 2205 vs L3 2400)",
+      "confidence": 0.6
+    },
+    "dashboard": {
+      "rear_face_x": -0.85,
+      "top_y": 0.78,
+      "src": "estimate from the side view (dash hidden behind the door); no dimension",
+      "confidence": 0.35
+    },
+    "steering_wheel_hub": {
+      "x": -0.7,
+      "y": 0.72,
+      "src": "estimate from SgRP and typical van geometry; not drawn",
+      "confidence": 0.3
+    },
+    "driver_seat": {
+      "sgrp": {
+        "x": -0.208,
+        "y": 0.479,
+        "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf side view: SgRP at X 1080 (dimension 1080 from the front axle) and 942 above the laden road plane; H61-1 effective headroom 1003 (ARL)",
+        "confidence": 0.75
+      },
+      "cushion_front_x": -0.63,
+      "backrest_bottom_x": -0.15,
+      "cushion_top_y": 0.5,
+      "backrest_top": [
+        0.0,
+        1.1
+      ],
+      "src": "estimated around the drawn SgRP (cushion ~0.42 ahead of it, ~22 deg backrest); rearmost position not given",
+      "confidence": 0.4
+    }
+  },
+  "sources": {
+    "floor_length": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf L212-1; VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf L3/L1 table",
+      "confidence": 0.9
+    },
+    "roof_height_centre": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf H201; drawing table H201-1/-2",
+      "confidence": 0.9
+    },
+    "cross_section": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf Schnitt F-F labelled widths 830/809/814/707/681 at the sliding-door centre; heights of the labels and the wall between them scaled (+/-0.015)",
+      "confidence": 0.8
+    },
+    "exterior": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf W103, H100; floor height from drawing H422",
+      "confidence": 0.85
+    },
+    "wheel_arches": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf Schnitt A-A (847 length, H504 341), ARL W200/W202",
+      "confidence": 0.85
+    },
+    "sliding_door": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf L508/H508; x positions scaled from the drawing's right side view",
+      "confidence": 0.75
+    },
+    "load_volume": {
+      "src": "VW figures 5.8 m3 SWB / 6.7 m3 LWB normal roof (brochure 'bis zu 6,7 m3', kfz-anzeiger test 5.8); from memory for the SWB/LWB split",
+      "confidence": 0.6
+    },
+    "rear_doors": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf W206/H202/H196; VW T6.1 Transporter dealer catalogue (Borgmann Krefeld), Kastenwagen technical data, https://www.borgmann-krefeld.de/fileadmin/volkswagen-nutzfahrzeuge/vw-borgmann-krefeld-katalog-vw-transporter-6.1.pdf",
+      "confidence": 0.9
+    },
+    "ribs": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf section positions; widths estimated",
+      "confidence": 0.6
+    },
+    "roof_bows": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf roof-rack mounting-point plan (dimensioned); identity with bows assumed",
+      "confidence": 0.5
+    },
+    "horizontal_rails": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf Schnitt A-A",
+      "confidence": 0.85
+    },
+    "tie_downs": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf 'Position Verzurrösen' plan, dimensioned chain scaled to X",
+      "confidence": 0.8
+    },
+    "fuel": {
+      "src": "ADAC (70/80 l); tank position from drawing sections; filler side from memory",
+      "confidence": 0.5
+    },
+    "spare_wheel": {
+      "src": "VW drawing 7LA 000 011 'Baumaße T6.1 Kasten KR/LR ND/HD' (02.02.2021), https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Technische-Zeichnungen/7LA_000_011____DRW_N2D_003_____BAUMASSE___T6-1_KA_KR-LR_N-HD__20210202.pdf Schnitt B-B and table 'Reserverad 31 kg'",
+      "confidence": 0.7
+    },
+    "battery": {
+      "src": "VW Nutzfahrzeuge Aufbaurichtlinien Transporter, Ausgabe November 2023, p.27-30 'Basisdaten Kastenwagen/Kombi', https://storage.customized-solution.com/csp-public/content/Technische-Informationen/Transporter/Aufbaurichtlinie-Transporter-DE-48-2023.pdf p.~70 (Hauptbatterie)",
+      "confidence": 0.9
+    },
+    "weights": {
+      "src": "ADAC Autokatalog T6.1 Kastenwagen Normaldach lang 2.0 TDI 66 kW (10/19-01/22), https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw-nutzfahrzeuge/transporter/6generation-facelift/305708",
+      "confidence": 0.8
+    },
+    "cab": {
+      "src": "see cab.*.src: overall from ARL (0.95), profile scaled from the drawing (0.6-0.7), dashboard/steering/seat estimated (0.3-0.4)",
+      "confidence": 0.6
+    }
+  },
+  "guessed": [
+    "cab dashboard, steering wheel hub and seat cushion/backrest points (only SgRP is drawn)",
+    "rib widths; whether LWB has an extra wall pillar between C and D",
+    "roof bows = roof-rack mounting points (assumed)",
+    "fuel tank fore-aft extent and filler position",
+    "cross_section between the labelled heights, roof camber",
+    "barn-door 250 deg option"
+  ]
+}

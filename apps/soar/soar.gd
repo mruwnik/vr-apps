@@ -17,17 +17,19 @@ const LANDING_SINK := 2.5
 const SETUP_LOG_S := 2.0
 const SPREAD_TO_FLY := 0.7
 const LEVEL_TO_FLY := 0.2
-const TUTORIAL_AT := Vector3(0.0, 0.12, -1.4)
+# Below the horizon and to the side, clear of the flight path and the tutorial's rings.
+const TUTORIAL_AT := Vector3(0.5, -0.32, -1.2)
+const SPEEDBAR_ABOVE := 0.17
 # During ground school the wing diagram is the teaching aid: big, in the middle below the text.
 const DIAGRAM_SCHOOL := {"at": Vector3(0.0, -0.28, -1.1), "scale": 0.2}
 const DIAGRAM_AT := Vector3(-0.32, -0.17, -0.7)
 const DIAGRAM_SCALE := 0.09
 const DIAGRAM_TIP := 1.2
-const RESTART_AFTER_S := 1.5
 const BUFFET_EVERY_S := 0.09
+const NEAR_STALL := 0.03
 const VIEWS := ["level horizon", "pitch with the bird", "bank and pitch with the bird"]
 const SCHEMA := [
-	{"key": "flight", "type": "action", "options": ["restart", "calibrate wings", "tutorial", "end set-up or tutorial"], "label": "flight"},
+	{"key": "flight", "type": "action", "options": ["calibrate wings", "tutorial", "end set-up or tutorial"], "label": "flight"},
 	{"key": "species", "type": "choice", "default": "condor", "options": [], "label": "animal", "group": "flight"},
 	{"key": "start", "type": "choice", "default": "glide near lift", "options": ["glide near lift", "ledge", "high glide"], "label": "start", "group": "flight"},
 	{"key": "time_auto", "type": "bool", "default": true, "label": "time scale from the wingbeat", "group": "flight"},
@@ -65,7 +67,9 @@ var comfort := SoarComfort.new()
 var vario := SoarVario.new()
 var instruments := Label3D.new()
 var warning := Label3D.new()
-var lesson := Label3D.new()
+var lesson := SoarPanel.new()
+var speedbar := SoarSpeedBar.new()
+var flight_log := SoarFlightLog.new()
 var diagram := SoarCockpit.new()
 var calibration := SoarCalibration.new()
 var calib_view := SoarCalibView.new()
@@ -77,6 +81,8 @@ var skipping := false
 # An airborne start waits, the bird frozen in its glide, until the rider holds the wings out.
 var waiting := false
 var down_s := 0.0
+# Start and restart: both triggers held while not flying (common/game_flow.gd).
+var game: GameFlow
 var since_instruments := 0.0
 var since_buffet := 0.0
 var view_basis := Basis.IDENTITY
@@ -98,14 +104,16 @@ func _ready() -> void:
 	calib_view.visible = false
 	tutorial.app = self
 	add_child(tutorial)
-	rig.on_home = restart
 	rig.puppet.room_frame = true
 	http.route("/flight", func(_q: Dictionary) -> Dictionary: return flight_state())
 	http.route("/chase", chase, "image/jpeg")
 	var schema := SCHEMA.duplicate(true)
 	schema[1].options = SoarSpecies.ids()
-	declare(schema + SoarScenery.settings())
-	restart()
+	declare([GameFlow.action()] + schema + SoarScenery.settings())
+	game = GameFlow.adopt(self, "fly")
+	game.started.connect(restart)
+	game.stopped.connect(func() -> void: phase = "idle")
+	game.start()
 	if not pilot.cal.saved:
 		start_setup()
 
@@ -119,6 +127,10 @@ func apply_settings() -> void:
 			c.queue_free()
 		cockpit.build(species)
 		diagram.build(species, false)
+		for c in speedbar.get_children():
+			c.queue_free()
+		var d: Dictionary = species.data
+		speedbar.build(sqrt(2.0 * species.weight() / (1.225 * d.wing_area_m2 * d.cl_max)), SoarTutorial.GREEN_MS)
 		diagram.colours.body = Color(0.7, 0.78, 0.9)
 		diagram.colours.coverts = Color(0.95, 0.95, 0.9)
 	time_scale = species.default_time_scale() if v.time_auto else v.time_scale
@@ -151,11 +163,9 @@ func apply_settings() -> void:
 
 
 func act(key: String, value: String) -> void:
-	if key != "flight":
+	if game.act(key, value) or key != "flight":
 		return
 	match value:
-		"restart":
-			restart()
 		"calibrate wings":
 			start_setup()
 		"tutorial":
@@ -170,6 +180,10 @@ func act(key: String, value: String) -> void:
 
 
 func restart() -> void:
+	# Every way back into the air (the HUD, the puppet, the tutorial) goes through the shared flow, which calls back.
+	if game.state != "playing":
+		game.start()
+		return
 	if not pilot.cal.saved:
 		pilot.face(rig.camera.transform)
 	if tutorial.running():
@@ -207,6 +221,7 @@ func glide_at(at: Vector3, heading: float) -> void:
 	flight.pos = at
 	phase = "flying"
 	waiting = true
+	flight_log.reset()
 
 
 func settle_view() -> void:
@@ -284,6 +299,7 @@ func launch() -> void:
 	if phase != "perched":
 		return
 	phase = "flying"
+	flight_log.reset()
 	flight.basis = Basis.IDENTITY
 	flight.vel = Vector3(0.0, 1.0, -LAUNCH_MS)
 
@@ -310,11 +326,11 @@ func _physics_process(delta: float) -> void:
 			if tutorial.pinned():
 				dt = 0.0
 			flight.step(dt)
+			if dt > 0.0:
+				flight_log.record(flight.pos, flight.pos.y - terrain.height(flight.pos.x, flight.pos.z), air, dt)
 			touch_down()
 		_:
 			down_s += delta
-			if down_s > RESTART_AFTER_S and triggered():
-				restart()
 	tutorial.step_on(delta)
 	tutorial.done_s -= delta
 	place_view(delta)
@@ -340,11 +356,13 @@ func touch_down() -> void:
 		return
 	var soft := flight.vel.length() < LANDING_MS and flight.vel.y > -LANDING_SINK
 	phase = "landed" if soft else "crashed"
-	print("soar %s at %s, %.1f m/s, sink %.1f" % [phase, flight.pos.round(), flight.vel.length(), -flight.vel.y])
+	print("soar %s at %s, %.1f m/s, sink %.1f; %s" % [phase, flight.pos.round(), flight.vel.length(), -flight.vel.y,
+			flight_log.summary(phase).replace("\n", " ")])
 	flight.pos.y = ground + STAND_M
 	flight.vel = Vector3.ZERO
 	flight.omega = Vector3.ZERO
 	down_s = 0.0
+	game.finish(flight_log.summary(phase))
 
 
 # The room rides at the bird's eyes. The view turns with the bird's heading only, or also its pitch, or fully.
@@ -377,9 +395,10 @@ func feedback(delta: float) -> void:
 	since_buffet += delta
 	if settings.values.buffet and phase == "flying" and since_buffet > BUFFET_EVERY_S and t.has("left"):
 		since_buffet = 0.0
+		# A light buzz as a wing nears its stall (about 3 deg before), strong once it has stalled.
 		for side in ["left", "right"]:
-			if t[side].stall > 0.3:
-				rig.pulse(rig.left if side == "left" else rig.right, clampf(t[side].stall, 0.3, 1.0), 0.04)
+			if t[side].stall > NEAR_STALL:
+				rig.pulse(rig.left if side == "left" else rig.right, clampf(t[side].stall, 0.15, 1.0), 0.04)
 	since_instruments += delta
 	if since_instruments < INSTRUMENTS_EVERY_S:
 		return
@@ -396,10 +415,11 @@ func feedback(delta: float) -> void:
 		"perched":
 			lines[0] = "spread your wings and lean\nforward (or trigger) to launch"
 		"landed", "crashed":
-			lines[0] = "%s - trigger to start again" % phase.to_upper()
+			lines[0] = phase.to_upper()
 	instruments.text = "\n".join(lines.filter(func(l: String) -> bool: return l != ""))
-	lesson.text = tutorial.text()
-	lesson.visible = lesson.text != ""
+	lesson.show_text(tutorial.text())
+	speedbar.visible = instruments.visible and phase == "flying"
+	speedbar.show_speed(f.airspeed, f.stall > NEAR_STALL)
 
 
 func flight_state() -> Dictionary:
@@ -427,11 +447,11 @@ func chase(q: Dictionary) -> PackedByteArray:
 func status() -> Dictionary:
 	var f := flight_state()
 	return {"state": f.state, "setup": f.setup, "lesson": f.lesson, "airspeed": f.airspeed, "climb": f.climb, "agl": f.agl, "aoa": "%s / %s" % [f.aoa_left, f.aoa_right],
-			"stall": f.stall, "time": f.time_scale}
+			"stall": f.stall, "time": f.time_scale}.merged(game.status())
 
 
 func add_instruments() -> void:
-	for l: Label3D in [instruments, warning, lesson]:
+	for l: Label3D in [instruments, warning]:
 		l.pixel_size = 0.0011
 		l.font_size = 36
 		l.outline_size = 10
@@ -443,10 +463,9 @@ func add_instruments() -> void:
 	warning.font_size = 90
 	warning.modulate = Color(1.0, 0.25, 0.2)
 	warning.visible = false
-	lesson.modulate = Color(1.0, 0.95, 0.75)
-	lesson.font_size = 44
-	lesson.pixel_size = 0.0015
-	rig.origin.add_child(diagram)
+	for n: Node3D in [diagram, lesson, speedbar]:
+		rig.origin.add_child(n)
+
 
 
 # Low in front of where the rider faces, tilted up toward the eyes, like a panel.
@@ -455,9 +474,10 @@ func place_instruments() -> void:
 	var head: Vector3 = pilot.cal.head
 	var at: Vector3 = head + rider * INSTRUMENTS_AT
 	instruments.transform = Transform3D(Basis.looking_at(at - head), at)
-	warning.transform = Transform3D(instruments.basis, at + rider * Vector3(0.0, 0.12, 0.0))
+	warning.transform = Transform3D(instruments.basis, at + rider * Vector3(0.0, 0.32, 0.0))
 	var lesson_at: Vector3 = head + rider * TUTORIAL_AT
 	lesson.transform = Transform3D(Basis.looking_at(lesson_at - head), lesson_at)
+	speedbar.transform = Transform3D(instruments.basis, at + rider * Vector3(0.0, SPEEDBAR_ABOVE, 0.0))
 	# The wing diagram: the bird's wings as they are now, level in the rider's frame, tipped nose-down so the rider
 	# sees their top (span, sweep, fold) as well as their dihedral.
 	var tip := Basis(Vector3.RIGHT, -DIAGRAM_TIP)

@@ -8,8 +8,15 @@ const STANCE := Vector3(0, 1.5, 0)
 const BOARD_AT := Vector3(1.5, 1.6, -1.5)
 const BOARD_REFRESH_S := 0.2
 const KEY_PITCH_STEP := 0.5
-const RECENT_SCORES := 6
 const GRIP_SAVE := "user://grip.json"
+const BEST_PATH := "user://archery_best.json"
+const DISTANCES := ["18", "30", "50", "70", "90"]
+const HOWTO := """HOW TO SHOOT
+Bow hand: the wand is the bow's handle, held upright.
+String hand: at the string, hold the trigger,
+draw to your cheek, open the trigger to loose.
+Six arrows make an end. Pad left/right: the butt.
+Pad down: fit the bow to your hold."""
 # How far the arrow rests off the bow's centre plane: a longbow's handle width, a recurve cut past centre, a compound's window.
 const SIDE := {"longbow": 0.012, "horsebow": 0.012, "recurve": 0.005, "compound": 0.0}
 
@@ -24,7 +31,14 @@ var bow_node := BowScript.new()
 var shots: Array[Node3D] = []
 var last := {}
 var last_arrow: Node3D
-var scores: Array[int] = []
+var session := ArcherySession.new(70.0, 6)
+var new_best := false
+var shot_line := ""
+var marker := Label3D.new()
+var notice: Label3D
+var grip_before := BowScript.GRIP
+var game: GameFlow
+var howto := HowToCard.new(HOWTO)
 var trail := ImmediateMesh.new()
 var trail_drawn := 0
 var board := Label3D.new()
@@ -38,10 +52,19 @@ func _ready() -> void:
 	lane.wind = wind
 	add_trail()
 	add_board()
+	add_marker()
+	add_child(howto)
+	howto.face_from(Vector3(-1.1, 1.55, -1.2))
 	bow_node.released.connect(fire)
 	load_grip()
 	bow_node.calibrated.connect(save_grip)
+	rig.step.connect(func(_hand: XRController3D, dir: Vector2) -> void: on_step(dir))
 	declare(schema())
+	# Shooting is harmless and the board teaches, so a session is on from the start; the flow is the next one.
+	game = GameFlow.adopt(self, "shoot")
+	game.start()
+	game.started.connect(new_session)
+	game.stopped.connect(new_session)
 	body.regrip.connect(attach_bow)
 	attach_bow()
 	http.panel = "res://archery/panel.html"
@@ -81,7 +104,10 @@ static func schema() -> Array:
 	var f := func(key: String, label: String, lo: float, hi: float, step: float, default: float, group: String) -> Dictionary:
 		return {"key": key, "type": "float", "label": label, "min": lo, "max": hi, "step": step, "default": default, "group": group}
 	return [
+		GameFlow.action(),
 		{"key": "clear", "type": "action", "options": ["clear arrows"]},
+		{"key": "target_m", "type": "choice", "label": "butt m (pad left/right)", "options": DISTANCES, "default": "70", "group": "session"},
+		{"key": "ends", "type": "int", "label": "ends of 6 arrows", "min": 1, "max": 12, "step": 1, "default": 6, "group": "session"},
 		{"key": "bow", "type": "choice", "options": Bows.names(), "default": "recurve", "group": "bow"},
 		f.call("peak_lb", "peak lb", 20, 80, 1, 40, "bow"),
 		f.call("draw_in", "draw in", 24, 32, 0.25, 28, "bow"),
@@ -99,7 +125,7 @@ static func schema() -> Array:
 		{"key": "anchor", "type": "action", "label": "anchor: draw and hold after the next shot", "options": ["at next shot"], "group": "calibration"},
 		f.call("draw_offset_in", "draw offset in (anchor sets it)", -6, 6, 0.01, 0, "calibration"),
 		{"key": "hold", "type": "action", "label": "tracking noise while holding (10 s)", "options": ["at next shot"], "group": "calibration"},
-		{"key": "target_m", "type": "choice", "label": "target m", "options": Lane.LANES.keys().map(func(d: float) -> String: return str(int(d))), "default": "70", "group": "puppet"},
+		HowToCard.SETTING,
 	]
 
 
@@ -131,27 +157,61 @@ func apply_settings() -> void:
 	wind.gust_ratio = s.gust
 	attach_bow()
 	bow_node.configure(bow, arrow)
+	howto.visible = s.howto
+	if float(s.target_m) != session.distance or s.ends != session.end_count:
+		new_session()
 	refresh_board()
 
 
+func new_session() -> void:
+	session = ArcherySession.new(float(settings.values.target_m), settings.values.ends)
+	new_best = false
+	var d: float = session.distance
+	marker.text = "%d m\n▼" % d
+	marker.position = Vector3(Lane.LANES[d], Lane.CENTRE + Lane.HALF + 0.3 + 0.02 * d, -d)
+	marker.pixel_size = 0.0007 * d
+	refresh_board()
+
+
+# Pad left/right: the next butt (a new session); down: fit the grip at the next shot.
+func on_step(dir: Vector2) -> void:
+	if dir.x != 0.0:
+		var i := (DISTANCES.find(settings.values.target_m) + int(signf(dir.x)) + DISTANCES.size()) % DISTANCES.size()
+		settings.change({"target_m": DISTANCES[i]})
+	elif dir.y < 0.0:
+		arm_grip()
+
+
+func arm_grip() -> void:
+	grip_before = bow_node.grip
+	bow_node.calibrate_on_release = true
+	show_sign("fitting the grip: hold the bow upright,\naim at the 18 m gold and loose", INF)
+
+
 func act(key: String, value: String) -> void:
+	if game.act(key, value):
+		return
 	match [key, value]:
 		["clear", _]: clear()
 		["grip", "reset"]:
 			bow_node.calibrate_on_release = false
 			bow_node.grip = bow_node.GRIP
 			DirAccess.remove_absolute(GRIP_SAVE)
-		["grip", _]: bow_node.calibrate_on_release = true
+		["grip", _]: arm_grip()
 		["anchor", _]: anchor_after_shot = settings.values.my_draw_in
 		["hold", _]: hold_after_shot = true
 
 
 func status() -> Dictionary:
-	var out := {"armed": " ".join([["grip", bow_node.calibrate_on_release], ["anchor", anchor_after_shot > 0.0], ["hold", hold_after_shot]]
-			.filter(func(a: Array) -> bool: return a[1]).map(func(a: Array) -> String: return a[0]))}
+	var out := game.status().merged({"armed": " ".join([["grip", bow_node.calibrate_on_release], ["anchor", anchor_after_shot > 0.0], ["hold", hold_after_shot]]
+			.filter(func(a: Array) -> bool: return a[1]).map(func(a: Array) -> String: return a[0]))})
+	var s := settings.values
+	out.merge({"session": "%s: %d in %d arrows" % [session.key(), session.total(), session.arrows()],
+			"bow": "%s %.0f lb @ %.0f in" % [s.bow, s.peak_lb, s.draw_in], "arrow": "%s %.0f gr" % [s.arrow, s.mass_gr],
+			"wind m/s": snappedf(wind.value().length(), 0.1)})
 	if last.is_empty():
 		return out
-	out.merge({"last": last.hit, "score": last.score, "v0 m/s": last.v0_mps, "draw in": last.draw_in, "flight s": last.flight_s})
+	out.merge({"last": last.hit, "fps": roundi(last.v0_fps), "force lb": snappedf(last.force_lb, 0.1), "score": last.score, "v0 m/s": last.v0_mps, "draw in": last.draw_in, "flight s": last.flight_s})
 	if last.landing != null:
 		out.merge({"drop m": last.drop_m, "drift m": last.drift_m})
 	return out
@@ -183,6 +243,21 @@ func count(label: Label3D, prompt: String) -> void:
 		await get_tree().create_timer(2.0 if t == prompt else 1.0).timeout
 
 
+# The sign down the lane, for `seconds` (INF: until replaced).
+func show_sign(text: String, seconds: float) -> void:
+	if is_instance_valid(notice):
+		notice.queue_free()
+	notice = bow_label()
+	notice.pixel_size = 0.005
+	notice.position.y = 2.8
+	notice.text = text
+	if seconds < INF:
+		var mine := notice
+		get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			if is_instance_valid(mine):
+				mine.queue_free())
+
+
 func countdown(draw_in: float) -> void:
 	var label := bow_label()
 	await count(label, "nock and draw")
@@ -210,7 +285,9 @@ func hold_measure() -> void:
 
 func save_grip(g: Basis) -> void:
 	FileAccess.open(GRIP_SAVE, FileAccess.WRITE).store_string(JSON.stringify([g.x, g.y, g.z].map(func(v: Vector3) -> Array: return [v.x, v.y, v.z])))
+	var turned := rad_to_deg((g.inverse() * grip_before).get_rotation_quaternion().get_angle())
 	rig.status.text = "grip calibrated"
+	show_sign("grip fitted: turned %.0f°\npad down to redo" % turned, 5.0)
 
 
 func load_grip() -> void:
@@ -265,7 +342,6 @@ func clear() -> void:
 	for a in shots:
 		a.queue_free()
 	shots.clear()
-	scores.clear()
 	last_arrow = null
 	trail.clear_surfaces()
 	refresh_board()
@@ -287,7 +363,7 @@ func fire(origin: Vector3, dir: Vector3, x: float) -> Node3D:
 		"origin": origin, "dir": dir, "head": rig.camera.global_position, "head_dir": -rig.camera.global_basis.z,
 	}
 	last_arrow = a
-	a.landed.connect(on_landed.bind(last, origin, dir))
+	a.landed.connect(on_landed.bind(last, origin, dir, a))
 	refresh_board()
 	if anchor_after_shot > 0.0:
 		countdown(anchor_after_shot)
@@ -299,7 +375,7 @@ func fire(origin: Vector3, dir: Vector3, x: float) -> Node3D:
 
 
 # Drop and drift are measured from the line of aim (the launch direction) at the landing distance.
-func on_landed(r: Dictionary, shot: Dictionary, origin: Vector3, dir: Vector3) -> void:
+func on_landed(r: Dictionary, shot: Dictionary, origin: Vector3, dir: Vector3, a: Node3D) -> void:
 	var pos: Vector3 = r.pos
 	var flat := Vector3(dir.x, 0, dir.z).normalized()
 	var reach := (pos - origin).dot(flat)
@@ -316,7 +392,15 @@ func on_landed(r: Dictionary, shot: Dictionary, origin: Vector3, dir: Vector3) -
 		"landing": {"x": pos.x, "y": pos.y, "z": pos.z},
 		"drop_m": origin.y + reach * slope - pos.y, "drift_m": (pos - origin).dot(flat.cross(Vector3.UP)),
 	}, true)
-	scores.append(face_score)
+	var counts: bool = r.hit == "butt" and r.distance == session.distance
+	if counts and settings.values.howto:
+		settings.change({"howto": false})
+	var was_done := session.done()
+	session.add(face_score if counts else 0)
+	shot_line = shot_words(shot, r, counts, a.trail)
+	if session.done() and not was_done:
+		new_best = session.record(BEST_PATH)
+		game.finish("%d m: %d%s" % [session.distance, session.total(), "  NEW BEST" if new_best else ""])
 	print("archery shot ", JSON.stringify({"hit": hit_name, "score": face_score, "origin": vec(origin), "dir": vec(dir), "landing": vec(pos),
 			"head": vec(shot.head), "head_dir": vec(shot.head_dir), "bow_hand": settings.values.bow_hand, "draw_in": shot.draw_in}))
 	refresh_board()
@@ -358,30 +442,54 @@ func add_board() -> void:
 	panel.transform = Transform3D(Basis.looking_at(BOARD_AT - Vector3(0, BOARD_AT.y, 0)), BOARD_AT)
 	add_child(panel)
 	board.pixel_size = 0.0017
-	board.font_size = 36
+	board.font_size = 48
+	board.outline_size = 8
+	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board.width = 1.2 / board.pixel_size
 	board.position = Vector3(0, 0, 0.02)
 	board.modulate = Color(0.85, 0.95, 0.8)
 	panel.add_child(board)
 
 
-func last_line() -> String:
-	if last.is_empty():
-		return "no shots yet"
-	var shot := "%.1f m/s (%.0f fps)  draw %.1f in  %.1f lb\nflight %.2f s" % [
-			last.v0_mps, last.v0_fps, last.draw_in, last.force_lb, last.flight_s]
-	if last.hit == "flying":
-		return shot + "\nin flight"
-	var d := absf(last.landing.z)
-	match last.hit:
-		"ground": return shot + "\nground at %.0f m" % d
-		"none": return shot + "\nlost"
-	return shot + "\n%.0f m: %s" % [d, ("%d%s" % [last.score, " X" if last.is_x else ""]) if last.score > 0 else "miss"]
+# A score at the session's butt, or where the arrow passed it.
+func shot_words(shot: Dictionary, r: Dictionary, counts: bool, trail: PackedVector3Array) -> String:
+	if counts:
+		return "%s%s" % [shot.score if shot.score > 0 else "on the boss, no score", " X" if shot.is_x else ""]
+	if r.hit == "butt":
+		return "the %d m butt, not the %d m" % [r.distance, session.distance]
+	return Lane.miss_words(trail, Lane.LANES, session.distance)
+
+
+func add_marker() -> void:
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.font_size = 64
+	marker.outline_size = 16
+	marker.modulate = Color(1.0, 0.85, 0.3)
+	add_child(marker)
+
+
+static func end_text(scores: Array) -> String:
+	return " ".join(scores.map(func(x: int) -> String: return str(x) if x > 0 else "M"))
 
 
 func refresh_board() -> void:
-	var w := wind.value()
-	var s := settings.values
-	var recent := scores.slice(maxi(0, scores.size() - RECENT_SCORES))
-	var total: int = recent.reduce(func(a: int, b: int) -> int: return a + b, 0)
-	board.text = "%s %.0f lb @ %.0f in\n%s %.0f gr\nwind %.1f m/s (mean %.1f from %.0f)\n\n%s\n\nlast %d: %s = %d" % [
-			s.bow, s.peak_lb, s.draw_in, s.arrow, s.mass_gr, w.length(), s.wind, s.from, last_line(), recent.size(), " ".join(recent.map(str)), total]
+	var lines: Array[String] = []
+	var best := session.best(BEST_PATH)
+	if session.done():
+		lines.append("%d m: %d   %s" % [session.distance, session.total(), "NEW BEST" if new_best else "best %d" % best])
+		lines.append("ends " + " ".join(session.ends.map(func(e: Array) -> String: return str(ArcherySession.sum(e)))))
+		lines.append("%d arrows in %.0f min" % [session.arrows(), session.minutes()])
+	else:
+		lines.append("%d m   end %d of %d" % [session.distance, session.ends.size() + 1, session.end_count])
+		lines.append("this end: %s = %d" % [end_text(session.current) if session.current else "-", ArcherySession.sum(session.current)])
+		lines.append("total %d   best %d" % [session.total(), best])
+	if last.get("hit") == "flying":
+		lines.append("in flight")
+	elif shot_line:
+		lines.append("last: " + shot_line)
+	if bow_node.calibrate_on_release:
+		lines.append("next shot fits the grip")
+	elif not FileAccess.file_exists(GRIP_SAVE):
+		lines.append("first time? pad down, then shoot\nat the 18 m gold to fit the grip")
+	lines.append("pad left/right: butt")
+	board.text = "\n".join(lines)

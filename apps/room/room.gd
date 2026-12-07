@@ -23,6 +23,7 @@ const HINT := {
 	"obstacles": "Optional: hold the trigger and run the wand along a desk's edge.",
 }
 const ACTION := {"floor": "touch floor", "boundary": "corner", "forward": "set forward", "obstacles": "trace"}
+const NOTE_S := 2.5
 const NEWS := {
 	"floor 1/2": ["once more, a little to the side", CYAN], "floor": ["floor set", GREEN], "corner": ["corner", CYAN],
 	"closed": ["boundary done", GREEN], "crosses": ["the edges cross: undo the last corner", RED],
@@ -50,6 +51,7 @@ var hint: Label3D
 var ghost: Node3D
 var close_ring: MeshInstance3D
 var flashes: Array = []
+var notes: Array = []
 var wand_labels := {}
 var clock := 0.0
 # The highest the head has been: the panel stays at standing chest height while the wearer crouches to touch the floor.
@@ -60,8 +62,10 @@ func _ready() -> void:
 	super()
 	rig.set_room({})
 	rig.chaperone.visible = false
+	rig.hints.nudge_room = false
 	declare(schema())
 	build()
+	http.panel = "res://room/panel.html"
 	http.route("/capture", inject)
 	http.route("/press", func(q: Dictionary) -> Dictionary:
 		push(q.get("b", ""), rig.right)
@@ -73,7 +77,8 @@ func _ready() -> void:
 # The SteamVR import only shows when there is something to import.
 static func schema() -> Array:
 	var options := ["start over"] + (["import SteamVR room"] if not Room.boundary(SteamVR.import_current()).is_empty() else [])
-	return [{"key": "room", "type": "action", "options": options, "label": "room"}]
+	return [{"key": "room", "type": "action", "options": options, "label": "room",
+			"note": "start over: drops the marks not yet saved (the saved room file stays until Save)"}]
 
 
 func act(key: String, value: String) -> void:
@@ -167,7 +172,7 @@ func answer(hand: XRController3D, event: String) -> void:
 	news = NEWS.get(event, [event, CYAN])
 	dirty = dirty or event in ["floor", "closed", "forward", "obstacle", "undo"]
 	buzz(hand, news[1] == RED)
-	flash(hand.transform.origin, news[1])
+	flash(hand.transform.origin, news[1], news[0])
 	print("room ", capture.mode, " ", event)
 
 
@@ -374,7 +379,9 @@ func refresh() -> void:
 	draw()
 
 
-func flash(at: Vector3, c: Color) -> void:
+# A ring and, above it, what happened: the wearer is looking at the touch, not at the panel (and red vs green alone is
+# lost on a colour-blind eye, hence the glyph).
+func flash(at: Vector3, c: Color, text := "") -> void:
 	var f := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.04
@@ -384,6 +391,17 @@ func flash(at: Vector3, c: Color) -> void:
 	f.position = at
 	rig.origin.add_child(f)
 	flashes.append({"node": f, "age": 0.0})
+	if text == "":
+		return
+	for n in notes:
+		n.node.queue_free()
+	var l := label(48, c)
+	l.pixel_size = 0.001
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.text = ("✗ " if c == RED else ("✓ " if c in [GREEN, CYAN] else "")) + text
+	l.position = at + Vector3.UP * 0.15
+	rig.origin.add_child(l)
+	notes.assign([{"node": l, "age": 0.0}])
 
 
 func animate(delta: float) -> void:
@@ -394,6 +412,12 @@ func animate(delta: float) -> void:
 		if f.age >= 0.6:
 			f.node.queue_free()
 	flashes = flashes.filter(func(f: Dictionary) -> bool: return f.age < 0.6)
+	for n in notes:
+		n.age += delta
+		n.node.modulate.a = clampf((NOTE_S - n.age) / 0.5, 0.0, 1.0)
+		if n.age >= NOTE_S:
+			n.node.queue_free()
+	notes = notes.filter(func(n: Dictionary) -> bool: return n.age < NOTE_S)
 	var head: Transform3D = rig.camera.transform
 	var f := head_forward()
 	var rose := head.origin.y > standing + 0.1
@@ -472,6 +496,6 @@ func draw() -> void:
 
 
 func status() -> Dictionary:
-	return {"mode": capture.mode, "floor": capture.floor_y() if capture.can_save() else "-", "corners": capture.corners.size(),
+	return {"mode": capture.mode, "floor": capture.floor_y() if capture.done("floor") else "-", "corners": capture.corners.size(),
 			"boundary": capture.closed, "forward": capture.done("forward"), "obstacles": capture.desks.size(),
 			"news": news[0], "saved": Room.summary(saved)}

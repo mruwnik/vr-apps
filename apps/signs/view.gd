@@ -15,7 +15,9 @@ const LABEL_DISTANCE_M := 2.0
 const HURT_S := 0.35
 const HIT_S := 0.15
 const BOOK_AT := Vector3(-1.7, 1.5, -1.6)
-const BOARD_AT := Vector3(1.7, 1.5, -1.6)
+# Low and central like the rhythm games' boards, tilted up to the eye: a glance down, not a turn of the head.
+const BOARD_AT := Vector3(0.0, 0.55, -2.0)
+const BOARD_TILT_DEG := 30.0
 const BOOK_SLOT_M := 0.36
 const BOOK_GLYPH_M := 0.3
 # Wind-up: the tip ember grows over this much drawn path.
@@ -118,10 +120,11 @@ func _ready() -> void:
 	label.outline_modulate = Color(0, 0, 0, 0.8)
 	label.no_depth_test = true
 	add_child(label)
-	board.pixel_size = 0.002
-	board.font_size = 40
+	board.pixel_size = 0.003
+	board.font_size = 48
+	board.outline_size = 10
 	board.modulate = Color(0.85, 0.95, 0.8)
-	board.transform = Transform3D(Basis.looking_at(BOARD_AT - Vector3(0, BOARD_AT.y, 0)), BOARD_AT)
+	board.transform = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(BOARD_TILT_DEG)), BOARD_AT)
 	add_child(board)
 	for side in HAND_COLORS:
 		trails[side] = make_trail(side)
@@ -176,6 +179,8 @@ func add_book() -> void:
 		SignsFx.ribbon(mesh, pts, Vector3(0, 0, 10), 0.03, Color(COLORS[sign], 0.35))
 		SignsFx.ribbon(mesh, pts, Vector3(0, 0, 10), 0.01, Color(COLORS[sign].lightened(0.4), 1.0))
 		card.add_child(piece(mesh, SignsFx.glow_mat(Color.WHITE, false), at))
+		if sign not in SignsSim.CLOSED:
+			card.add_child(ball(0.035, unlit(Color.WHITE), at + pts[0] + Vector3(0, 0, 0.01)))
 		var name_ := Label3D.new()
 		name_.text = sign
 		name_.pixel_size = 0.0018

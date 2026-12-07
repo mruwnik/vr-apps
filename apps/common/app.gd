@@ -11,6 +11,9 @@ extends Node3D
 var settings := Settings.new([], "")
 var hud: Hud
 var body: Body
+# Set before declare by apps that hang guns at PistolPose: the controls tab then shows the grip angle.
+var holds_pistols := false
+var workout: Workout
 
 
 func _ready() -> void:
@@ -27,7 +30,7 @@ func _ready() -> void:
 
 # Loads user://<app>.json over the schema's defaults (format in settings.gd) and applies it now and on every change.
 func declare(schema: Array) -> void:
-	settings = Settings.new(schema + Controls.SCHEMA, "user://%s.json" % http.app_name())
+	settings = Settings.new(schema + Controls.schema(holds_pistols, Controls.stick_seen()) + Workout.SCHEMA, "user://%s.json" % http.app_name())
 	settings.changed.connect(apply_settings)
 	settings.changed.connect(func() -> void: rig.tune_controls(settings.values))
 	rig.tune_controls(settings.values)
@@ -41,7 +44,11 @@ func declare(schema: Array) -> void:
 	if hands:
 		body.regrip.connect(func() -> void: hands.hold(body.swapped))
 	body.add_routes(http)
+	workout = Workout.new(self)
+	add_child(workout)
+	workout.add_routes(http)
 	hud = Hud.new(self)
+	hud.panel.custom["workout"] = workout.build_tab
 	rig.origin.add_child(hud)
 	hud.add_routes(http)
 	rig.menu_pressed.connect(func(_hand: XRController3D) -> void: hud.toggle())
@@ -62,4 +69,7 @@ func status() -> Dictionary:
 
 
 func state() -> Dictionary:
-	return rig.state().merged({"name": http.app_name(), "app": status()})
+	var s: Dictionary = rig.state().merged({"name": http.app_name(), "app": status()})
+	if workout:
+		s.workout = workout.live()
+	return s

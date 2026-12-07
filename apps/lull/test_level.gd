@@ -55,6 +55,37 @@ func test_broken_levels_name_the_offending_field() -> void:
 		assert_true(errs.any(func(e: String) -> bool: return e.begins_with(c[1])), "want %s, got %s" % [c[1], errs])
 
 
+# The wearer: enemies that hold back leave a gun within reach unless the level opts out.
+func test_a_gun_in_reach_answers_enemies_that_hold_back() -> void:
+	var no_table_gun := func(l: Dictionary) -> void: l.items = l.items.filter(func(i: Dictionary) -> bool: return i.weapon != "pistol")
+	# The first wave alone: a far gunner (keep 5) and a blade brawler.
+	var first_wave := func(l: Dictionary) -> void:
+		no_table_gun.call(l)
+		l.waves = [l.waves[0]]
+	var gunner := func(l: Dictionary) -> Dictionary: return l.waves[0].spawns[0]
+	var cases_seen := 0
+	for c in [
+		[func(_l: Dictionary) -> void: pass, true],
+		[no_table_gun, false],
+		[func(l: Dictionary) -> void: no_table_gun.call(l); l.gunless = true, true],
+		[func(l: Dictionary) -> void: first_wave.call(l); gunner.call(l).keep = 1.0, true],
+		[func(l: Dictionary) -> void: first_wave.call(l); gunner.call(l).keep = 1.0; gunner.call(l).at = [0, 2.5, -1], false],
+		[func(l: Dictionary) -> void: first_wave.call(l); l.waves[0].spawns.pop_front(), true],
+	]:
+		var level := starter()
+		c[0].call(level)
+		assert_true(LullLevel.gun_in_reach(level, LullCatalog.shared()) == c[1], "case %d" % cases_seen)
+		cases_seen += 1
+
+
+func test_every_shipped_level_and_scene_leaves_a_gun_in_reach_or_says_gunless() -> void:
+	var files := Array(DirAccess.get_files_at("res://lull/levels")).map(func(f: String) -> String: return "res://lull/levels".path_join(f))
+	for n in LullCampaign.names():
+		files += LullCampaign.read(n).scenes.map(func(s: Dictionary) -> String: return LullCampaign.scene_path(n, s.level))
+	for f in files:
+		assert_true(LullLevel.gun_in_reach(LullLevel.read(f), LullCatalog.shared()), "%s: enemies hold back and no gun is in reach" % f)
+
+
 func test_broken_bodies_are_caught() -> void:
 	var cases := [
 		[func(b: Dictionary) -> void: b.parts[0].b = "halo", "bodies.human.parts[0].b"],

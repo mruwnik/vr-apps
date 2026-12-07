@@ -1,0 +1,273 @@
+{
+  "name": "Ford Transit Custom L1H1 van (V710, 2023+, 3100 mm wheelbase, FWD)",
+  "class": "mid van",
+  "twins": [
+    "Volkswagen Transporter (T7, 2025+) Kastenwagen kurzer Radstand"
+  ],
+  "units": "metres",
+  "frame": "x=0 at the bottom of the factory bulkhead, where Ford's 'max. Ladelänge, am Boden mit Trennwand' starts, +x rearward; y=0 top of the bare load floor; z=0 centreline, +z toward the kerb-side sliding door",
+  "status": "BROCHURE-LEVEL, all values from the current generation (V710, 2023+); nothing from the 2012-2023 Transit Custom (V362, 2933/3300 mm wheelbase) is used. The V710 Transit Custom BEMM could not be fetched (me.ford.com copy refuses automated downloads). Only an H1 roof exists for the V710 panel van (and the VW T7 Kastenwagen: VW/ADAC 'Hochdach' entries are 1984 vs 1969 mm, not a raised roof), so no H2 file.",
+  "drivetrain_note": "FWD diesel. AWD and the rear-drive E-Transit Custom share the body; the E version's floor height differs slightly (not in the brochure).",
+  "floor_length": 2.602,
+  "floor_length_note": "Brochure 'Max. Ladelänge, am Boden mit Trennwand' 2602 mm; 3050 mm through the bulkhead load-through hatch (under the passenger seat).",
+  "floor_length_at_belt": 2.394,
+  "floor_length_at_belt_note": "Ford EU spec 'load length (to bulkhead)' 2394 mm for L1 is the length at half load height (Parkers labels it 'interior length half height', 2394 mm for L1); used here as the belt-line length.",
+  "load_volume": 5.8,
+  "roof_height_centre": 1.433,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.87,
+      "src": "estimate"
+    },
+    {
+      "y": 0.2,
+      "half_width": 0.882,
+      "src": "estimate"
+    },
+    {
+      "y": 0.6,
+      "half_width": 0.8885,
+      "src": "max width 1777 mm (brochure) / 2"
+    },
+    {
+      "y": 0.9,
+      "half_width": 0.882,
+      "src": "estimate"
+    },
+    {
+      "y": 1.1,
+      "half_width": 0.862,
+      "src": "estimate"
+    },
+    {
+      "y": 1.25,
+      "half_width": 0.825,
+      "src": "estimate"
+    },
+    {
+      "y": 1.34,
+      "half_width": 0.76,
+      "src": "estimate"
+    },
+    {
+      "y": 1.39,
+      "half_width": 0.65,
+      "src": "estimate"
+    },
+    {
+      "y": 1.415,
+      "half_width": 0.48,
+      "src": "estimate"
+    },
+    {
+      "y": 1.428,
+      "half_width": 0.28,
+      "src": "estimate"
+    },
+    {
+      "y": 1.433,
+      "half_width": 0.0,
+      "src": "roof centre = brochure 'Innenhöhe, max.'"
+    }
+  ],
+  "cross_section_note": "Only max width 1777 mm and max interior height 1433 mm (Ford EU press spec: 1427) are Ford figures; taper and roof shoulder are estimates. The V710 sides tumble in noticeably above the belt.",
+  "exterior": {
+    "body_width": 2.032,
+    "roof_above_floor": 1.51,
+    "end_thickness": 0.05,
+    "note": "body_width 2032 mm without mirrors (1999 without door handles). roof_above_floor: max overall height 2040 mm minus floor height at the sliding door, unladen 530 mm (Tourneo sheet). end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 1.39,
+    "x_rear": 2.23,
+    "x_centre": 1.81,
+    "length": 0.84,
+    "height": 0.22,
+    "intrusion": 0.1925,
+    "note": "intrusion = (1777 - 1392) / 2 mm (brochure). x_centre = rear axle = floor_length + 0.20 (rear-door inner face to rear bumper, estimated) - 0.992 (rear overhang, brochure). Length and height are estimates."
+  },
+  "sliding_door": {
+    "x_front": 0.02,
+    "x_rear": 1.05,
+    "head_height": 1.301,
+    "kind": "sliding",
+    "both_sides": true,
+    "note": "Clear width 1030, height 1301 mm (brochure; reference of the height not stated, taken from the floor). Step at the sliding door 393-435 mm above ground, floor at the door 486-530 mm (Tourneo sheet). x position estimated. Second sliding door is optional."
+  },
+  "rear_doors": {
+    "opening_width": 1.4,
+    "opening_height": 1.314,
+    "kind": "barn",
+    "sill_height": 0.05,
+    "load_sill_above_ground": 0.585,
+    "note": "Barn doors 1400 x 1314 mm (brochure). Tailgate option ('Heckschwingtür') is 1400 x 1267 mm (Tourneo sheet; VansDirect's 'max load height 1267' is this figure). Loading height 531-585 mm vs floor at the side door 486-530 mm, so the rear sill sits about 0.05 above the floor."
+  },
+  "weights": {
+    "gvw": 3225,
+    "kerb": 1892,
+    "payload": 1258,
+    "note": "320 (3225 kg) L1H1: Ford EU press spec sample L1H1 Limited 150 PS manual: kerb 1892, payload 1258 (= 3225 - 1892 - 75 driver). Brochure: max payload 1245-1336 (320 manual), 852-936 (280, 2825 kg); its 'EG-Leergewicht inkl. Fahrer' column (2161-2247) does not reconcile with GVW minus payload."
+  },
+  "fuel": {
+    "tank_litres": 55,
+    "note": "55 l, 70 l long-range option (Ford EU press spec). Filler position not dimensioned."
+  },
+  "battery": {
+    "location": "unknown; not found in a Ford document"
+  },
+  "sources": {
+    "floor_length": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure); same in https://www.vansdirect.co.uk/load-sizing-guide/ford-transit-custom-dimensions/ and carexpert.com.au (2602)",
+      "confidence": 0.8
+    },
+    "floor_length_at_belt": {
+      "src": "Ford Europe press 'Ford Transit Custom 2023 Technical Specifications' (09.10.2023), sample vehicle L1H1 Van Limited 150 PS manual, https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf (manufacturer spec sheet) (2394, L1); Parkers 'Ford Transit Custom (2023-on) dimensions' (interior length half height 2394/2794 mm), via search snippet https://parkers.co.uk/vans-pickups/ford/transit-custom/2024-dimensions (third party, page not opened: paywalled)",
+      "confidence": 0.6
+    },
+    "roof_height_centre": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure) 'Innenhöhe, max.' 1433; Ford Europe press 'Ford Transit Custom 2023 Technical Specifications' (09.10.2023), sample vehicle L1H1 Van Limited 150 PS manual, https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf (manufacturer spec sheet) 'load height' 1427",
+      "confidence": 0.75
+    },
+    "cross_section.max_width": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure) 1777; Ford Europe press 'Ford Transit Custom 2023 Technical Specifications' (09.10.2023), sample vehicle L1H1 Van Limited 150 PS manual, https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf (manufacturer spec sheet) 1777",
+      "confidence": 0.8
+    },
+    "cross_section.shape": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.3
+    },
+    "exterior": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure); Ford Germany 'Ford Tourneo Custom Bus - Abmessungen' price-list sheet valid from 30.04.2024 (same V710 body), https://ford.de/content/dam/guxeu/de/documents/price-list/cars/tourneo-custom/PL-240430-PROKPL_Der_Ford_Tourneo_Custom_Bus_gultig_ab_30-04-2024-Abmessungen.pdf (price-list dimension sheet)",
+      "confidence": 0.65
+    },
+    "wheel_arches.intrusion": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure) 1777 and 1392",
+      "confidence": 0.8
+    },
+    "wheel_arches.x": {
+      "src": "derived from Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure) rear overhang, plus an estimated 0.20 m door-to-bumper",
+      "confidence": 0.4
+    },
+    "wheel_arches.length_height": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.25
+    },
+    "sliding_door": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure); Ford Europe press 'Ford Transit Custom 2023 Technical Specifications' (09.10.2023), sample vehicle L1H1 Van Limited 150 PS manual, https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf (manufacturer spec sheet) 1030 x 1301; x estimate (no drawing found; proportions of the Ford brochure dimensions and photos)",
+      "confidence": 0.7
+    },
+    "rear_doors": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure); Ford Germany 'Ford Tourneo Custom Bus - Abmessungen' price-list sheet valid from 30.04.2024 (same V710 body), https://ford.de/content/dam/guxeu/de/documents/price-list/cars/tourneo-custom/PL-240430-PROKPL_Der_Ford_Tourneo_Custom_Bus_gultig_ab_30-04-2024-Abmessungen.pdf (price-list dimension sheet)",
+      "confidence": 0.8
+    },
+    "weights": {
+      "src": "Ford Europe press 'Ford Transit Custom 2023 Technical Specifications' (09.10.2023), sample vehicle L1H1 Van Limited 150 PS manual, https://www.fordpers.be/content/documents/news/2023/2023_10_09_transit_custom_2023_technical_specification_eu.pdf (manufacturer spec sheet); Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure)",
+      "confidence": 0.75
+    },
+    "load_volume": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure)",
+      "confidence": 0.8
+    },
+    "cab.overall": {
+      "src": "Ford Germany 'Ford Transit Custom' brochure 23.75 (BRO-ford_transit_custom-23-75.pdf, 03/2025), p.15 'Kastenwagen LKW Abmessungen' and p.18 'Gewichte und Lasten', https://www.ford.de/content/dam/guxeu/de/documents/brochures/commercial-vehicles/transit-custom/BRO-ford_transit_custom-23-75.pdf (brochure) (length, wheelbase, overhangs 958/992, widths, height 1959-2040 L1 / 1963-2031 L2)",
+      "confidence": 0.8
+    },
+    "cab.track": {
+      "src": "Ford Germany 'Ford Tourneo Custom Bus - Abmessungen' price-list sheet valid from 30.04.2024 (same V710 body), https://ford.de/content/dam/guxeu/de/documents/price-list/cars/tourneo-custom/PL-240430-PROKPL_Der_Ford_Tourneo_Custom_Bus_gultig_ab_30-04-2024-Abmessungen.pdf (price-list dimension sheet) 'Spurbreite vorn/hinten' 1730 / 1721 (Tourneo Custom Bus, same platform)",
+      "confidence": 0.75
+    },
+    "cab.axles_x": {
+      "src": "from wheel_arches.x and the wheelbase",
+      "confidence": 0.4
+    },
+    "cab.floor_height_above_ground": {
+      "src": "Ford Germany 'Ford Tourneo Custom Bus - Abmessungen' price-list sheet valid from 30.04.2024 (same V710 body), https://ford.de/content/dam/guxeu/de/documents/price-list/cars/tourneo-custom/PL-240430-PROKPL_Der_Ford_Tourneo_Custom_Bus_gultig_ab_30-04-2024-Abmessungen.pdf (price-list dimension sheet) 'Höhe bis zum Laderaumboden, Schiebetür' 486-530",
+      "confidence": 0.7
+    },
+    "cab.profile_windscreen_door_dash_seat": {
+      "src": "estimate (no drawing found; proportions of the Ford brochure dimensions and photos); side photos on brochure p.15; +/-0.1 m",
+      "confidence": 0.25
+    },
+    "twins": {
+      "src": "VW T7 Transporter is built by Ford Otosan on the V710 body: Autohaus/motor1 give 2602 mm load length and 1392 mm between arches, ADAC 5050/3100/2032 mm (https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw-nutzfahrzeuge/transporter/t7/331081/)",
+      "confidence": 0.85
+    }
+  },
+  "guessed": [
+    "cross_section shape (only max width and centre height are Ford figures)",
+    "wheel arch x (+/-0.1), length 0.84 and height 0.22",
+    "sliding door x position",
+    "end_thickness",
+    "entire cab side profile, windscreen, door, dashboard, steering wheel and seat positions",
+    "ribs, roof bows, tie-downs, battery position: not included"
+  ],
+  "cab": {
+    "overall": {
+      "length": 5.05,
+      "wheelbase": 3.1,
+      "front_overhang": 0.958,
+      "rear_overhang": 0.992,
+      "height": 2.04,
+      "width_body": 2.032,
+      "width_with_mirrors": 2.275
+    },
+    "axles_x": {
+      "front": -1.29,
+      "rear": 1.81
+    },
+    "track": {
+      "front": 1.73,
+      "rear": 1.721
+    },
+    "floor_height_above_ground": {
+      "value": 0.53
+    },
+    "windscreen": {
+      "base": [
+        -1.15,
+        0.55
+      ],
+      "top": [
+        -0.35,
+        1.32
+      ]
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.248,
+        "y": -0.33
+      },
+      "front_fascia_top_grille": {
+        "x": -2.208,
+        "y": 0.3
+      },
+      "bonnet_leading_edge": {
+        "x": -2.148,
+        "y": 0.42
+      }
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.09,
+      "rear_edge_x": -0.1
+    },
+    "dashboard": {
+      "rear_face_x": -0.84,
+      "top_y": 0.55
+    },
+    "steering_wheel_hub": {
+      "x": -0.77,
+      "y": 0.72
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.74,
+      "backrest_bottom_x": -0.25,
+      "cushion_top_y": 0.45,
+      "backrest_top": [
+        -0.12,
+        1.15
+      ]
+    },
+    "note": "All cab positions are estimates from brochure side photos and the overall dimensions, +/-0.1 m. Cab floor assumed level with the load floor."
+  }
+}

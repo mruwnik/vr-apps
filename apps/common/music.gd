@@ -13,7 +13,8 @@ var duration := 0.0
 var title := ""
 # Seconds added to time(): positive makes the song clock run ahead of what the player hears.
 var latency_offset := 0.0
-var songs_dir := ProjectSettings.globalize_path("res://").path_join("../songs").simplify_path()
+static var default_songs_dir := ProjectSettings.globalize_path("res://").path_join("../songs").simplify_path()
+var songs_dir := default_songs_dir
 
 var player := AudioStreamPlayer.new()
 var emitted := -1

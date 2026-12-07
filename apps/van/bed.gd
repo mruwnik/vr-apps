@@ -82,14 +82,14 @@ static func schema() -> Array:
 		out.append({"key": name + "_length", "group": group, "label": "along m" + manual, "type": "float", "min": 0.1, "max": 2.0, "default": cad[name][0]})
 		out.append({"key": name + "_depth", "group": group, "label": "out from wall m" + manual, "type": "float", "min": 0.05, "max": 0.7, "default": cad[name][1]})
 		out.append({"key": name + "_height", "group": group, "label": "tall m" + manual, "type": "float", "min": 0.05, "max": 1.0, "default": cad[name][2]})
-		out.append({"key": name + "_x", "group": group, "label": "front end x m", "type": "float", "min": 0.0, "max": 3.3, "default": cad[name][3]})
+		out.append({"key": name + "_x", "group": group, "label": "front end x m", "type": "float", "min": 0.0, "max": Vehicles.LONGEST, "default": cad[name][3]})
 		out.append({"key": name + "_above_floor", "group": group, "label": "above floor m", "type": "float", "min": 0.0, "max": 1.5, "default": 0.278})
 	for name in SHELVES:
 		var k: String = name.replace(" ", "_")
 		out.append({"key": k + "_on", "group": name, "label": "fitted", "type": "bool", "default": true})
-		out.append({"key": k + "_length", "group": name, "label": "along m", "type": "float", "min": 0.1, "max": 3.3, "default": 1.35})
+		out.append({"key": k + "_length", "group": name, "label": "along m", "type": "float", "min": 0.1, "max": Vehicles.LONGEST, "default": 1.35})
 		out.append({"key": k + "_depth", "group": name, "label": "out from wall m", "type": "float", "min": SHELF_WIDTH.x, "max": SHELF_WIDTH.y, "default": 0.15})
-		out.append({"key": k + "_x", "group": name, "label": "rear end x m", "type": "float", "min": 0.0, "max": 3.317, "default": 3.317})
+		out.append({"key": k + "_x", "group": name, "label": "rear end x m", "type": "float", "min": 0.0, "max": Vehicles.LONGEST, "default": 3.317})
 		out.append({"key": k + "_above_bed", "group": name, "label": "above bed top m", "type": "float", "min": SHELF_Y.x, "max": SHELF_Y.y, "default": 0.57})
 	return out
 
@@ -133,6 +133,22 @@ static func half_width(p_profile: Array[Vector2], y: float) -> float:
 			continue
 		return b.y if is_equal_approx(a.x, b.x) else lerpf(a.y, b.y, (y - a.x) / (b.x - a.x))
 	return 0.0
+
+
+# Height of the roof or upper wall at half width z (from the widest point up), or -INF if z is wider than the shell.
+static func roof_at(p_profile: Array[Vector2], z: float) -> float:
+	var widest := 0
+	for i in p_profile.size():
+		if p_profile[i].y > p_profile[widest].y:
+			widest = i
+	if z > p_profile[widest].y:
+		return -INF
+	for i in range(widest + 1, p_profile.size()):
+		var a := p_profile[i - 1]
+		var b := p_profile[i]
+		if b.y <= z:
+			return lerpf(a.x, b.x, (a.y - z) / (a.y - b.y)) if a.y > b.y else a.x
+	return p_profile[-1].x
 
 
 # A shelf board and its front lip against the wall on `side`, along x0..x1. The wall is narrowest at one end of the
@@ -186,9 +202,14 @@ static func parts(s: Dictionary, p_profile: Array[Vector2], p_floor: float) -> D
 
 
 func arch_obstacles() -> Array:
+	return arch_boxes(arches, wall)
+
+
+# Both wheel arches as boxes, from the bare floor, standing in from the wall at `p_wall`.
+static func arch_boxes(w: Dictionary, p_wall: float) -> Array:
 	var out := []
 	for side in [1.0, -1.0]:
-		out.append(AABB(Vector3(arches.x_front, 0, wall - arches.intrusion if side > 0 else -wall), Vector3(arches.x_rear - arches.x_front, arches.height, arches.intrusion)))
+		out.append(AABB(Vector3(w.x_front, 0, p_wall - w.intrusion if side > 0 else -p_wall), Vector3(w.x_rear - w.x_front, w.height, w.intrusion)))
 	return out
 
 

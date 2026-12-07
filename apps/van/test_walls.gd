@@ -4,7 +4,7 @@ const Van := preload("res://van/van.gd")
 
 
 func shell() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL))
+	return Vehicles.read(Vehicles.DEFAULT)
 
 
 # Godot's front face is clockwise, so an outward-facing closed surface has a negative signed volume by the usual formula.

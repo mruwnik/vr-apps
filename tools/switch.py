@@ -12,7 +12,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from live_godot import APP_PORT, live_pids, xr_off
+from live_godot import APP_PORT, live_pids, port_pids, xr_off
 
 ROOT = Path(os.environ.get("VR_ROOT", Path(__file__).resolve().parent.parent))
 LOG = ROOT / "switch.log"
@@ -90,10 +90,15 @@ def launch(command: list[str], port: int) -> subprocess.Popen:
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def pids_for(port: int) -> list[int]:
+    """The apps a switch on `port` replaces: the headset's (any XR client) on the live port, else only that port's."""
+    return live_pids() if port == APP_PORT else port_pids(port)
+
+
 def switch(app: str, command: list[str], port: int = APP_PORT, log: Path = LOG, xr: bool = True) -> dict:
     t0 = time.monotonic()
     old = (app_state(port) or {}).get("name", "-")
-    method = stop(live_pids(), port)
+    method = stop(pids_for(port), port)
     time.sleep(SETTLE if method != "none" else 0)
     stopped = time.monotonic() - t0
     proc = launch(command, port)

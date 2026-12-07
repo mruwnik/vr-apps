@@ -10,12 +10,14 @@ const DUCK := 0.55
 const MARGIN := 0.04
 const SPEED := 1.2
 const REACTION_S := 0.3
-const LOOKAHEAD := 4
-# Cells kept per planning layer, cheapest first.
-const BEAM := 40
+# Plans through the threats it knows of that arrive within this long, by time not count: at 150 bpm four threats
+# can come within a second, too short to reach a wall's far side.
+const LOOKAHEAD_S := 2.0
+# In place this long before a bullet's beat and held this long after: a slanted bullet is still beside the head just
+# after it. Bars and walls pass the head in a frame, so they need only a frame either side.
 const EARLY_S := 0.1
-# Held still this long after a threat passes: a slanted bullet is still beside the head just after its beat.
 const HOLD_S := 0.12
+const FRAME_S := 0.02
 const SAME_S := 0.02
 # Cost per metre from the stance, so the head comes back to standing between dodges.
 const CENTRE_COST := 0.3
@@ -60,25 +62,29 @@ func head(t: float) -> Vector3:
 	return Vector3(pos.x, pos.y, 0.0)
 
 
-# Where to go next: the first step of the cheapest path through the next LOOKAHEAD groups of threats it knows of.
+# Where to go next: the first step of the cheapest path through the threats within LOOKAHEAD_S it knows of.
 func plan(t: float) -> Vector2:
 	var groups: Array = []
+	var beyond := INF
 	for th in threats:
 		if th.known > t or th.at + HOLD_S <= t:
 			continue
 		if not groups.is_empty() and th.at - groups.back()[0].at < SAME_S:
 			groups.back().append(th)
-		elif groups.size() < LOOKAHEAD:
+		elif groups.is_empty() or th.at < t + LOOKAHEAD_S:
 			groups.append([th])
+		else:
+			beyond = minf(beyond, th.at - LOOKAHEAD_S)
 	if groups.is_empty():
 		replan_at = INF
 		return Vector2.ZERO
-	replan_at = groups[0][0].at + HOLD_S
+	replan_at = minf(groups[0][0].at + HOLD_S, beyond)
 	var layer: Array = [{"p": pos, "cost": 0.0, "first": null}]
 	var before := t
 	for g: Array in groups:
-		var budget := SPEED * maxf(g[0].at - EARLY_S - before, 0.0)
-		before = g[0].at + HOLD_S
+		var bullet := g.any(func(th: Dictionary) -> bool: return th.kind == "bullet")
+		var budget := SPEED * maxf(g[0].at - (EARLY_S if bullet else FRAME_S) - before, 0.0)
+		before = g[0].at + (HOLD_S if bullet else FRAME_S)
 		var next: Array = []
 		for c in cells:
 			if g.any(func(th: Dictionary) -> bool: return hits(th, c)):
@@ -93,6 +99,6 @@ func plan(t: float) -> Vector2:
 				next.append(best)
 		if next.is_empty():
 			break
-		next.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cost < b.cost)
-		layer = next.slice(0, BEAM)
-	return layer[0].first if layer[0].first != null else pos
+		layer = next
+	var best: Dictionary = layer.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.cost <= b.cost else b)
+	return best.first if best.first != null else pos

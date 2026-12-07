@@ -1,0 +1,67 @@
+import json
+
+import circuit
+import workouts
+
+
+def session(app, start, minutes, kcal, active=None):
+    return {"app": app, "start": start, "duration_s": minutes * 60, "active_s": (active or minutes) * 60, "kcal": kcal,
+            "avg_met": 4.0, "peak_met": 7.0}
+
+
+def test_read_skips_broken_lines(tmp_path):
+    log = tmp_path / "workouts.jsonl"
+    log.write_text(json.dumps(session("siege", "2026-12-01T10:00:00", 5, 40)) + "\n{half a line\n\n")
+    assert [s["app"] for s in workouts.read(log)] == ["siege"]
+    assert workouts.read(tmp_path / "missing.jsonl") == []
+
+
+def test_per_day_sums_active_minutes_and_kcal_and_fills_gaps():
+    sessions = [session("siege", "2026-12-01T10:00:00", 5, 40, active=4),
+                session("woodcut", "2026-12-01T18:30:00", 10, 90),
+                session("slash", "2026-12-03T09:00:00", 3, 25),
+                {"type": "circuit", "start": "2026-12-01T10:00:00", "active_s": 840, "kcal": 130}]
+    days = workouts.per_day(sessions, "2026-12-03", 4)
+    assert [d["day"] for d in days] == ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"]
+    assert days[1] == {"day": "2026-12-01", "minutes": 14.0, "kcal": 130.0, "sessions": 2}
+    assert days[0]["sessions"] == 0 and days[2]["minutes"] == 0
+
+
+# Same rule as the headset's (workout.gd week): last 7 days of active minutes against 150, streak of days with an
+# active minute ending today or yesterday; circuit summaries aside.
+def test_week_progress_and_streak():
+    log = [session("a", "2026-11-29T10:00:00", 20, 0), session("a", "2026-12-03T10:00:00", 10, 0),
+           session("a", "2026-12-05T10:00:00", 15, 0), session("a", "2026-12-06T09:00:00", 5, 0),
+           {"type": "circuit", "start": "2026-12-06T09:00:00", "active_s": 300}]
+    assert workouts.week(log, "2026-12-07") == {"minutes": 30.0, "today": 0.0, "goal": 150, "streak": 2}
+    log.append(session("a", "2026-12-07T08:00:00", 2, 0))
+    assert workouts.week(log, "2026-12-07")["streak"] == 3
+
+
+def test_page_shows_the_week_sessions_and_circuits():
+    sessions = [session("siege", "2026-12-01T10:00:00", 1.75, 40),
+                {"type": "circuit", "name": "Quick ten", "start": "2026-12-01T10:00:00", "duration_s": 581,
+                 "kcal": 85, "active_s": 400, "steps_done": 2, "steps": 3, "completed": False}]
+    page = workouts.page(sessions, "2026-12-01", circuits=[], running=None, message="started Quick ten")
+    assert "<svg" in page and "siege" in page and "1:45" in page
+    assert "of 150" in page and "streak" in page
+    assert "Quick ten" in page and "9:41" in page and "2/3" in page and "stopped" in page
+    assert "started Quick ten" in page
+    assert ".gd" not in page and "apps/" not in page
+
+
+def test_start_buttons_hide_while_a_circuit_runs():
+    c = circuit.parse("quick", {"name": "Quick", "description": "Ten minutes.", "steps": [
+        {"app": "slash", "minutes": 3, "rest_s": 20}, {"app": "siege", "minutes": 3}]}, {"slash", "siege"})
+    idle = workouts.page([], "2026-12-01", circuits=[c], running=None)
+    assert 'action="/circuit/start?name=quick"' in idle and "Ten minutes." in idle and "slash 3:00" in idle
+    running = {"name": "Quick", "state": "running", "step": 1, "steps": 2, "app": "slash", "phase": "work", "left": 90}
+    busy = workouts.page([], "2026-12-01", circuits=[c], running=running)
+    assert "/circuit/start" not in busy and 'action="/circuit/skip"' in busy and "step 1/2" in busy
+
+
+# A hub on a test port reads that instance's log (run.sh gives it its own user://), never the live one.
+def test_log_path_follows_the_app_port(monkeypatch):
+    monkeypatch.delenv("VR_WORKOUTS", raising=False)
+    assert workouts.log_path(8081) == workouts.LIVE_LOG
+    assert workouts.log_path(8179) == workouts.ROOT / ".testdata/8179/godot/app_userdata/vive-hello/workouts.jsonl"

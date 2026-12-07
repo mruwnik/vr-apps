@@ -21,8 +21,9 @@ const CHUNKY := preload("res://beatshot/chunky.gdshader")
 static var cache := {}
 
 
-static func mat(albedo: Color, glow := Color.BLACK, energy := 0.0, rim := 0.25) -> ShaderMaterial:
-	var key := [albedo, glow, energy, rim]
+# rim_colour defaults to the albedo; a dark body needs a light one to read.
+static func mat(albedo: Color, glow := Color.BLACK, energy := 0.0, rim := 0.25, rim_colour := Color.TRANSPARENT) -> ShaderMaterial:
+	var key := [albedo, glow, energy, rim, rim_colour]
 	if cache.has(key):
 		return cache[key]
 	var m := ShaderMaterial.new()
@@ -31,6 +32,7 @@ static func mat(albedo: Color, glow := Color.BLACK, energy := 0.0, rim := 0.25) 
 	m.set_shader_parameter("glow", glow)
 	m.set_shader_parameter("energy", energy)
 	m.set_shader_parameter("rim", rim)
+	m.set_shader_parameter("rim_color", albedo if rim_colour.a == 0.0 else rim_colour)
 	m.set_shader_parameter("shade", SHADE)
 	cache[key] = m
 	return m

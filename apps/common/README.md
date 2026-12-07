@@ -23,6 +23,8 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
 - Schema: an Array of entries `{"key", "type", "default", "label", "group", ...}`; type `float`/`int` (+ `min`, `max`, `step`),
   `bool`, `choice` (+ `options`), `action` (+ `options`, no value: buttons). Values (`settings.values`) persist in
   `user://<app>.json`, are set by `GET /settings?key=value`, and the page renders controls for them; nothing to write in HTML.
+  Optional fields: `unit` (after a number, which shows as many decimals as its step), `note` (a line of help under
+  the control), `names` (a choice's shown text), `hud: false` (page only), `hidden: true` (kept, shown nowhere), `shared`.
 - Hooks to override: `apply_settings()` (on load and after every change), `act(key, value)` (an action button),
   `status() -> Dictionary` (flat, short values; shown as the page's app readout and under "app" in `/state`).
 - Placement: `rig.spawn` (Transform3D) is where in the world the room's floor point under the wearer goes on `rig.recenter()`
@@ -32,6 +34,16 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
   `grab`; `rig.button(hand, a)` on presses; `rig.step(hand, dir)` (pad click or stick flick, 4-way, (0, 1) away from the
   wearer); `rig.move(hand)` to glide; `rig.pulse` for haptics. Never the XRController3D's own getters or raw paths. The hand
   nodes are a Vive wand's frame on every controller (README "Headsets and runtimes").
+- Start and restart (game_flow.gd): a game has one shared gesture, both triggers held 0.6 s while it isn't playing
+  (released first after game over, ignored while the HUD is open), and a prompt in front of the wearer saying so.
+  `game = GameFlow.adopt(self, "play")` after declare; `GameFlow.action([extra options])` in the schema is the `game`
+  action, options `start`/`stop`; `act` passes to `game.act(key, value)`; connect `game.started`/`game.stopped` to the
+  app's own start and stop; call `game.finish("GAME OVER  score 12")` at the end (the prompt adds "again"); merge
+  `game.status()` into status(). States idle -> playing -> over -> playing; stop -> idle. Never tell the wearer to
+  use "the page": they can't see it.
+- How-to card (howto_card.gd): `HowToCard.new(text)` beside the board, `HowToCard.SETTING` in the schema, `visible`
+  from `settings.values.howto`, cleared at the first success; the HUD toggle brings it back. Best scores: `Best.of/offer`
+  (best.gd), by key in `user://<app>_best.json`.
 - Pistols: hang the gun at `PistolPose.frame(settings.values.pistol_grip_deg)` under the hand node and fire along its -Z.
   The wand's handle is the grip and the barrel stands at the grip angle to it (default 108°; shared "controls" setting).
   Firing along the wand's own -Z is a rifle or torch hold.
@@ -48,6 +60,31 @@ An app is `apps/<app>/<app>.tscn`, root `extends App` (common/app.gd), with chil
   Wands may be held in either hand: `body.wand(side)` is the one in that hand (decided with the hands low and apart,
   signal `regrip`); apps with their own hand models put a node at each wrist in `body.wrists[side]` (archery).
   Headless: `/body` (`?key=value` changes), `/body/calibrate`, `/body/pose?head=x,y,z&left=..&right=..`.
+- Workout (workout.gd, effort.gd), every app: declare adds it. It estimates METs and kcal from the head and wands
+  (model, constants and the Compendium/ACSM sources in effort.gd: arm speed relative to the head, capped near sparring,
+  walking speed, and head rise rate, each through a backlash filter so jitter and walking bob count for nothing). Zones:
+  idle < 1.5, light < 3, moderate < 6, vigorous; "active" means moderate and up (the 150 min/week guideline). The left
+  wand shows zone (in its colour), session kcal and time (`workout_readout`, shared). A session goes to
+  `user://workouts.jsonl` when the app ends if it had 30 s or more out of idle (`{app, start, duration_s, active_s,
+  light_s, kcal, active_kcal, avg_met, peak_met, zones, weight_kg, [counts, hr_avg, hr_peak, circuit, circuit_run,
+  step]}`; a crashed app's checkpoint is logged by the next). The HUD's workout tab (HudPanel.custom) shows now, today,
+  the last 7 days against 150 min with the streak, the circuits (Start) or the running one (skip, stop), the readout
+  toggle and body weight (`weight_kg` in body.json, also under general). Apps that know better report it:
+  `workout.count("punch")` (counts per kind, in /workout and the log) and `workout.met_hint(met)` every second or so (blend with `workout.motion_met()`, the motion model alone, kept under a hint)
+  while the app's own estimate holds (a rowing machine's watts: MET ≈ 1.3 + watts / 0.25 / (1.17 * kg)); it replaces the
+  motion estimate for 2 s. Routes: `/workout` (live, per-term `parts`, session, last 20 logged), `/workout/hr?bpm=`
+  (heart-rate hook: `some-strap-reader | tools/hr.py [port]`, no BLE reader yet), `/workout/circuit` and
+  `/workout/split` (the circuit runner). `/state` carries `workout` (zone, met, kcal, minutes).
+- Circuits: `common/circuits/<id>.json`, `{"name", "description", "steps": [{"app", "minutes", "rest_s", "settings":
+  {key: value}, "act": [[key, value]]}]}` (format and runner in tools/circuit.py). Each step: switch, settings (through
+  `/settings`, so they stay saved), actions, work, a break in the same app (paused, "break 0:25 · next: siege"), then
+  the app logs the step (`/workout/split`, however short) and the next starts. The end logs a `{"type": "circuit"}`
+  summary and shows "Quick ten done · 9:41 · 85 kcal". The hub runs one at a time: POST `/circuit/start?name=<id>`,
+  `/circuit/skip`, `/circuit/stop` (a form gets the page and a message back, anything else JSON), `/circuits.json`,
+  `/workouts` (history, goal, circuits). Without the hub: `tools/circuit.py <id> --port 8179 --scale 0.1 -- --xr-mode off`.
+  Test instances: run.sh gives them their own user:// and no hub (`VR_HUB_URL` empty; a test hub passes its own), and a
+  switch on any port but 8081 stops only that port's app, so a test hub (`VR_HUB_PORT=8175 VR_HUB_APP_PORT=8179
+  VR_HUB_ARGS="--xr-mode off"`) never touches the headset.
 - Extra HTML: `http.panel = "res://<app>/panel.html"` is appended after the generated controls. Extra routes:
   `http.route(path, func(q: Dictionary) -> Variant, mime)`.
 Page (`/`, also behind the hub's `/<app>`): generic section (readout, recenter/home, brightness, room), live view, app section.

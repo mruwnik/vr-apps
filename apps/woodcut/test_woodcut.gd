@@ -292,3 +292,48 @@ func test_puppet_leads_with_the_hand_from_settings() -> void:
 	p.free()
 	app.axe.free()
 	app.free()
+
+
+# Away from both sides the tree is marked to fall to, with the bend a skewed back cut adds.
+func test_board_stands_clear_of_where_the_tree_falls() -> void:
+	var s := WoodcutSim.new()
+	var at := WoodcutSim.bearing_of(WOODCUT.BOARD_AT - s.centre)
+	for side in [90.0, 270.0]:
+		assert_true(absf(WoodcutSim.diff_deg(at, side)) > WoodcutSim.MARKER_SPREAD_DEG + WoodcutSim.BEND_MAX_DEG, "board at %.0f deg" % at)
+
+
+func test_board_teaches_then_judges_the_fall_in_plain_words() -> void:
+	var s := WoodcutSim.new()
+	s.new_tree(90.0)
+	var fresh := "\n".join(WOODCUT.board_lines(s, {})).to_lower()
+	assert_true("trigger" in fresh and "notch" in fresh and "back cut" in fresh and "arrow" in fresh, fresh)
+	s.phase = "splitting"
+	s.fall_deg = 98.0
+	s.error_deg = 8.0
+	var felled := "\n".join(WOODCUT.board_lines(s, {}))
+	assert_true("8° off the flag" in felled and "deg" not in felled, felled)
+	s.phase = "done"
+	s.swings = 40
+	var done := "\n".join(WOODCUT.board_lines(s, {"swings": 35, "s": 70}))
+	assert_true("40 swings" in done and "best 35" in done and "new tree" in done, done)
+
+
+# The last split ends the game with the verdict on the floating prompt; the shared restart (both triggers, or the
+# page's start) brings a fresh tree.
+func test_finished_tree_restarts_with_the_shared_gesture() -> void:
+	var app: Node = WOODCUT.new()
+	app.settings = Settings.new(WOODCUT.SCHEMA, "")
+	app.view = preload("res://woodcut/view.gd").new()
+	app.view.sim = app.sim
+	app.game = GameFlow.new(null, "chop")
+	app.wire_game()
+	app.sim.new_tree(90.0)
+	app.sim.swings = 50
+	app.sim.error_deg = 4.0
+	app.sim.phase = "done"
+	app.finish_tree()
+	assert_true(app.game.state == "over" and "4° off the flag" in app.game.result, "over: %s %s" % [app.game.state, app.game.result])
+	app.game.start()
+	assert_true(app.sim.phase == "standing" and app.sim.swings == 0, "new tree: %s %d" % [app.sim.phase, app.sim.swings])
+	for n: Node in [app.view, app.game, app.axe, app]:
+		n.free()

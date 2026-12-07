@@ -21,7 +21,12 @@ func _ready() -> void:
 	lighthouses.targets.assign([rig.left, rig.right, rig.camera])
 	lighthouses.swept.connect(on_swept)
 	http.panel = "res://moor/panel.html"
-	declare([{"key": "ground", "type": "action", "options": ["forget"], "label": "glowing ground"}])
+	declare([{"key": "ground", "type": "action", "options": ["forget"], "label": "glowing ground"},
+			{"key": "board", "type": "choice", "options": ["welcome", "dev journal"], "default": "welcome", "label": "board"}])
+
+func apply_settings() -> void:
+	night.journal = settings.values.board == "dev journal"
+	night.refresh_sign(true)
 
 func act(key: String, _value: String) -> void:
 	if key == "ground":

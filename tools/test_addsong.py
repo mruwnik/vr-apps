@@ -6,6 +6,8 @@ import soundfile as sf
 
 import addsong
 import beatshotflow
+import drumsflow
+import padflow
 import slashflow
 import slashmap
 import weaveflow
@@ -29,7 +31,7 @@ def write_clicks(path, bpm=BPM, seconds=40):
 def added(tmp_path_factory):
     root = tmp_path_factory.mktemp("repo")
     src = write_clicks(root / "My Click Track.wav")
-    return root, addsong.add(src, songs=root / "songs", maps={"slash": root / "maps", "beatshot": root / "bmaps", "weave": root / "wmaps"})
+    return root, addsong.add(src, songs=root / "songs", maps={"slash": root / "maps", "beatshot": root / "bmaps", "weave": root / "wmaps", "pads": root / "pmaps", "drums": root / "dmaps"})
 
 
 def test_bpm_lands_within_one(added):
@@ -52,17 +54,17 @@ def test_every_difficulty_is_registered_as_a_map_that_flows(added):
         m = json.loads((root / "maps" / name).read_text())
         assert m["notes"]
         assert slashflow.report(m)["issues"] == []
-    assert {(r["game"], r["difficulty"]) for r in result["maps"]} == {(g, d) for g in ("slash", "beatshot", "weave") for d in slashmap.DIFFICULTY}
+    assert {(r["game"], r["difficulty"]) for r in result["maps"]} == {(g, d) for g in ("slash", "beatshot", "weave", "pads", "drums") for d in slashmap.DIFFICULTY}
 
 
-@pytest.mark.parametrize(("folder", "flow"), [("bmaps", beatshotflow), ("wmaps", weaveflow)], ids=["beatshot", "weave"])
-def test_the_shooters_get_a_valid_map_per_difficulty_that_flows(added, folder, flow):
+@pytest.mark.parametrize(("folder", "flow"), [("bmaps", beatshotflow), ("wmaps", weaveflow), ("pmaps", padflow), ("dmaps", drumsflow)], ids=["beatshot", "weave", "pads", "drums"])
+def test_the_event_games_get_a_valid_map_per_difficulty_that_flows(added, folder, flow):
     root, _ = added
     names = sorted(p.name for p in (root / folder).iterdir())
     assert names == ["my-click-track.easy.json", "my-click-track.hard.json", "my-click-track.json"]
     for name in names:
         m = json.loads((root / folder / name).read_text())
-        assert m["events"] and flow.validate(m) == []
+        assert (m.get("events") or m.get("notes")) and flow.validate(m) == []
         assert flow.report(m)["issues"] == []
 
 

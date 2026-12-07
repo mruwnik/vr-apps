@@ -6,14 +6,34 @@ extends RefCounted
 # trackpad (click) and the thumbstick (flick out and back) both make them.
 
 const DEADZONE := 0.2
-# Every app's "controls" tab; shared, so a wearer's tuning follows them between apps.
+# Every app's "controls" tab (schema() hides what doesn't apply); shared, so a wearer's tuning follows them between apps.
 const SCHEMA := [
 	{"key": "stick_flick", "type": "float", "default": 0.8, "min": 0.3, "max": 1.0, "step": 0.05,
-			"label": "stick step: push past", "group": "thumbstick", "tab": "controls", "shared": true},
+			"label": "stick step: push past", "unit": "of full tilt", "group": "thumbstick", "tab": "controls", "shared": true},
 	{"key": "stick_return", "type": "float", "default": 0.3, "min": 0.05, "max": 0.7, "step": 0.05,
-			"label": "stick step: back under", "group": "thumbstick", "tab": "controls", "shared": true},
+			"label": "stick step: back under", "unit": "of full tilt", "group": "thumbstick", "tab": "controls", "shared": true},
 	PistolPose.SETTING,
 ]
+# Whether a controller with a thumbstick has ever been seen on this machine (note_profile).
+const SEEN := "user://controllers.json"
+
+
+# SCHEMA with the thumbstick group hidden until a stick has been seen, and the pistol grip unless the app holds pistols.
+static func schema(pistols: bool, stick: bool) -> Array:
+	return SCHEMA.map(func(e: Dictionary) -> Dictionary:
+		var shows: bool = pistols if e.key == PistolPose.SETTING.key else stick
+		return e if shows else e.merged({"hidden": true}))
+
+
+static func stick_seen(path := SEEN) -> bool:
+	return FileAccess.file_exists(path)
+
+
+# Every profile but the Vive wand's and the simple controller's has a stick.
+static func note_profile(profile: String, path := SEEN) -> void:
+	if profile in ["", VIVE, "/interaction_profiles/khr/simple_controller"] or stick_seen(path):
+		return
+	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify({"stick": profile}))
 
 # Every app models what it holds in a Vive wand's raw tracking frame, which Monado reports unchanged as the wand's aim
 # pose (and gives wands no grip pose). Other controllers hold a virtual wand in their fist: their grip pose put where

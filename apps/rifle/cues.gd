@@ -70,7 +70,7 @@ static func pick(p: Puppet, world: RifleWorld, shot: Dictionary) -> Dictionary:
 static func hold(p: Puppet, app: Node, rear: String, front: String, dir: Vector3, arrive: float) -> void:
 	var frame := frame_for(app, dir, p.home)
 	p.move_head(Vector3.ZERO, arrive)
-	p.move_hand(rear, wand_at(frame, Vector3.ZERO), arrive)
+	p.move_hand(rear, frame * RifleFrame.default_offset(app.settings.values.pistol_grip_deg).affine_inverse(), arrive)
 	if p.time - p.memo.get("fired", -INF) >= RETURN_AT:
 		p.move_hand(front, wand_at(frame, Vector3(0, 0, FORE_Z)), arrive)
 

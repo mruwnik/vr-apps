@@ -22,8 +22,11 @@ const OVER_BED := ["locker left", "locker right"]
 const INSIDE := [["bed", "battery box"], ["bed", "water box"]]
 # Faces closer than this count as touching, not overlapping.
 const TOUCH := 0.005
+# The body's figures are drawn or scaled to about 1-3 cm, so less than this against the shell is within the data.
+const SHELL_SLACK := 0.015
+const EDGE := 0.012
 const HEIGHT_LIMITS := Vector2(0.05, 2.0)
-const X_LIMITS := Vector2(-0.5, 3.4)
+const X_LIMITS := Vector2(-0.5, Vehicles.LONGEST)
 const Y_LIMITS := Vector2(0.0, 2.0)
 # Either side of the aisle in front of the bed; the pulled-out bed board rests on them. Drawn here, not from the CAD:
 # a carcass notched around a wheel arch only where it overlaps one, one door on the aisle face, and a lid hinged at the
@@ -45,6 +48,7 @@ var floor_length: float
 var pieces := {}
 # Lengths and depths while a handle is held, before they are saved.
 var sizes := {}
+var marks := Node3D.new()
 
 
 func _init(p_van: Node3D, p_bed: Bed, p_floor: float, p_profile: Array[Vector2], p_floor_length: float) -> void:
@@ -57,6 +61,7 @@ func _init(p_van: Node3D, p_bed: Bed, p_floor: float, p_profile: Array[Vector2],
 	pieces = cad.pieces
 	Materials.ply(cad.scene)
 	add_child(cad.scene)
+	add_child(marks)
 
 
 # The glb's scene (without the pieces bed.gd draws) and its pieces: nodes, CAD bounds and anchor.
@@ -72,9 +77,9 @@ static func read(p_floor_length: float) -> Dictionary:
 	for name in PIECES:
 		var nodes: Array = PIECES[name].map(func(n: String) -> Node3D: return root.get_node(n))
 		var bounds: AABB = nodes.map(group_bounds).reduce(func(a: AABB, b: AABB) -> AABB: return a.merge(b))
-		out[name] = {"nodes": nodes, "bounds": bounds, "anchor": anchor(bounds, p_floor_length)}
 		if name in CORRIDOR:
 			redraw_cabinet(nodes[0], bounds)
+		out[name] = {"nodes": nodes, "bounds": bounds, "anchor": anchor(bounds, p_floor_length), "outline": outline(nodes, root)}
 	flaps(root.get_node("cab_shelf"))
 	return {"scene": scene, "pieces": out}
 
@@ -274,6 +279,23 @@ static func anchor(b: AABB, p_floor_length: float) -> Vector3:
 	return Vector3(x, 0, z)
 
 
+# The convex (z, y) outline of every mesh vertex under `nodes`, in `root`'s frame: the piece seen from the front.
+static func outline(nodes: Array, root: Node3D) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for n: Node3D in nodes:
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+			var t := m.transform
+			var up := m.get_parent()
+			while up != root and up is Node3D:
+				t = (up as Node3D).transform * t
+				up = up.get_parent()
+			for s in m.mesh.get_surface_count():
+				for v: Vector3 in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					var w := t * v
+					pts.append(Vector2(w.z, w.y))
+	return Geometry2D.convex_hull(pts)
+
+
 static func group_bounds(group: Node3D) -> AABB:
 	var meshes := group.find_children("*", "MeshInstance3D", true, false)
 	return meshes.map(func(m: MeshInstance3D) -> AABB: return m.transform * m.get_aabb()).reduce(func(a: AABB, b: AABB) -> AABB: return a.merge(b))
@@ -420,28 +442,93 @@ static func overlaps(b: Dictionary, ignore: Array) -> Array:
 	return out
 
 
-# Pieces through the side walls or roof (from the cross-section) or out past the rear sill.
-static func wall_clashes(b: Dictionary, p_profile: Array[Vector2], rear: float) -> Array:
+# Pieces through the side walls or roof (from the cross-section), out past the rear sill, or into a wheel arch (the
+# bed spans them and the corridor cabinets are notched around them). A piece in the wall or roof is as deep in as
+# the shallower way out, sideways or down, so a corner in the rounded roof shoulder isn't measured across it.
+static func wall_clashes(b: Dictionary, p_profile: Array[Vector2], rear: float, arches: Array = [], outlines: Dictionary = {}) -> Array:
 	var out := []
+	var roof: float = p_profile[-1].x
 	for name in b:
 		var box: AABB = b[name]
-		var reach := maxf(absf(box.position.z), absf(box.end.z))
-		var roof: float = p_profile[-1].x
-		# Above the roof the section has no width: say how far into the roof, and check the wall below it only.
-		if box.end.y - roof > TOUCH:
-			out.append("%s %.2f m into the roof" % [name, box.end.y - roof])
-		var ys := [box.position.y] if box.end.y > roof else [box.position.y, box.end.y]
-		var through: float = ys.map(func(y: float) -> float: return reach - Bed.half_width(p_profile, y)).max()
-		if through > TOUCH:
-			out.append("%s %.2f m through the wall" % [name, through])
-		if box.end.x - rear > TOUCH:
+		for arch: AABB in arches:
+			var cut := box.intersection(arch)
+			var depth := minf(cut.size.x, minf(cut.size.y, cut.size.z))
+			if depth > SHELL_SLACK and not name in ["bed"] + CORRIDOR:
+				out.append("%s %.2f m into the wheel arch" % [name, depth])
+		var corners := PackedVector2Array([Vector2(box.position.z, box.position.y), Vector2(box.end.z, box.position.y),
+				Vector2(box.position.z, box.end.y), Vector2(box.end.z, box.end.y)])
+		var worst := Vector2(-INF, -INF)
+		for c: Vector2 in outlines.get(name, corners):
+			var sideways := INF if c.y >= roof else absf(c.x) - Bed.half_width(p_profile, c.y)
+			var down := c.y - Bed.roof_at(p_profile, absf(c.x))
+			if minf(sideways, down) > minf(worst.x, worst.y):
+				worst = Vector2(sideways, down)
+		var deep := minf(worst.x, worst.y)
+		if deep > SHELL_SLACK:
+			out.append("%s %.2f m %s" % [name, deep, "into the roof" if worst.y < worst.x else "through the wall"])
+		if box.end.x - rear > SHELL_SLACK:
 			out.append("%s %.2f m out of the rear doors" % [name, box.end.x - rear])
 	return out
 
 
-func status() -> Dictionary:
+# Where each switched-on CAD piece's (z, y) outline is now; pieces without one are checked by their box.
+func outlines() -> Dictionary:
+	var out := {}
+	for name in PIECES:
+		if on(name):
+			var t := transform_of(name)
+			out[name] = PackedVector2Array(Array(pieces[name].outline).map(func(p: Vector2) -> Vector2:
+				var w := t * Vector3(0, p.y, p.x)
+				return Vector2(w.z, w.y)))
+	return out
+
+
+func clashes() -> Array:
 	var b := boxes()
-	var clashes := overlaps(b, INSIDE) + wall_clashes(b, profile, floor_length)
+	return overlaps(b, INSIDE) + wall_clashes(b, profile, floor_length, bed.arch_obstacles(), outlines())
+
+
+# The pieces each clash line names: the longest name that starts it, or either side of " / ".
+static func clashing(lines: Array, names: Array) -> Array:
+	var hit := {}
+	for line: String in lines:
+		for part in line.split(" / "):
+			var best := ""
+			for n: String in names:
+				if (part == n or part.begins_with(n + " ")) and n.length() > best.length():
+					best = n
+			if best:
+				hit[best] = true
+	return names.filter(func(n: String) -> bool: return hit.has(n))
+
+
+# Red edges round each named piece's box, so a clash shows where it is.
+func mark(names: Array) -> void:
+	for c in marks.get_children():
+		c.queue_free()
+	var b := boxes()
+	for name in names:
+		var box: AABB = b[name]
+		for axis in 3:
+			for i in 4:
+				var size := Vector3.ONE * EDGE
+				size[axis] = box.size[axis]
+				var at := box.position
+				at[axis] += box.size[axis] / 2
+				at[(axis + 1) % 3] += box.size[(axis + 1) % 3] * (i % 2)
+				at[(axis + 2) % 3] += box.size[(axis + 2) % 3] * (i / 2)
+				var m := MeshInstance3D.new()
+				var mesh := BoxMesh.new()
+				mesh.size = size
+				m.mesh = mesh
+				m.material_override = Materials.clash()
+				m.position = at
+				marks.add_child(m)
+
+
+func status() -> Dictionary:
+	var clashes := clashes()
+	var b := boxes()
 	var out := {"clashes": "; ".join(clashes) if clashes else "none"}
 	var blocked := CORRIDOR.filter(func(n: String) -> bool: return lid_open(n) and b.has(n) and b.has("board") and b[n].position.x < b.board.end.x and b[n].end.x > b.board.position.x)
 	if not blocked.is_empty():

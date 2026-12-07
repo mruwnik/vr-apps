@@ -66,7 +66,7 @@ func test_switched_off_pieces_have_no_parts() -> void:
 
 
 static func profile() -> Array[Vector2]:
-	var shell: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(preload("res://van/van.gd").SHELL))
+	var shell: Dictionary = Vehicles.read(Vehicles.DEFAULT)
 	return preload("res://van/van.gd").cross_section(shell)
 
 

@@ -8,10 +8,11 @@ extends Node3D
 
 const SCHEMA := [
 	{"key": "body", "type": "bool", "default": false, "label": "arms"},
-	{"key": "shoulder_drop", "type": "float", "min": 0.1, "max": 0.45, "step": 0.01, "default": 0.25, "label": "eyes to shoulders m"},
-	{"key": "shoulder_width", "type": "float", "min": 0.2, "max": 0.6, "step": 0.01, "default": 0.4, "label": "shoulder width m"},
-	{"key": "upper_arm", "type": "float", "min": 0.15, "max": 0.5, "step": 0.01, "default": 0.31, "label": "upper arm m"},
-	{"key": "forearm", "type": "float", "min": 0.15, "max": 0.5, "step": 0.01, "default": 0.26, "label": "forearm m (to the wrist)"},
+	{"key": "shoulder_drop", "type": "float", "min": 0.1, "max": 0.45, "step": 0.01, "default": 0.25, "label": "eyes to shoulders", "unit": "m"},
+	{"key": "shoulder_width", "type": "float", "min": 0.2, "max": 0.6, "step": 0.01, "default": 0.4, "label": "shoulder width", "unit": "m"},
+	{"key": "upper_arm", "type": "float", "min": 0.15, "max": 0.5, "step": 0.01, "default": 0.31, "label": "upper arm", "unit": "m"},
+	{"key": "forearm", "type": "float", "min": 0.15, "max": 0.5, "step": 0.01, "default": 0.26, "label": "forearm (to the wrist)", "unit": "m"},
+	{"key": "weight_kg", "type": "float", "min": 30, "max": 200, "step": 1, "default": 75, "label": "body weight (for workout kcal)", "unit": "kg"},
 ]
 # Shoulder joints sit behind the eyes; joint-to-joint width and upper arm share from adult proportions (span ~ stature).
 const BACK := 0.07

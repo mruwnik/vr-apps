@@ -1,0 +1,252 @@
+{
+  "name": "Citroën Berlingo Van XL (K9, 2975 mm wheelbase)",
+  "class": "mid van",
+  "twins": [
+    "Peugeot Partner Long (L2)",
+    "Opel/Vauxhall Combo Cargo XL",
+    "Toyota Proace City Long",
+    "Fiat Doblò Maxi (2022+)"
+  ],
+  "units": "metres",
+  "frame": "x=0 cab bulkhead (standard on the van) = start of the published 2167 mm 'load floor length'; +x rearward. y=0 bare load floor, z=0 centreline, +z kerb (right, standard sliding-door) side.",
+  "status": "Official spec-sheet values (Toyota UK press tech specs for the identical Proace City; Citroën dealer tables agree). No Stellantis body-builder drawing was reachable (Opel/Stellantis PDFs block automated download). Wheel-arch x, all heights above ground, the cross-section shape and the cab are derived or estimated.",
+  "floor_length": 2.167,
+  "floor_length_note": "Load floor length 2167 (L2/XL) with the standard full bulkhead; 3440 with the 'Smart Cargo'/'Extenso'/'FlexCargo' bulkhead hatch and folding passenger seat (floor runs under the passenger seat to the dashboard). MPV twins (Berlingo XL, Rifter Long, Combo Life XL, Proace City Verso Long) share the body shell and wheelbase but have trimmed walls, a tailgate and seats; Honest John quotes 3.05 m load length for the XL MPV with row 2 and the passenger seat folded. Their published interior widths are not available, so use this file only as an approximation for them.",
+  "roof_height_centre": 1.2,
+  "roof_height_note": "Toyota: max load height 1200 for both lengths. Some UK dealer/review tables give 1270 for the XL (vs 1200 M); the van roof is the same on both lengths, so 1270 is probably an error or an MPV figure. Kept 1.20.",
+  "load_volume": 3.9,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.764,
+      "src": "max load width between sides 1527 mm (Toyota 2021-23)"
+    },
+    {
+      "y": 0.5,
+      "half_width": 0.764,
+      "src": "assumed vertical to belt line"
+    },
+    {
+      "y": 0.8,
+      "half_width": 0.74,
+      "src": "estimate"
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.69,
+      "src": "estimate"
+    },
+    {
+      "y": 1.12,
+      "half_width": 0.6,
+      "src": "estimate, roof shoulder"
+    },
+    {
+      "y": 1.18,
+      "half_width": 0.42,
+      "src": "estimate"
+    },
+    {
+      "y": 1.2,
+      "half_width": 0.0,
+      "src": "max load height 1200 (Toyota)"
+    }
+  ],
+  "cross_section_note": "Toyota 2021-23 sheets: max width between sides 1527, between arches 1229. Toyota 2025 sheet: max load width 1630 (no between-sides value); likely measured to bare steel or at a different height; not reconciled. Rear opening is 1241 wide at the bottom and 1087 at the top, consistent with strong tumblehome above the belt.",
+  "exterior": {
+    "body_width": 1.848,
+    "roof_above_floor": 1.232,
+    "end_thickness": 0.06,
+    "note": "body_width 1848 without mirrors (2107 mirrors folded/with mirrors). roof_above_floor = overall height 1812 (Citroën van, without roof bars; Toyota quotes 1880, probably with bars) minus derived floor height 0.58. end_thickness guessed."
+  },
+  "wheel_arches": {
+    "x_front": 0.96,
+    "x_rear": 1.76,
+    "x_centre": 1.36,
+    "length": 0.8,
+    "height": 0.25,
+    "intrusion": 0.149,
+    "note": "intrusion = (1527-1229)/2. x_centre = rear axle, derived: floor end assumed 0.08 inside the rear end, so x=0 is 4753-80-2167 = 2506 mm behind the front end = 1616 behind the front axle, rear axle at 2975-1616 = 1.359. Length and height estimated from the 215/65 R16 tyre (about 0.69 m diameter)."
+  },
+  "sliding_door": {
+    "x_front": 0.05,
+    "x_rear": 0.725,
+    "head_height": 1.072,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0
+  },
+  "sliding_door_note": "Clear opening 675 wide x 1072 high (Toyota; Toyota 2024 mag gives 675-759 wide depending on version). Right door standard, left optional. Front edge position and that the height is from the load floor are assumptions.",
+  "rear_doors": {
+    "opening_width": 1.241,
+    "opening_height": 1.196,
+    "kind": "barn",
+    "opening_angle_deg": [
+      180
+    ],
+    "load_sill_above_ground": 0.6
+  },
+  "rear_doors_note": "Barn doors 1241 wide at the bottom, 1087 at the top, 1196 high (Toyota). 180 deg standard per Toyota release (asymmetric 60/40 doors). Sill height not in any official sheet found; cars-data lists 610 for the XL MPV, an unreliable size guide 560-625; 0.60 used, low confidence.",
+  "weights": {
+    "gvw": 2400,
+    "kerb": 1470,
+    "payload": 936
+  },
+  "weights_note": "Diesel L2: GVW 2400 (Toyota 2025; dealer tables 2380-2400), kerb 1464-1479, payload 936. Electric L2: GVW 2450, payload 681 (Toyota) / 691-709 (dealer). 2021-23 diesel sheets quote 1000 kg payload for the 950 kg-class versions.",
+  "notes": "Stellantis K9 (EMP2) platform, built in Vigo and Mangualde. 2024 facelift kept the body. Overhangs 890 front / 886 rear (Toyota).",
+  "sources": {
+    "floor_length": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf); Vans Direct 'Citroen Berlingo dimensions' dealer table (https://www.vansdirect.co.uk/load-sizing-guide/citroen-berlingo-dimensions/)",
+      "confidence": 0.8
+    },
+    "roof_height_centre": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf); Toyota UK Proace City tech specs 10 Mar 2025 (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/250310-Proace-City-Tech-Specs.pdf); conflicting 1270 in Vans Direct 'Citroen Berlingo dimensions' dealer table (https://www.vansdirect.co.uk/load-sizing-guide/citroen-berlingo-dimensions/)",
+      "confidence": 0.65
+    },
+    "load_volume": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf) (3.9 m3; 4.4 with Smart Cargo)",
+      "confidence": 0.8
+    },
+    "cross_section": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf) for 1527/1229/1200; shape above the belt is an ESTIMATE",
+      "confidence": 0.4
+    },
+    "exterior.body_width": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf)",
+      "confidence": 0.8
+    },
+    "exterior.roof_above_floor": {
+      "src": "derived from overall height 1812 (Vans Direct 'Citroen Berlingo dimensions' dealer table (https://www.vansdirect.co.uk/load-sizing-guide/citroen-berlingo-dimensions/)) minus estimated floor height",
+      "confidence": 0.4
+    },
+    "exterior.end_thickness": {
+      "src": "guessed",
+      "confidence": 0.3
+    },
+    "wheel_arches.intrusion": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf)",
+      "confidence": 0.75
+    },
+    "wheel_arches.x_centre": {
+      "src": "derived from Toyota UK Proace City tech specs 10 Mar 2025 (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/250310-Proace-City-Tech-Specs.pdf) overhangs and wheelbase, +/-0.06",
+      "confidence": 0.45
+    },
+    "wheel_arches.length_height": {
+      "src": "ESTIMATE from tyre size",
+      "confidence": 0.3
+    },
+    "sliding_door": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf) (size); position ESTIMATE",
+      "confidence": 0.7
+    },
+    "rear_doors": {
+      "src": "Toyota UK Proace City full release / tech spec 2021-23, load-area table (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/210930M-Proace-City-Full-Release.pdf, same in 230203M-Proace-City-Tech-Spec.pdf) (size); sill: cars-data.com Berlingo K9 XL spec page",
+      "confidence": 0.75
+    },
+    "weights": {
+      "src": "Toyota UK Proace City tech specs 10 Mar 2025 (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/250310-Proace-City-Tech-Specs.pdf); Vans Direct 'Citroen Berlingo dimensions' dealer table (https://www.vansdirect.co.uk/load-sizing-guide/citroen-berlingo-dimensions/)",
+      "confidence": 0.8
+    },
+    "cab.overall": {
+      "src": "Toyota UK Proace City tech specs 10 Mar 2025 (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/250310-Proace-City-Tech-Specs.pdf) (4753, 2975, 890, 886, 1848); height 1812 from Vans Direct 'Citroen Berlingo dimensions' dealer table (https://www.vansdirect.co.uk/load-sizing-guide/citroen-berlingo-dimensions/)",
+      "confidence": 0.8
+    },
+    "cab.track": {
+      "src": "Toyota UK Proace City tech specs 10 Mar 2025 (https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/250310-Proace-City-Tech-Specs.pdf) L2: 1553 / 1549",
+      "confidence": 0.8
+    },
+    "cab.axles_x": {
+      "src": "derived, see wheel_arches.note",
+      "confidence": 0.45
+    },
+    "cab.floor_height_above_ground": {
+      "src": "derived: 1812 overall height - 1200 load height - 0.03 roof; agrees with the ~0.60 sill",
+      "confidence": 0.4
+    },
+    "cab.profile_and_interior": {
+      "src": "ESTIMATE: no Stellantis body-builder drawing found; typical compact-van geometry, positions consistent with the Caddy 5 (same 890 mm front overhang class)",
+      "confidence": 0.2
+    },
+    "searched_without_result": {
+      "src": "Stellantis/Citroën body-builder guide for K9 (not public), opel.de Combo price lists (HTTP 403), Citroën UK price/spec guide on media.stellantis.com (returns HTML)",
+      "confidence": 1.0
+    }
+  },
+  "guessed": [
+    "Cross-section shape above the belt line",
+    "Max width: 1527 (2021-23) used; Toyota 2025 says 1630",
+    "Wheel arch length (0.80), height (0.25) and x (derived from overhangs, +/-0.06)",
+    "Sliding door front edge x (0.05) and that heights are from the load floor",
+    "Floor height above ground (0.58) and load sill (0.60)",
+    "end_thickness",
+    "All cab points (no drawing scaled; typical compact-van values)"
+  ],
+  "cab": {
+    "frame": "same as the file: x=0 bulkhead, y=0 load floor; y above ground = y + 0.58",
+    "overall": {
+      "length": 4.753,
+      "wheelbase": 2.975,
+      "front_overhang": 0.89,
+      "rear_overhang": 0.886,
+      "height": 1.812,
+      "width_body": 1.848,
+      "width_with_mirrors": 2.107
+    },
+    "axles_x": {
+      "front": -1.616,
+      "rear": 1.359
+    },
+    "track": {
+      "front": 1.553,
+      "rear": 1.549
+    },
+    "floor_height_above_ground": {
+      "value": 0.58
+    },
+    "windscreen": {
+      "base": [
+        -1.5,
+        0.5
+      ],
+      "top": [
+        -0.65,
+        1.13
+      ]
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.5,
+        "y": -0.35
+      },
+      "front_fascia_top_grille": {
+        "x": -2.48,
+        "y": 0.22
+      },
+      "bonnet_leading_edge": {
+        "x": -2.4,
+        "y": 0.3
+      }
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.2,
+      "rear_edge_x": -0.02
+    },
+    "dashboard": {
+      "rear_face_x": -1.2,
+      "top_y": 0.42
+    },
+    "steering_wheel_hub": {
+      "x": -0.98,
+      "y": 0.52
+    },
+    "driver_seat": {
+      "cushion_front_x": -0.8,
+      "backrest_bottom_x": -0.3,
+      "cushion_top_y": 0.2,
+      "backrest_top": [
+        -0.12,
+        0.86
+      ]
+    }
+  }
+}

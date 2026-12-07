@@ -32,6 +32,11 @@ const PERIOD_JITTER := 0.3
 const LOCKOUT_S := 0.1
 const FUSE_EPS := 1e-4
 const TOUCH_SAMPLES := 4
+# Before the game starts a catapult lobs a harmless practice bomb this often; batting one back starts the game.
+const PRACTICE_S := 6.0
+# A swing that came this close without touching is a near miss, told once the bomb has been clear of the bat this long.
+const NEAR_MISS_M := 0.5
+const NEAR_MISS_WAIT_S := 0.2
 # A grounded bomb hit upward faster than this takes off; slower it rolls, braked by the grass.
 const LIFT_MS := 1.0
 const ROLL_DECEL := 4.0
@@ -88,6 +93,8 @@ var score := 0
 var hits := 0
 var kills := 0
 var time := 0.0
+var started := false
+var practice_in := 0.0
 var events: Array = []
 var next_id := 0
 
@@ -107,8 +114,19 @@ func new_game() -> void:
 	hits = 0
 	kills = 0
 	time = 0.0
+	started = false
+	practice_in = 0.0
 	for i in catapults_start:
 		add_catapult()
+
+
+func start() -> void:
+	if started:
+		return
+	started = true
+	for c: Dictionary in catapults:
+		c.lob_in = rng.randf_range(0.3, 1.0) * period
+	events.append({"kind": "start"})
 
 
 static func make_catapult(id: int, bearing: float, range_f: float) -> Dictionary:
@@ -245,7 +263,7 @@ static func segment_x(i: int) -> float:
 
 func add_bomb(pos: Vector3, vel: Vector3, fuse: float) -> Dictionary:
 	var b := {"id": next_id, "pos": pos, "vel": vel, "age": 0.0, "fuse": fuse, "armed": false, "landed": false, "hit_at": -1.0,
-			"closest": INF}
+			"closest": INF, "closest_age": 0.0, "told": false}
 	next_id += 1
 	bombs.append(b)
 	return b
@@ -276,15 +294,30 @@ func lob_from(c: Dictionary) -> Dictionary:
 func step(dt: float, bat := {}) -> void:
 	if over():
 		return
-	time += dt
-	while catapults.size() < mini(catapults_max, catapults_start + floori(time / ramp_s)):
-		add_catapult()
-	tick_timers(dt)
+	if not started:
+		practice(dt)
+	else:
+		time += dt
+		ramp(dt)
 	var remaining: Array = []
 	for b: Dictionary in bombs:
 		if step_bomb(b, dt, bat):
 			remaining.append(b)
 	bombs = remaining
+
+
+func practice(dt: float) -> void:
+	practice_in -= dt
+	var standing := alive()
+	if auto and practice_in <= 0.0 and bombs.is_empty() and not standing.is_empty():
+		practice_in = PRACTICE_S
+		lob_from(standing[0])
+
+
+func ramp(dt: float) -> void:
+	while catapults.size() < mini(catapults_max, catapults_start + floori(time / ramp_s)):
+		add_catapult()
+	tick_timers(dt)
 
 
 func tick_timers(dt: float) -> void:
@@ -326,8 +359,12 @@ func step_bomb(b: Dictionary, dt: float, bat: Dictionary) -> bool:
 		var contact := SiegeSim.sweep(bat, prev, b.pos)
 		if contact.has("normal"):
 			bat_hit(b, contact, SiegeSim.point_velocity(bat, contact.u))
-		else:
-			b.closest = minf(b.closest, contact.gap)
+		elif contact.gap < b.closest:
+			b.closest = contact.gap
+			b.closest_age = b.age
+			b.closest_off = contact.bomb - contact.point
+			b.closest_at = contact.bomb
+	tell_near_miss(b)
 	var stone := stone_hit(prev, b.pos)
 	if not b.armed and not stone.is_empty():
 		var rest: Vector3 = b.pos - stone.clear
@@ -357,6 +394,28 @@ func step_bomb(b: Dictionary, dt: float, bat: Dictionary) -> bool:
 	return not boom_if(blows, b.pos)
 
 
+func tell_near_miss(b: Dictionary) -> void:
+	if b.told or b.armed or b.closest >= NEAR_MISS_M or b.age - b.closest_age < NEAR_MISS_WAIT_S:
+		return
+	b.told = true
+	events.append({"kind": "near_miss", "id": b.id, "pos": b.closest_at, "gap": b.closest,
+			"words": near_miss_words(b.closest_off, b.closest, player)})
+
+
+# Where the bat passed the bomb, seen from `eye`: over/under when the miss was mostly vertical, else left/right of
+# it or short of/inside it.
+static func near_miss_words(off: Vector3, gap: float, eye: Vector3) -> String:
+	var ahead := Vector3(off.x, 0.0, off.z)
+	var away := Vector3(-eye.x, 0.0, -eye.z - 1.0).normalized()
+	var right := away.cross(Vector3.UP)
+	var where := "under" if off.y > 0.0 else "over"
+	if absf(off.y) < ahead.length():
+		var across := ahead.dot(right)
+		var along := ahead.dot(away)
+		where = ("left" if across > 0.0 else "right") if absf(across) > absf(along) else ("short" if along > 0.0 else "inside")
+	return "%d cm %s" % [roundi(gap * 100.0), where]
+
+
 func boom_if(cond: bool, pos: Vector3) -> bool:
 	if cond:
 		explode(pos)
@@ -375,6 +434,7 @@ func bat_hit(b: Dictionary, contact: Dictionary, v_bat: Vector3) -> void:
 			b.vel.y = 0.0
 	b.armed = true
 	b.hit_at = b.age
+	start()
 	score += 1
 	hits += 1
 	events.append({"kind": "hit", "id": b.id, "pos": b.pos, "u": contact.u, "bat_ms": v_bat.length(), "out": b.vel})
@@ -487,8 +547,11 @@ func touching(p: Vector3) -> bool:
 	return stone_normal(p) != Vector3.ZERO
 
 
+# Before the game starts blasts are only for show.
 func explode(pos: Vector3) -> void:
 	events.append({"kind": "explode", "pos": pos})
+	if not started:
+		return
 	for barrel: Dictionary in barrels:
 		if barrel.alive and barrel.pos.distance_to(pos) <= BLAST_R + FUSE_EPS:
 			barrel.alive = false
@@ -533,7 +596,7 @@ static func arr(v: Vector3) -> Array:
 
 func state() -> Dictionary:
 	return {
-		"field_y": field_y, "score": score, "hits": hits, "kills": kills, "over": over(), "time": snappedf(time, 0.1),
+		"field_y": field_y, "started": started, "score": score, "hits": hits, "kills": kills, "over": over(), "time": snappedf(time, 0.1),
 		"wall": wall, "wall_alive": wall_alive(),
 		"catapults": catapults.map(func(c: Dictionary) -> Dictionary: return {
 			"id": c.id, "pos": arr(c.pos), "hp": c.hp, "respawn_in": maxf(c.respawn_in, 0.0) if c.hp <= 0 else 0.0}),

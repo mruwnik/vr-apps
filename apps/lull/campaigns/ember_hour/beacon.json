@@ -1,0 +1,81 @@
+{
+	"format": "lull-level/1",
+	"name": "The Beacon",
+	"floor": {"size": [16, 16]},
+	"player": {"at": [0, 0], "yaw": 0},
+	"board": [-1.2, 1.95, -1.4],
+	"obstacles": [
+		{"kind": "glass", "at": [-0.0, 0.0, -2.3], "size": [1.048, 2.3, 0.05], "id": "pane0"},
+		{"kind": "glass", "at": [-1.626, 0.0, -1.626], "size": [1.048, 2.3, 0.05], "yaw": 45.0, "id": "pane1"},
+		{"kind": "glass", "at": [-2.3, 0.0, -0.0], "size": [1.048, 2.3, 0.05], "yaw": 90.0, "id": "pane2"},
+		{"kind": "glass", "at": [-1.626, 0.0, 1.626], "size": [1.048, 2.3, 0.05], "yaw": 135.0, "id": "pane3"},
+		{"kind": "glass", "at": [-0.0, 0.0, 2.3], "size": [1.048, 2.3, 0.05], "yaw": 180.0, "id": "pane4"},
+		{"kind": "glass", "at": [1.626, 0.0, 1.626], "size": [1.048, 2.3, 0.05], "yaw": 225.0, "id": "pane5"},
+		{"kind": "glass", "at": [2.3, 0.0, 0.0], "size": [1.048, 2.3, 0.05], "yaw": 270.0, "id": "pane6"},
+		{"kind": "glass", "at": [1.626, 0.0, -1.626], "size": [1.048, 2.3, 0.05], "yaw": 315.0, "id": "pane7"},
+		{"kind": "fence", "at": [-0.0, 0.0, -3.6], "size": [1.929, 1.1, 0.06]},
+		{"kind": "fence", "at": [-1.8, 0.0, -3.118], "size": [1.929, 1.1, 0.06], "yaw": 30.0},
+		{"kind": "fence", "at": [-3.118, 0.0, -1.8], "size": [1.929, 1.1, 0.06], "yaw": 60.0},
+		{"kind": "fence", "at": [-3.6, 0.0, -0.0], "size": [1.929, 1.1, 0.06], "yaw": 90.0},
+		{"kind": "fence", "at": [-3.118, 0.0, 1.8], "size": [1.929, 1.1, 0.06], "yaw": 120.0},
+		{"kind": "fence", "at": [-1.8, 0.0, 3.118], "size": [1.929, 1.1, 0.06], "yaw": 150.0},
+		{"kind": "fence", "at": [-0.0, 0.0, 3.6], "size": [1.929, 1.1, 0.06], "yaw": 180.0},
+		{"kind": "fence", "at": [1.8, 0.0, 3.118], "size": [1.929, 1.1, 0.06], "yaw": 210.0},
+		{"kind": "fence", "at": [3.118, 0.0, 1.8], "size": [1.929, 1.1, 0.06], "yaw": 240.0},
+		{"kind": "fence", "at": [3.6, 0.0, 0.0], "size": [1.929, 1.1, 0.06], "yaw": 270.0},
+		{"kind": "fence", "at": [3.118, 0.0, -1.8], "size": [1.929, 1.1, 0.06], "yaw": 300.0},
+		{"kind": "fence", "at": [1.8, 0.0, -3.118], "size": [1.929, 1.1, 0.06], "yaw": 330.0},
+		{"kind": "solid", "at": [0, 0, 1.0], "size": [0.9, 1.4, 0.9], "id": "lamp"},
+		{"kind": "solid", "at": [0, 0, -0.75], "size": [1.4, 0.8, 0.45], "id": "table"},
+		{"kind": "solid", "at": [0, 2.6, -2.1], "size": [5.6, 0.15, 1.4], "id": "gallery_n"},
+		{"kind": "solid", "at": [0, 2.6, 2.1], "size": [5.6, 0.15, 1.4], "id": "gallery_s"},
+		{"kind": "solid", "at": [-2.1, 2.6, 0], "size": [1.4, 0.15, 2.8], "id": "gallery_w"},
+		{"kind": "solid", "at": [2.1, 2.6, 0], "size": [1.4, 0.15, 2.8], "id": "gallery_e"},
+		{"kind": "ward", "at": [0, 0.0, 1.5], "size": [1.2, 2.0, 0.05], "id": "lens"}
+	],
+	"items": [
+		{"weapon": "pistol", "at": [0.5, 0.83, -0.68], "yaw": 80},
+		{"weapon": "blade", "at": [0.12, 0.82, -0.62], "yaw": 95},
+		{"weapon": "club", "at": [-0.25, 0.84, -0.86], "yaw": 70},
+		{"weapon": "spear", "at": [-0.1, 0.82, -0.98], "yaw": 85},
+		{"weapon": "brick", "at": [-0.55, 0.85, -0.65], "yaw": 0}
+	],
+	"waves": [
+		{
+			"id": "seaward",
+			"trigger": {"on": "start"},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-1.2, -3.0], "yaw": 180, "keep": 1.8},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [1.6, -2.9], "yaw": 180, "keep": 2.0}
+			]
+		},
+		{
+			"id": "landward",
+			"trigger": {"on": "cleared", "wave": "seaward"},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [2.9, 1.5], "yaw": -60},
+				{"body": "human", "ai": "brawler", "weapon": "spear", "at": [-2.9, 1.8], "yaw": 60},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.7, -0.4], "yaw": -90, "keep": 1.5}
+			]
+		},
+		{
+			"id": "above",
+			"trigger": {
+				"on": "any",
+				"of": [
+					{"on": "cleared", "wave": "landward"},
+					{"on": "time", "t": 22}
+				]
+			},
+			"delay": 1.0,
+			"spawns": [
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [-1.4, 2.75, -2.1], "yaw": 180, "keep": 12.0, "aim_s": 1.4},
+				{"body": "human", "ai": "gunner", "weapon": "pistol", "at": [2.1, 2.75, 0.8], "yaw": 0, "keep": 12.0, "aim_s": 1.4},
+				{"body": "human", "ai": "brawler", "weapon": "club", "at": [2.9, -1.8], "yaw": -120},
+				{"body": "human", "ai": "brawler", "weapon": "blade", "at": [-3.0, -1.0], "yaw": 120}
+			]
+		}
+	]
+}

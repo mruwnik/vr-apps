@@ -4,7 +4,7 @@ extends MeshInstance3D
 # Tunnel vision while the view turns or the body accelerates (the vestibular mismatch that makes flying sick-making):
 # a dark rim closes in from the periphery, quickly on, slowly off. strength 0 = off.
 
-const SHADER := preload("res://soar/vignette.gdshader")
+const SHADER := preload("res://common/vignette.gdshader")
 const OPEN := 1.7
 const CLOSED := 0.42
 const TURN_FULL := 0.8

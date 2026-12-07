@@ -5,6 +5,7 @@ extends Node3D
 const SCORCH_MAX := 12
 const SCORCH_S := 25.0
 const WRECK_S := 3.5
+const TELL_S := 2.5
 
 var world: SiegeWorld
 var scenery: SiegeScenery
@@ -59,6 +60,7 @@ func play(events: Array) -> void:
 			"hit": SiegeFx.smack(self, e.pos, e.out)
 			"wall": SiegeFx.crumble(self, segments[e.index].position)
 			"catapult_dead": wreck(e.cat)
+			"near_miss": tell(e.pos, e.words)
 
 
 # A powder barrel going up makes a bigger blast than a bomb. Blasts on land leave a scorch mark, on the moat a splash.
@@ -71,6 +73,34 @@ func blast(pos: Vector3) -> void:
 		mark(Vector3(pos.x, ground, pos.z))
 	elif pos.y < ground + 0.6:
 		SiegeFx.splash(self, Vector3(pos.x, ground, pos.z))
+
+
+# A ghost of the bomb where the swing came closest, with the gap in words, fading.
+func tell(pos: Vector3, words: String) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	var ghost := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 4.0 * SiegeSim.BOMB_R
+	ghost.mesh = q
+	ghost.material_override = SiegeLook.puff(Color(0.6, 0.85, 1.0), true, BaseMaterial3D.BILLBOARD_ENABLED)
+	n.add_child(ghost)
+	var label := Label3D.new()
+	label.text = words
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.font_size = 64
+	label.outline_size = 12
+	label.pixel_size = 0.001
+	label.position.y = 0.16
+	label.modulate = Color(0.75, 0.9, 1.0)
+	n.add_child(label)
+	add_child(n)
+	var t := n.create_tween()
+	t.tween_interval(TELL_S * 0.6)
+	t.tween_property(label, "modulate:a", 0.0, TELL_S * 0.4)
+	t.parallel().tween_property(ghost, "transparency", 1.0, TELL_S * 0.4)
+	t.tween_callback(n.queue_free)
 
 
 func wreck(cat: int) -> void:

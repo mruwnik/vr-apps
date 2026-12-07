@@ -24,9 +24,13 @@ def read(pid: str, name: str) -> list[str]:
     return Path(f"/proc/{pid}/{name}").read_bytes().decode(errors="replace").split("\0")
 
 
+def port_pids(port: int) -> list[int]:
+    out = subprocess.run(["ss", "-ltnHp", f"sport = :{port}"], capture_output=True, text=True).stdout
+    return sorted({int(p) for p in re.findall(r"pid=(\d+)", out)})
+
+
 def live_pids() -> list[int]:
-    out = subprocess.run(["ss", "-ltnHp", f"sport = :{APP_PORT}"], capture_output=True, text=True).stdout
-    on_port = set(re.findall(r"pid=(\d+)", out))
+    on_port = {str(p) for p in port_pids(APP_PORT)}
     found = []
     for pid in subprocess.run(["pgrep", "-x", "godot"], capture_output=True, text=True).stdout.split():
         try:

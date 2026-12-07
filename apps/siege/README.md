@@ -30,7 +30,12 @@ barrels, which explode 0.3 s later. Three blasts kill a catapult; it returns 5 s
 with one more barrel cluster (max 4). Lobs aim around a spot in front of the player (`scatter` times the catapult's
 skill 0.6..1.5), flight time `flight` ± `flight_spread`, and a `wild` share lands 1.5..3.5 m off. Game over at no wall.
 
-Routes: `/act?key=game&v=lob` (or `new+game`), `/hit?vx=&vy=&vz=` (headless bat hit on the bomb nearest the player),
+The game waits (GameFlow): until the player bats a bomb back or holds both triggers, one catapult lobs a practice
+bomb every 6 s whose blast harms nothing. Both triggers after game over start a new game; nothing moves while the
+headset is untracked or the session unfocussed. A swing that misses by less than 0.5 m shows where it passed and the gap
+("7 cm under"). The best score is kept in `user://siege_best.json`.
+
+Routes: `/act?key=game&v=lob` (or `start`, `stop`), `/hit?vx=&vy=&vz=` (headless bat hit on the bomb nearest the player),
 `/state` (score etc. under "app"), `/settings?key=value` (the schema in siege.gd).
 
 Headless check next to a running app: `VR_HTTP_PORT=<free port> ./run.sh siege --xr-mode off`.

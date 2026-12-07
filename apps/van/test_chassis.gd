@@ -6,7 +6,7 @@ const Scenery := preload("res://van/scenery.gd")
 
 # The tyres stand on the scenery's ground, and the rear wheels sit in the interior's wheel arches.
 func test_wheels_stand_on_the_ground_under_the_arches() -> void:
-	var shell: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Van.SHELL))
+	var shell: Dictionary = Vehicles.read(Vehicles.DEFAULT)
 	var arch_x: float = (shell.wheel_arches.x_front + shell.wheel_arches.x_rear) / 2
 	var wheels := Chassis.wheels(shell)
 	assert_true(wheels.size() == 4, "four wheels")

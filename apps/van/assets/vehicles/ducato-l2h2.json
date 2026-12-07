@@ -1,0 +1,483 @@
+{
+  "name": "Fiat Ducato L2H2 (3450 mm wheelbase, H2 roof, X290 / 2021+ Series 8/9)",
+  "class": "large van",
+  "twins": [
+    "Citroën Jumper L2H2",
+    "Peugeot Boxer L2H2",
+    "Opel Movano (2021+) L2H2",
+    "Vauxhall Movano (2021+) L2H2",
+    "Toyota Proace Max (2024+) L2H2"
+  ],
+  "twins_note": "Same body shell: Citroën Jumper / Peugeot Boxer (L1-L4, H1-H3 naming identical), Opel/Vauxhall Movano from 2021, Toyota Proace Max from 2024 (L2H2, L3H2, L3H3, L4H3; no L1). The Ram ProMaster (US) uses the same body shell with its own front end (118/136/159/159 EXT in WB = L1/L2/L3/L4) but no H3. The 2021 (Series 8) and 2024 (Series 9) facelifts changed the front end, interior and drivetrain, not the load-space shell.",
+  "units": "metres",
+  "frame": "x=0 at the start of Fiat's published load length L (cargo bay internal dimensions table), which on the drawings sits at the B-pillar line (front-door rear edge), 1.267 m behind the front axle; +x rearward; y=0 bare steel load floor; z=0 centreline, +z toward the right (kerb side, standard sliding door)",
+  "status": "Load-space numbers are printed in Fiat's body-builder guide (2016 edition, same shell as 2021+). Positions along the floor (axles, pillars, arch, sliding door) come from scaling Fiat's own drawings against printed dimensions (+/-0.05..0.08 m). Taper, rib widths and cab interior are estimates.",
+  "measured": {
+    "floor_length": false,
+    "cross_section": false,
+    "wheel_arches": false,
+    "sliding_door": false,
+    "rear_doors": false,
+    "ribs": false,
+    "roof_bows": false,
+    "horizontal_rails": false,
+    "cab": false
+  },
+  "floor_length": 3.12,
+  "floor_length_note": "Fiat p.188 'L' for L2: 3120 mm (L1 2670, L2 3120, L3 3705, L4 4070). It runs from the B-pillar line (front-door rear edge) to the inside of the rear doors at floor level; the drawn factory bulkhead intrudes 70 mm ('(*) bulkhead intrusion 70', drawn at roof level), so with the factory partition the usable floor starts at about x 0.07-0.10. Rear extremity (bumper) at x 3.198.",
+  "floor_length_at_belt": 2.914,
+  "floor_length_at_belt_note": "third-party 'load length mid-height' (vanify table, no source given). Consistent in sign with the forward-leaning bulkhead (70 mm printed) and the rear-door frame; not confirmed by Fiat",
+  "load_volume": 11.5,
+  "roof_height_centre": 1.932,
+  "cross_section": [
+    {
+      "y": 0.0,
+      "half_width": 0.925
+    },
+    {
+      "y": 0.3,
+      "half_width": 0.932
+    },
+    {
+      "y": 0.7,
+      "half_width": 0.935
+    },
+    {
+      "y": 1.0,
+      "half_width": 0.928
+    },
+    {
+      "y": 1.24,
+      "half_width": 0.92
+    },
+    {
+      "y": 1.45,
+      "half_width": 0.907
+    },
+    {
+      "y": 1.67,
+      "half_width": 0.883
+    },
+    {
+      "y": 1.85,
+      "half_width": 0.86
+    },
+    {
+      "y": 1.9,
+      "half_width": 0.8
+    },
+    {
+      "y": 1.925,
+      "half_width": 0.55
+    },
+    {
+      "y": 1.932,
+      "half_width": 0.0
+    }
+  ],
+  "cross_section_note": "Printed (p.188): width between the side walls 1870 ('against panelling'), between arches 1422, height at centre H1 1662 / H2 1932 / H3 2172. The taper is not printed: it is taken from the exterior rear-view silhouette on p.190 (outer half width about 1.02 at belt, 1.009 at 0.75 m below the roof top, 0.997 at 0.54, 0.973 at 0.32, 0.944 at 0.11) minus a 0.09 m wall ((2050-1870)/2), with the roof skin about 0.045-0.057 m above the ceiling. Walls are nearly vertical (Fiat/Ram: 'side walls flirt with 90 degrees'). Max width assumed at belt height (0.6-0.9 m). H3 upper wall is the H2 shape lifted 0.24 m: guessed.",
+  "exterior": {
+    "body_width": 2.05,
+    "roof_above_floor": 1.989,
+    "end_thickness": 0.06,
+    "note": "body_width 2050 printed (p.189-192). roof_above_floor = overall height 2524 - floor 535; ceiling-to-roof-top is then about 0.045-0.06 m. end_thickness: rear door, guessed from the 0.078 m between the floor end and the rear extremity (doors plus bumper)."
+  },
+  "wheel_arches": {
+    "x_front": 1.738,
+    "x_rear": 2.628,
+    "x_centre": 2.183,
+    "length": 0.89,
+    "height": 0.43,
+    "intrusion": 0.224,
+    "top_radius": 0.4,
+    "note": "Intrusion (1870-1422)/2 printed (p.188). Arch centred on the rear axle (p.49 side frame and the sheet-metal side views both show it so, +/-0.03). Length 0.89 and height 0.43 above the floor: scaled off p.49 (0.88-0.90 x 0.43) and matching the third-party ProMaster figure 35 x 17 in (0.889 x 0.432); not a printed Fiat dimension. Shape: near-semicircular hump, flat-ish top."
+  },
+  "sliding_door": {
+    "x_front": 0.1,
+    "x_rear": 1.35,
+    "head_height": 1.755,
+    "kind": "sliding",
+    "both_sides": true,
+    "sill_height": 0.0,
+    "clear_width": 1.25,
+    "note": "Printed (p.188): clear width 1250 (1075 on L1, 1250 on L2-L4), height 1485 (H1) / 1755 (H2 and H3: same door). Front edge position scaled off p.188 and p.49 (behind the B-pillar inner face, about 0.10 +/-0.05). Standard on the right; a left sliding door is a factory option. Sill: opening reaches the load floor (drawn so), step not dimensioned."
+  },
+  "rear_doors": {
+    "opening_width": 1.562,
+    "opening_height": 1.79,
+    "kind": "barn",
+    "sill_height": 0.0,
+    "opening_angle_deg": [
+      180,
+      270
+    ],
+    "load_sill_above_ground": 0.535,
+    "note": "Printed (p.188): width 1562, height H1 1520 / H2 1790 / H3 2030. 180 deg standard, 270 deg optional (Toyota brochure; Ram quotes 260)."
+  },
+  "horizontal_rails": [
+    {
+      "name": "load-anchor rail (side load retention)",
+      "y": 0.775,
+      "note": "printed 775 mm above the upper floor profile, p.49"
+    },
+    {
+      "name": "upper wall stiffener",
+      "y": 1.49,
+      "note": "p.49 scaled, H2 shell (+/-0.05)"
+    },
+    {
+      "name": "roof side rail (inner)",
+      "y": 1.83,
+      "note": "p.49 scaled, about 0.08-0.12 below the ceiling centre"
+    }
+  ],
+  "ribs": [
+    {
+      "x": 0.0,
+      "width": 0.2,
+      "kind": "B",
+      "side": "both",
+      "src": "p.49 scaled: B-pillar inner from x -0.13 to 0.10"
+    },
+    {
+      "x": 0.71,
+      "width": 0.08,
+      "kind": "intermediate",
+      "side": "left",
+      "src": "p.49 scaled (left wall; the right side has the sliding door here)"
+    },
+    {
+      "x": 1.45,
+      "width": 0.25,
+      "kind": "C",
+      "side": "both",
+      "src": "p.49 scaled 1.31..1.59 (anchor plate at 1.588 printed: 2854.7 - 1267)"
+    },
+    {
+      "x": 2.18,
+      "width": 0.06,
+      "kind": "intermediate",
+      "side": "both",
+      "src": "p.49 scaled: vertical stiffener over the arch centre"
+    },
+    {
+      "x": 2.85,
+      "width": 0.06,
+      "kind": "intermediate",
+      "side": "both",
+      "src": "p.49 scaled"
+    },
+    {
+      "x": 3.07,
+      "width": 0.1,
+      "kind": "D",
+      "side": "both",
+      "src": "p.49 scaled 3.07..3.17: rear door frame"
+    }
+  ],
+  "ribs_note": "Wall pillars are pressed hat sections (p.62 window-cut detail), about 0.03-0.04 deep. Only the L2H2 inner side frame is drawn (p.49, left wall seen from inside): B-pillar, an intermediate vertical at 0.71 (left wall only, the sliding door is opposite), C-pillar 1.31-1.59, a vertical over the arch centre, one at 2.85, rear frame 3.07-3.17, plus horizontal stiffeners. Other lengths: front part as L2, the 585 mm wheelbase stretch inserted between C-pillar and arch, the L4 overhang adds 365 at the rear.",
+  "roof_bows": [
+    {
+      "x": 0.0
+    },
+    {
+      "x": 0.71
+    },
+    {
+      "x": 1.45
+    },
+    {
+      "x": 2.18
+    },
+    {
+      "x": 2.85
+    },
+    {
+      "x": 3.07
+    }
+  ],
+  "roof_bows_note": "Assumed to sit on the wall pillars (the p.49 frame shows each vertical reaching the roof rail). Fiat p.61 forbids cutting roof ribs for hatches but does not dimension them. Confidence 0.4.",
+  "tie_downs": [
+    {
+      "x": 1.588,
+      "z": 0.93,
+      "y": 0.775,
+      "note": "side anchor, printed 2854.7 behind front wheel centre (p.49), both sides"
+    },
+    {
+      "x": 1.588,
+      "z": -0.93,
+      "y": 0.775
+    },
+    {
+      "x": 2.802,
+      "z": 0.93,
+      "y": 0.775,
+      "note": "side anchor, printed 1214 further back on the L2 drawing; Fiat says the anchor layout is the same on all van wheelbases"
+    },
+    {
+      "x": 2.802,
+      "z": -0.93,
+      "y": 0.775
+    }
+  ],
+  "tie_downs_note": "Floor lashing rings are shown on p.50-52 (one drawing per wheelbase) near the corners of the load floor but not dimensioned; not listed.",
+  "windows": [],
+  "windows_note": "Factory glazing options: glazed rear doors, glazed sliding door(s), fixed side windows (Combi/Panorama). No cut-out dimensions found. Fiat p.62: side windows may be cut between pillars keeping a 15 mm (rubber seal) or 20-25 mm (bonded) flange; cutting a pillar needs a perimeter frame.",
+  "fuel": {
+    "tank_litres": 90,
+    "tank_litres_options": [
+      60,
+      120
+    ],
+    "filler_side": "left",
+    "filler_x": 0.05,
+    "tank_side": "left",
+    "tank_x_front": 0.0,
+    "tank_x_rear": 0.9,
+    "note": "p.54: 90 l standard, 60/120 l optional (2016 guide; 2021+ diesels also have a 19 l AdBlue tank). Tank under the floor on the left behind the cab, filler on the left just behind the driver's door. x positions estimated from the drawing (0.4)."
+  },
+  "spare_wheel": {
+    "location": "under the rear floor behind the rear axle, in a winch cradle on a cross-member",
+    "x": 2.78
+  },
+  "battery": {
+    "location": "under the cab floor in the driver's footwell (left), with the fuse/relay box on it"
+  },
+  "floor_ribs": "Raw floor is pressed with longitudinal ribs (p.51 floor plan, about 15 ribs across); depth not printed, assume 0.01-0.015.",
+  "weights": {
+    "gvw": 3500,
+    "kerb": 2085,
+    "payload": 1415
+  },
+  "sources": {
+    "floor_length": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table)",
+      "confidence": 0.9
+    },
+    "floor_length_at_belt": {
+      "src": "vanify.co.uk Fiat Ducato load-space table (third party, no source given) https://vanify.co.uk/?p=133685: 'load length mid-height' L1 2464 / L2 2914 / L3 3555 / L4 3920",
+      "confidence": 0.5
+    },
+    "load_volume": {
+      "src": "Fiat/Toyota brochures: L1H1 8, L2H2 11.5 (Toyota 12), L3H2 13, L4H3 17 m3; Toyota UK 'Proace Max Technical Specifications' 2024-09-10 (manufacturer spec sheet; Proace Max is the Ducato twin) https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240910-Proace-Max-Tech-Specs.pdf",
+      "confidence": 0.8
+    },
+    "roof_height_centre": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table) 'H' column",
+      "confidence": 0.9
+    },
+    "cross_section": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table) (1870 max, 1422 arches, H); taper from the rear view on p.190 scaled (estimate)",
+      "confidence": 0.45
+    },
+    "exterior": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.189-192 sec. 4.3-4.6 sheet metal van general arrangement (printed dims: length, wheelbase, overhangs, heights, width, track); Toyota UK 'Proace Max Technical Specifications' 2024-09-10 (manufacturer spec sheet; Proace Max is the Ducato twin) https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240910-Proace-Max-Tech-Specs.pdf; end_thickness guessed",
+      "confidence": 0.85
+    },
+    "wheel_arches.intrusion": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table) (1870-1422)/2",
+      "confidence": 0.9
+    },
+    "wheel_arches.x": {
+      "src": "rear axle x from the frame (see cab.axles_x) and the arch centred on it: Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m)",
+      "confidence": 0.6
+    },
+    "wheel_arches.size": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m); Upfit Supply 'RAM ProMaster 136/159/159 EXT WB interior cargo measurements' (third-party layout guides of the same body shell, 2014-2024) https://cdn.shopify.com/s/files/1/0933/3017/8365/files/Measurements-RAM-ProMaster-136-2024.pdf (and -159-Ext-2024.pdf): wheel well 35 x 17 x 9 in, door to wheel well 17.5 in (136) / 40.5 in (159 EXT)",
+      "confidence": 0.6
+    },
+    "sliding_door": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table) (width/height printed); x_front scaled from p.188/p.49",
+      "confidence": 0.75
+    },
+    "rear_doors": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.188 sec. 4.2 'Sheet metal van - Cargo bay internal dimensions' (printed table); Toyota Belgium/Luxembourg 'Proace Max' brochure 2024 (brochure) https://www.toyota.lu/content/dam/toyota/nmsc/belgium/local-assets/brochures/2024/PROACE_MAX_NG_2024_BFR_150dpi-compressed.pdf: load sill 'from 535 mm', rear doors 1562 wide up to 2030 high, 270 deg rear doors, payload L2 1275-1500 / L3 685-1460 / L4 635-1415 kg",
+      "confidence": 0.9
+    },
+    "horizontal_rails": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m)",
+      "confidence": 0.7
+    },
+    "ribs": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m) (L2H2 only; other lengths extrapolated)",
+      "confidence": 0.5
+    },
+    "roof_bows": {
+      "src": "assumed on the pillars of Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m)",
+      "confidence": 0.4
+    },
+    "tie_downs": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.49 sec. 2.33 'Side load retention' (inner side frame of an L2H2 shell, printed 775 mm floor to anchor rail, anchors 2854.7 and 4068.7 mm behind the front wheel centre; other features scaled at about 6.26 mm/px, +/-0.08 m)",
+      "confidence": 0.6
+    },
+    "fuel": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.54 sec. 2.38 'Fuel supply system' (90 l standard, 60/120 l optional; tank drawn under the floor on the left behind the cab, filler on the left)",
+      "confidence": 0.6
+    },
+    "spare_wheel": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.37 sec. 2.21 'Spare wheel' (under the rear of the vehicle in a cradle on a cross-member)",
+      "confidence": 0.6
+    },
+    "battery": {
+      "src": "general Ducato X250/X290 knowledge (battery under the driver-side cab floor; BBG p.80-82 'Batteries'/'fuse box on battery' drawings)",
+      "confidence": 0.6
+    },
+    "weights": {
+      "src": "Toyota UK 'Proace Max Technical Specifications' 2024-09-10 (manufacturer spec sheet; Proace Max is the Ducato twin) https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240910-Proace-Max-Tech-Specs.pdf: L2H2 2.2 diesel GVW 3500, kerb 2085. Ducato is also sold as 30/33 (3000/3300 kg) and Maxi 35/40 (3500/4005 kg) with the same body",
+      "confidence": 0.75
+    },
+    "cab": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall); Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.36 sec. 2.20 'Cab habitability diagram' (SAE dims: L31 1004 SgRP behind front axle, L53 670 SgRP to heel, H30 435 SgRP above heel, H70 740)",
+      "confidence": 0.55
+    },
+    "cab.overall": {
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.189-192 sec. 4.3-4.6 sheet metal van general arrangement (printed dims: length, wheelbase, overhangs, heights, width, track); Toyota UK 'Proace Max Technical Specifications' 2024-09-10 (manufacturer spec sheet; Proace Max is the Ducato twin) https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240910-Proace-Max-Tech-Specs.pdf",
+      "confidence": 0.95
+    },
+    "load_start_offset": {
+      "src": "x=0 placement: see cab.axles_x.src. Checks: p.49 inner frame puts the shell rear end 4.33-4.39 behind the front axle on L2 (floor end 4.387 by this frame); third-party ProMaster guide puts the arch front about 0.45 behind the sliding-door rear edge (here 0.39 on L2) and 1.03 on 159 EXT (here 0.97 on L4)",
+      "confidence": 0.65
+    }
+  },
+  "guessed": [
+    "cross_section taper and roof corner (only 1870 max, 1422 between arches and the centre height are printed)",
+    "wheel arch length 0.89 and height 0.43 (scaled + third-party, not printed by Fiat)",
+    "x=0 placement relative to the axles (+/-0.08 m): Fiat never prints the load-length start against the axle",
+    "sliding door x_front 0.10 (+/-0.05)",
+    "rib x and widths except the printed C-pillar anchor; all ribs for lengths other than L2",
+    "roof bow positions (assumed on pillars)",
+    "floor_length_at_belt (third party)",
+    "fuel tank extent, filler x, spare wheel x",
+    "rear-door thickness (end_thickness)",
+    "cab: windscreen/bonnet/fascia traced at +/-0.05; dashboard, steering hub and seat estimated from SAE habitability values"
+  ],
+  "cab": {
+    "frame": "same as the rest of the file; y above ground = y + floor height. Traced from the vector chassis-cab side view (p.194, same cab for all van lengths) with ground at the tyre contact line and +0.04 m added because that drawing shows the frame 41 mm lower than the printed STDA 646 mm.",
+    "overall": {
+      "length": 5.413,
+      "wheelbase": 3.45,
+      "front_overhang": 0.948,
+      "rear_overhang": 1.015,
+      "height": 2.524,
+      "width_body": 2.05,
+      "width_with_mirrors": 2.508,
+      "width_with_wide_mirrors": 2.69,
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.189-192 sec. 4.3-4.6 sheet metal van general arrangement (printed dims: length, wheelbase, overhangs, heights, width, track); Toyota UK 'Proace Max Technical Specifications' 2024-09-10 (manufacturer spec sheet; Proace Max is the Ducato twin) https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240910-Proace-Max-Tech-Specs.pdf",
+      "confidence": 0.95
+    },
+    "axles_x": {
+      "front": -1.267,
+      "rear": 2.183,
+      "src": "front axle to front-door rear edge 1.267 m traced on p.194 (vector; door edge 0.123 m ahead of the printed 1390 cab back); load length start put at that line because L (p.188) then ends 0.07-0.08 m inside the rear extremity for all four lengths (wb + rear overhang - L - 1.267 = 0.078 for L1..L4), and the p.188 side view starts L at the door rear edge",
+      "confidence": 0.65
+    },
+    "track": {
+      "front": 1.81,
+      "rear": 1.79,
+      "front_toyota": 1.801,
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.189-192 sec. 4.3-4.6 sheet metal van general arrangement (printed dims: length, wheelbase, overhangs, heights, width, track) (1810/1790); Toyota spec 1801/1790",
+      "confidence": 0.9
+    },
+    "floor_height_above_ground": {
+      "value": 0.535,
+      "src": "p.188 printed '535/560' (load sill height, unladen; 535 light versions, 560 heavier/Maxi); Toyota 'from 535 mm'. Which value belongs to which version is not stated: chosen by weight class",
+      "confidence": 0.7
+    },
+    "ground_clearance_note": "not printed for the van",
+    "windscreen": {
+      "base": [
+        -1.5,
+        0.88
+      ],
+      "top": [
+        -0.72,
+        1.57
+      ],
+      "rake_from_vertical_deg": 48,
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall); outer silhouette (glass plus A-pillar): steep 44 deg line from the roof corner at x -0.70 to x -1.50, then the bonnet at about 28 deg",
+      "confidence": 0.6
+    },
+    "profile_side_xy": {
+      "front_fascia_bottom": {
+        "x": -2.2,
+        "y": -0.21,
+        "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall)",
+        "confidence": 0.6
+      },
+      "front_fascia_top_grille": {
+        "x": -2.14,
+        "y": 0.38,
+        "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall)",
+        "confidence": 0.55
+      },
+      "bonnet_leading_edge": {
+        "x": -2.0,
+        "y": 0.52,
+        "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall)",
+        "confidence": 0.55
+      },
+      "bonnet_at_windscreen_base": {
+        "x": -1.5,
+        "y": 0.88,
+        "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall)",
+        "confidence": 0.6
+      },
+      "cab_roof_std": [
+        {
+          "x": -0.72,
+          "y": 1.57
+        },
+        {
+          "x": -0.6,
+          "y": 1.605
+        },
+        {
+          "x": -0.2,
+          "y": 1.62
+        }
+      ],
+      "cab_roof_note": "chassis-cab roof (2153 overall height on p.194); vans with H2/H3 roofs rise from about x -0.7 to the high roof"
+    },
+    "front_door": {
+      "front_edge_x_at_belt": -1.1,
+      "rear_edge_x": 0.0,
+      "belt_y": 0.78,
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.194 sec. 4.8 medium-wheelbase chassis cab (vector drawing; printed 1390 front axle to cab back, 948 front overhang; cab profile traced at 3.979 mm/px, +/-0.02 m on the drawing, +/-0.05 m overall); door front edge at the window sill line, rear edge = x 0 by construction",
+      "confidence": 0.5
+    },
+    "dashboard": {
+      "rear_face_x": -1.0,
+      "top_y": 0.85,
+      "src": "estimate: below and behind the windscreen base; not drawn",
+      "confidence": 0.3
+    },
+    "steering_wheel_hub": {
+      "x": -0.8,
+      "y": 0.9,
+      "diameter": 0.39,
+      "src": "estimate from SAE values p.36 (d9 390 wheel diameter, H74 165 wheel to thigh); bus-like flat wheel about 0.55 ahead and 0.35 above the H-point",
+      "confidence": 0.35
+    },
+    "driver_seat": {
+      "sgrp": [
+        -0.263,
+        0.55
+      ],
+      "cushion_front_x": -0.71,
+      "backrest_bottom_x": -0.14,
+      "cushion_top_y": 0.5,
+      "backrest_top": [
+        0.03,
+        1.2
+      ],
+      "heel_point": [
+        -0.933,
+        0.12
+      ],
+      "src": "Fiat Professional 'New Fiat Ducato 2016 Converters' and Upfitters' Manual' (body-builder guide, X290 body, unchanged shell for the 2021+ Series 8/9 facelift), third-party host https://www.my-pepper.de/wp-content/uploads/2025/04/ManualDelCarrocero2017-ducato.pdf, p.36 sec. 2.20 'Cab habitability diagram' (SAE dims: L31 1004 SgRP behind front axle, L53 670 SgRP to heel, H30 435 SgRP above heel, H70 740); SgRP x = -1.267 + 1.004; heights assume Z0 at the wheel centre (about 0.36 above ground), giving SgRP about 1.10 above ground and the cab floor (heel) about 0.12 above the load floor; cushion and backrest from typical offsets to the H-point",
+      "confidence": 0.4,
+      "swivel_note": "aftermarket swivel bases exist for both front seats (camper standard); not in the source"
+    }
+  }
+}

@@ -18,6 +18,7 @@ const CRAB := 0.5
 const CLOSE_M := 80.0
 const FLAP_HZ := 0.6
 const FLARE_AGL := 12.0
+const STALLING := 0.1
 
 
 static func run(p: Puppet, app: Node) -> void:
@@ -33,8 +34,9 @@ static func run(p: Puppet, app: Node) -> void:
 		return
 	if app.phase in ["landed", "crashed"]:
 		pose(p, app, SPREAD, SPREAD)
-		if app.down_s > 2.0:
-			p.press("right", "trigger_click", p.time, 0.2)
+		if app.down_s > 2.0 and app.game.state == "over":
+			for hand in ["left", "right"]:
+				p.press(hand, "trigger_click", p.time, 0.8)
 			p.memo.erase("leg")
 		return
 	if app.phase == "perched":
@@ -85,6 +87,10 @@ static func fly(p: Puppet, app: Node) -> void:
 			target = SoarTutorial.heading_of(f)
 			pitch = 0.6 if agl < FLARE_AGL else -0.3
 	var tilt := roll_command(f, target, bank_override)
+	# Stall recovery, as taught: level the wings against the bank, wands down until flying again.
+	if maxf(f.telemetry.left.stall, f.telemetry.right.stall) > STALLING:
+		tilt = roll_command(f, SoarTutorial.heading_of(f), 0.0)
+		pitch = -0.5
 	pose(p, app, [0.9, 0.0, -tilt, pitch], [0.9, 0.0, tilt, pitch])
 
 
@@ -108,6 +114,15 @@ static func ground_school(p: Puppet, app: Node, id: String) -> Array:
 		"tilt":
 			var tilt: float = 0.0 if g.get("left") and g.get("right") else (-0.4 if g.get("left") else 0.4)
 			return [arm.call(0.0, -tilt, 0.0), arm.call(0.0, tilt, 0.0)]
+		"recover":
+			if not g.has("drop"):
+				if not p.memo.has("recover_from"):
+					p.memo.recover_from = p.time
+				var up: float = minf(1.0, 0.25 * (p.time - p.memo.recover_from))
+				return [arm.call(0.0, 0.0, up), arm.call(0.0, 0.0, up)]
+			# Raise the arm on the dropped side, wands down.
+			var lift: float = 0.5 * signf(g.drop)
+			return [arm.call(0.0, lift, -0.4), arm.call(0.0, -lift, -0.4)]
 		"fold":
 			return [SPREAD, SPREAD] if g.get("folded") else [[0.35, 0.3, -0.3, 0.0], [0.35, 0.3, -0.3, 0.0]]
 	return []

@@ -1,9 +1,8 @@
 extends App
 
-# A future Sprinter L2H2 camper at 1:1. Frame from sprinter-l2h2.json: +x rearward from the
-# B-pillar line, y up from the raw floor rib crest, +z toward the sliding-door side.
+# A camper conversion at 1:1 in the base vehicle the `vehicle` setting picks (assets/vehicles/, vehicles.md): +x
+# rearward from where the load length starts, y up from the bare load floor, +z toward the sliding-door side.
 
-const SHELL := "res://van/assets/sprinter-l2h2.json"
 # Insulation, ply and covering on the steel floor, until the floor_buildup setting says otherwise.
 const FLOOR_BUILDUP := 0.045
 # Guessed: the drawings give no lateral seat positions.
@@ -21,10 +20,16 @@ const STATIONS := [
 	{"name": "bed edge", "x": 2.2, "facing": 1.0},
 	{"name": "rear doors", "x": 3.6, "facing": -1.0},
 ]
+const RECHECK := 0.2
+const PROBLEMS_SHOWN := 8
+const BOARD_TOP := 1.75
 const HOME := {"name": "home", "x": 1.0, "facing": 1.0}
 @onready var board: Label3D = $Board
 
+var vehicle := ""
 var shell: Dictionary
+# What the vehicle's shell builds (walls, floor, cab, arches, chassis, body doors), rebuilt when the vehicle changes.
+var hull := Node3D.new()
 # The lining's cross-section, which everything inside stands against.
 var profile: Array[Vector2]
 var walls: Walls
@@ -42,20 +47,19 @@ var interior := Node3D.new()
 var floor_y := FLOOR_BUILDUP
 var floor_box: MeshInstance3D
 var backgrounds: Backgrounds
+var hands: Hands
+var problems_now := []
+var recheck := 0.0
+var mode_hand: XRController3D
 
 
 func _ready() -> void:
 	super()
-	shell = JSON.parse_string(FileAccess.get_file_as_string(SHELL))
-	walls = Walls.new(shell, cross_section(shell), SLIDING_DOOR_Z)
-	profile = walls.lined
 	interior.name = "Interior"
 	add_child(interior)
-	interior.add_child(walls)
-	build_floor()
-	build_cab()
-	build_arches()
-	interior.add_child(Chassis.new(shell, walls.skin[0].y))
+	hull.name = "Hull"
+	interior.add_child(hull)
+	set_vehicle(Vehicles.DEFAULT)
 	# The rig's start-up label would stand in the grass outside the sliding door.
 	rig.status.visible = false
 	var w: Dictionary = shell.wheel_arches
@@ -68,7 +72,7 @@ func _ready() -> void:
 	rig.on_home = func() -> void: place(HOME)
 	rig.button.connect(on_button)
 	rig.step.connect(func(_hand: XRController3D, dir: Vector2) -> void: press_pad(dir))
-	var hands := Hands.new(rig)
+	hands = Hands.new(rig)
 	add_child(hands)
 	hands.add_routes(http)
 	bed.dogs.watch(rig, hands)
@@ -78,8 +82,6 @@ func _ready() -> void:
 	doors = Doors.new(self, hands, handles, fitout)
 	kitchen.watch(hands, handles.palm)
 	interior.add_child(doors)
-	body_doors = BodyDoors.new(walls)
-	interior.add_child(body_doors)
 	var save := func(v: Dictionary) -> void: settings.change(v)
 	body_doors.watch(hands, save)
 	bed.board.watch(hands, save)
@@ -106,6 +108,7 @@ func _ready() -> void:
 
 func schema() -> Array:
 	var out: Array = [
+		{"key": "vehicle", "type": "choice", "label": "base vehicle", "options": Vehicles.ids(), "labels": Vehicles.labels(), "default": Vehicles.DEFAULT},
 		{"key": "station", "type": "action", "label": "stand at", "options": STATIONS.map(func(s: Dictionary) -> String: return s.name)},
 		{"key": "slide", "type": "action", "label": "slide one step", "options": ["forward", "rearward"]},
 		{"key": "slide_step", "type": "float", "label": "pad step m (0 = glide while held)", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.2},
@@ -131,12 +134,13 @@ func schema() -> Array:
 static func tab_of(e: Dictionary) -> String:
 	if e.key in ["station", "slide", "slide_step", "mode", "dogs_alive"] or e.key == Backgrounds.setting().key or e.get("group", "") == "look":
 		return "view"
-	if e.key in ["layout", "insulation", "floor_buildup"] or e.get("group", "") in ["body doors", "cab"]:
+	if e.key in ["vehicle", "layout", "insulation", "floor_buildup"] or e.get("group", "") in ["body doors", "cab"]:
 		return "vehicle"
 	return "furniture"
 
 
 func apply_settings() -> void:
+	set_vehicle(settings.values.vehicle)
 	set_floor(settings.values.floor_buildup)
 	walls.set_insulation(settings.values.insulation)
 	interior.transform = Transform3D(Basis.from_scale(Vector3(1, 1, LAYOUTS[settings.values.layout])), Vector3.ZERO)
@@ -160,7 +164,7 @@ func act(k: String, v: String) -> void:
 
 
 func status() -> Dictionary:
-	return {"station": station, "driver": side_of(WHEEL_Z * interior.transform.basis.z.z), "roof": roof_height(), "interior_width": max_width(), "doors_open": doors.open_count() + kitchen.open_count(), "door_clash": body_doors.clash()}.merged(corridor()).merged(bed.status()).merged(fitout.status()).merged(kitchen.status()).merged(seats.status()).merged(backgrounds.status())
+	return {"vehicle": shell.name, "station": station, "driver": side_of(WHEEL_Z * interior.transform.basis.z.z), "roof": roof_height(), "interior_width": max_width(), "doors_open": doors.open_count() + kitchen.open_count(), "door_clash": body_doors.clash()}.merged(corridor()).merged(bed.status()).merged(fitout.status()).merged(kitchen.status()).merged(seats.status()).merged(backgrounds.status())
 
 
 # The aisle between the corridor cabinets, and anything standing in the sliding door's opening.
@@ -176,7 +180,7 @@ func corridor() -> Dictionary:
 	for name in b:
 		var o: AABB = b[name]
 		var into := minf(o.end.x, door.x_rear) - maxf(o.position.x, door.x_front)
-		if o.get_center().z * SLIDING_DOOR_Z > 0 and o.position.y < door.head_height_high_roof and into > Fitout.TOUCH:
+		if o.get_center().z * SLIDING_DOOR_Z > 0 and o.position.y < door.head_height and into > Fitout.SHELL_SLACK:
 			blocking.append("%s by %.2f m" % [name, into])
 	out.sliding_door = "clear" if blocking.is_empty() else "blocked: " + ", ".join(blocking)
 	return out
@@ -194,13 +198,16 @@ func set_mode(m: String) -> void:
 	handles.active = m == "edit"
 
 
-# A second's word by the hand that switched, since the knobs vanishing is easy to miss.
+# In edit mode the word stays by that hand, since only the knobs otherwise tell the modes apart.
 func show_mode(hand: XRController3D) -> void:
 	mode_label.text = "%s mode" % grabbers.mode
-	mode_label.global_position = hand.global_position + Vector3.UP * 0.12
+	mode_label.global_position = hand.global_position + Vector3.UP * 0.1
 	mode_label.visible = true
+	mode_hand = hand
+	if grabbers.mode == "edit":
+		return
 	await get_tree().create_timer(1.0).timeout
-	mode_label.visible = false
+	mode_label.visible = grabbers.mode == "edit"
 
 
 func on_button(hand: XRController3D, action: String) -> void:
@@ -250,6 +257,12 @@ static func pad_step(pad: Vector2, head: Basis, step: float) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	recheck -= delta
+	if recheck <= 0 and fitout:
+		recheck = RECHECK
+		check_problems()
+	if mode_label.visible and mode_hand and grabbers.mode == "edit":
+		mode_label.global_position = mode_hand.global_position + Vector3.UP * 0.1
 	if settings.values.get("slide_step", 1.0) > 0:
 		return
 	for hand in [rig.left, rig.right]:
@@ -271,11 +284,98 @@ func slide(d: Vector3) -> void:
 
 
 func board_text() -> String:
-	return "%s\nroof %.2f m  interior width %.2f m\nfloor %.2f m (+%.0f mm finished)\ncross-section interpolated, not measured" % [
-			station, roof_height(), max_width(), shell.floor_length, floor_y * 1000]
+	return "%s\n%s\nroof %.2f m  interior width %.2f m\nfloor %.2f m (+%.0f mm finished)\n%d values estimated, see the file\n\n%s" % [
+			station, shell.name, roof_height(), max_width(), shell.floor_length, floor_y * 1000, shell.guessed.size(), problem_text(problems_now)]
+
+
+# Everything that doesn't fit: furniture against furniture and the shell, the sliding door, the kitchen, the
+# passenger seat, the body doors.
+func problems() -> Array:
+	var out := fitout.clashes()
+	var door: String = corridor().sliding_door
+	if door != "clear":
+		out.append("sliding door " + door)
+	var k: String = kitchen.status().get("kitchen_clashes", "none")
+	if k != "none":
+		out.append_array(k.split("; "))
+	out.append_array(seats.problems_now)
+	var bd := body_doors.clash()
+	if bd:
+		out.append(bd)
+	return out
+
+
+static func problem_text(lines: Array, most := PROBLEMS_SHOWN) -> String:
+	if lines.is_empty():
+		return "no clashes"
+	var size := func(l: String) -> float:
+		var m := RegEx.create_from_string("(\\d+\\.\\d+) m").search(l)
+		return float(m.get_string(1)) if m else 0.0
+	var sorted := lines.duplicate()
+	sorted.sort_custom(func(a: String, b: String) -> bool: return size.call(a) > size.call(b))
+	var shown := sorted.slice(0, most)
+	if sorted.size() > most:
+		shown.append("+%d more" % (sorted.size() - most))
+	return "%d clash%s:\n%s" % [lines.size(), "" if lines.size() == 1 else "es", "\n".join(shown)]
+
+
+# Clashes are rechecked a few times a second, so the board and the red marks follow a knob as it is dragged.
+func check_problems() -> void:
+	var p := problems()
+	if p == problems_now:
+		return
+	problems_now = p
+	fitout.mark(Fitout.clashing(p, fitout.boxes().keys()))
+	place_board()
+	board.text = board_text()
+
+
+# Top-aligned just under the cab shelf (or where it would be), facing the living space.
+func place_board() -> void:
+	var b := fitout.boxes()
+	var top: float = b["cab shelf"].position.y if b.has("cab shelf") else BOARD_TOP
+	board.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# Furniture in front of it would hide the clash list it carries.
+	board.no_depth_test = true
+	board.position.y = minf(top, BOARD_TOP) - 0.03
 
 
 # --- shell ---
+
+# Builds the chosen vehicle's shell and hands its interior to the bed and fitout, whose layout stays as set: what no
+# longer fits shows up in their clash reports.
+func set_vehicle(id: String) -> void:
+	if id == vehicle:
+		return
+	vehicle = id
+	shell = Vehicles.read(id)
+	var gone := hull.get_children()
+	for c in gone:
+		hull.remove_child(c)
+	walls = Walls.new(shell, cross_section(shell), SLIDING_DOOR_Z)
+	profile = walls.lined
+	hull.add_child(walls)
+	build_floor()
+	build_cab()
+	build_arches()
+	hull.add_child(Chassis.new(shell, walls.skin[0].y))
+	var old := body_doors
+	body_doors = BodyDoors.new(walls)
+	hull.add_child(body_doors)
+	if hands:
+		body_doors.watch(hands, func(v: Dictionary) -> void: settings.change(v))
+		grabbers.swap(old, body_doors)
+	for c in gone:
+		c.free()
+	if bed:
+		bed.profile = profile
+		bed.arches = shell.wheel_arches
+		bed.wall = walls.steel[1].y
+		fitout.profile = profile
+		fitout.floor_length = shell.floor_length
+	if board:
+		board.text = board_text()
+
 
 func roof_height() -> float:
 	return profile[-1].x
@@ -290,7 +390,7 @@ static func cross_section(s: Dictionary) -> Array[Vector2]:
 	var pts: Array[Vector2] = []
 	for c in s.cross_section:
 		pts.append(Vector2(c.y, c.half_width))
-	for cut in [s.sliding_door.head_height_high_roof, s.rear_doors.opening_height, s.cab.windscreen.top[1]]:
+	for cut in [s.sliding_door.head_height, s.rear_doors.opening_height, s.cab.windscreen.top[1]]:
 		var i := pts.find_custom(func(p: Vector2) -> bool: return p.x > cut)
 		var a := pts[i - 1]
 		var b := pts[i]
@@ -303,7 +403,7 @@ func build_floor() -> void:
 	var front: float = shell.cab.windscreen.base[0]
 	var length: float = shell.floor_length
 	floor_box = box(Vector3(length - front, floor_y, 2 * walls.steel[0].y), Vector3((length + front) / 2, floor_y / 2, 0), Materials.flooring())
-	add_child(floor_box)
+	hull.add_child(floor_box)
 
 
 func build_cab() -> void:
@@ -312,17 +412,17 @@ func build_cab() -> void:
 	var hw := walls.cab_half_width()
 	var dash: Dictionary = cab.dashboard
 	var dark := Materials.cab_plastic()
-	interior.add_child(box(Vector3(dash.rear_face_x - base.x, dash.top_y, 2 * hw), Vector3((dash.rear_face_x + base.x) / 2, dash.top_y / 2, 0), dark))
+	hull.add_child(box(Vector3(dash.rear_face_x - base.x, dash.top_y, 2 * hw), Vector3((dash.rear_face_x + base.x) / 2, dash.top_y / 2, 0), dark))
 	seats = Seats.new(cab.driver_seat, SEAT_Z, hw, Materials.fabric(SEAT_FABRIC))
-	interior.add_child(seats)
+	hull.add_child(seats)
 	var wheel := TorusMesh.new()
 	wheel.inner_radius = 0.17
 	wheel.outer_radius = 0.2
 	var hub: Dictionary = cab.steering_wheel_hub
 	var node := mesh_node(wheel, dark)
 	node.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(-40)), Vector3(hub.x, hub.y, WHEEL_Z))
-	interior.add_child(node)
-	interior.add_child(box(Vector3(0.14, 0.09, 0.38), Vector3(dash.rear_face_x - 0.1, dash.top_y + 0.045, WHEEL_Z), dark))
+	hull.add_child(node)
+	hull.add_child(box(Vector3(0.14, 0.09, 0.38), Vector3(dash.rear_face_x - 0.1, dash.top_y + 0.045, WHEEL_Z), dark))
 
 
 # Each arch: a box up to the shoulder, a quarter-round along x on its inner top edge, and a cap to the wall.
@@ -335,15 +435,15 @@ func build_arches() -> void:
 	var colour := Materials.wall()
 	for side in [1.0, -1.0]:
 		var inner: float = wall - w.intrusion
-		interior.add_child(box(Vector3(length, w.height - r, w.intrusion), Vector3(cx, (w.height - r) / 2, side * (wall - w.intrusion / 2)), colour))
-		interior.add_child(box(Vector3(length, r, w.intrusion - r), Vector3(cx, w.height - r / 2, side * (wall - (w.intrusion - r) / 2)), colour))
+		hull.add_child(box(Vector3(length, w.height - r, w.intrusion), Vector3(cx, (w.height - r) / 2, side * (wall - w.intrusion / 2)), colour))
+		hull.add_child(box(Vector3(length, r, w.intrusion - r), Vector3(cx, w.height - r / 2, side * (wall - (w.intrusion - r) / 2)), colour))
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = r
 		cyl.bottom_radius = r
 		cyl.height = length
 		var node := mesh_node(cyl, colour)
 		node.transform = Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(cx, w.height - r, side * (inner + r)))
-		interior.add_child(node)
+		hull.add_child(node)
 
 
 func box(size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:

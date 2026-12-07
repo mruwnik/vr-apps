@@ -4,9 +4,9 @@ const BladeScript := preload("res://slash/blade.gd")
 const StandScript := preload("res://slash/stand.gd")
 const FLOW := "../tools/slashflow.py"
 const MAPS := "res://slash/maps/"
-# Off to the left and turned to face the player: straight ahead it sat in the eclipse's corona.
-const BOARD_AT := Vector3(-2.3, 2.0, -2.6)
-const BOARD_YAW_DEG := 40.0
+# Low and tilted up under the lanes, like beatshot's and weave's: readable with a glance down, clear of the eclipse.
+const BOARD_AT := Vector3(0.0, 0.35, -3.0)
+const BOARD_TILT_DEG := 30.0
 const BOARD_REFRESH_S := 0.2
 const LEAD_S := 3.0
 const TAIL_S := 2.0
@@ -27,6 +27,7 @@ var board_age := 0.0
 var rescan_age := 0.0
 var slug := ""
 var playing := false
+var game: GameFlow
 var lead_started_ms := 0
 var song_started := false
 var prev_now := 0.0
@@ -51,22 +52,29 @@ func _ready() -> void:
 	http.route("/flow", flow_route)
 	http.route("/head", head)
 	declare(schema())
+	game = GameFlow.adopt(self)
+	SongPicker.adopt(self, game)
+	game.started.connect(func() -> void: play(settings.values.song))
+	game.stopped.connect(stop)
 
 
 static func schema() -> Array:
 	return [
-		{"key": "game", "type": "action", "options": ["play", "stop"]},
-		{"key": "song", "type": "choice", "label": "song", "default": "groove-120", "options": SongMaps.songs(DirAccess.get_files_at(MAPS))},
-		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES},
+		GameFlow.action(),
+		{"key": "song", "type": "choice", "label": "song", "default": "warmup-100", "options": SongMaps.songs(DirAccess.get_files_at(MAPS)),
+				"names": SongMaps.titles(SongMaps.songs(DirAccess.get_files_at(MAPS)))},
+		{"key": "difficulty", "type": "choice", "label": "difficulty", "default": "normal", "options": SongMaps.DIFFICULTIES,
+				"note": "easy: blocks on the beat, one at a time, easy swings · normal: some off-beats and doubles · hard: more of both and quicker changes of direction"},
 		{"key": "haptics", "type": "bool", "label": "haptics", "default": true},
-		{"key": "effects", "type": "choice", "label": "effects (lean: no glow, sparks or trails)", "default": "full", "options": ["full", "lean"]},
+		{"key": "quality", "type": "choice", "label": "graphics (low: no glow, sparks or trails)", "default": "high", "options": ["low", "high"], "group": "look"},
 		{"key": "blade_m", "type": "float", "label": "blade length m", "min": 0.4, "max": 1.3, "step": 0.05, "default": 0.9},
-		{"key": "latency_offset", "type": "float", "label": "latency offset s", "min": -0.3, "max": 0.3, "step": 0.01, "default": 0.0},
+		{"key": "latency_ms", "type": "float", "label": "latency ms (every rhythm game)", "min": -200.0, "max": 200.0, "step": 5.0, "default": 0.0, "shared": true},
 		{"key": "block_m", "type": "float", "label": "metres per beat (block spacing)", "group": "next play",
 				"min": 1.0, "max": 6.0, "step": 0.5, "default": 3.0},
 		{"key": "spawn_m", "type": "float", "label": "spawn distance m (swing width)", "group": "next play",
 				"min": 10.0, "max": 60.0, "step": 1.0, "default": 30.0},
-		{"key": "health", "type": "int", "label": "health (0 = practice)", "group": "next play", "min": 0, "max": 20, "default": 10},
+		{"key": "no_fail", "type": "bool", "label": "no fail (health never runs out)", "group": "next play", "default": false},
+		{"key": "health", "type": "int", "label": "health", "group": "next play", "min": 1, "max": 20, "default": 10},
 		{"key": "wall_m", "type": "float", "label": "wall height m", "group": "next play", "min": 0.8, "max": 2.2, "step": 0.05, "default": 1.5},
 		{"key": "stand", "type": "choice", "label": "beat timed to", "group": "next play", "default": "where I stand at play",
 				"options": ["where I stand at play", "room centre"]},
@@ -79,24 +87,21 @@ func rescan() -> void:
 	if songs == e.options:
 		return
 	e.options = songs
+	e.names = SongMaps.titles(songs)
 	flow = {}
 	apply_settings()
 
 
 func act(key: String, value: String) -> void:
-	if key != "game":
-		return
-	stop()
-	if value == "play":
-		play(settings.values.song)
+	game.act(key, value)
 
 
 func status() -> Dictionary:
 	var s := world.state()
 	return {"playing": playing, "song": slug, "time": snappedf(prev_now, 0.1), "score": s.score,
 			"combo": "%d (best %d)" % [s.combo, s.max_combo], "cuts": s.cuts, "misses": s.misses,
-			"health": "practice" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max], "over": s.over,
-			"stand": hint if hint else "on the line", "flow": flow_summary()}
+			"health": "no fail" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max], "over": s.over,
+			"stand": hint if hint else "on the line", "flow": flow_summary()}.merged(game.status())
 
 
 # --- clock and loop ---
@@ -154,6 +159,13 @@ func step(now: float, delta: float) -> void:
 	world.events.clear()
 	if world.over or now > music.duration + TAIL_S:
 		stop()
+	if game and game.state == "playing" and not playing:
+		game.finish("%s  score %d" % ["GAME OVER" if world.over else "song done", world.state().score])
+
+
+func puppet_cues(p: Puppet) -> void:
+	if playing:
+		SlashCues.run(p, world, prev_now)
 
 
 func head_at() -> Vector3:
@@ -179,7 +191,7 @@ func play(new_slug: String) -> void:
 		return
 	slug = file.get_basename()
 	var v := settings.values
-	world.health_max = v.health
+	world.health_max = 0 if v.no_fail else v.health
 	world.wall_top = v.wall_m
 	world.load_map(map, v.block_m)
 	view.clear()
@@ -258,12 +270,12 @@ func head(q: Dictionary) -> Dictionary:
 func apply_settings() -> void:
 	var v := settings.values
 	view.spawn_m = v.spawn_m
-	music.latency_offset = v.latency_offset
+	music.latency_offset = v.latency_ms / 1000.0
 	for b in blades.values():
 		b.length = v.blade_m
 		b.haptics = v.haptics
-		b.trail.on = v.effects == "full"
-	view.effects(v.effects == "full")
+		b.trail.on = v.quality == "high"
+	view.effects(v.quality == "high")
 	var file := SongMaps.file(v.song, v.difficulty, DirAccess.get_files_at(MAPS))
 	if file and flow.get("map") != file:
 		flow = check_flow(file)
@@ -274,8 +286,8 @@ func apply_settings() -> void:
 
 func add_board() -> void:
 	board.position = BOARD_AT
-	board.rotation.y = deg_to_rad(BOARD_YAW_DEG)
-	board.pixel_size = 0.004
+	board.rotation.x = -deg_to_rad(BOARD_TILT_DEG)
+	board.pixel_size = 0.0035
 	board.font_size = 64
 	board.outline_size = 12
 	board.modulate = Color(1.0, 0.92, 0.85)
@@ -285,7 +297,7 @@ func add_board() -> void:
 
 func refresh_board() -> void:
 	var s := world.state()
-	var life := "practice" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max]
+	var life := "no fail" if world.health_max == 0 else "%d/%d" % [s.health, world.health_max]
 	board.text = "%d\ncombo %d   health %s%s%s" % [s.score, s.combo, life, "\nGAME OVER" if s.over else "", "\n" + hint if hint else ""]
 
 

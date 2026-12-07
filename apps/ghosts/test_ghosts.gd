@@ -171,3 +171,30 @@ func test_a_saved_game_setup_loads_into_the_schema() -> void:
 	var values := Settings.new(APP.SCHEMA, SAVED).values
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVED))
 	assert_true(values == saved, "loaded %s" % values)
+
+
+# The arm hangs, rises to a wind-up beside the start of the strike during the telegraph, then the hand sweeps the
+# strike path itself, so where the arm is drawn is where the parry has to meet it.
+func test_arm_winds_up_through_the_telegraph_and_sweeps_the_strike_path() -> void:
+	var w := blank()
+	var g := melee_ghost(w, "telegraph")
+	var tele := 0.6
+	var hung := GhostView.arm_pose(g, tele)
+	g.t = tele
+	var up := GhostView.arm_pose(g, tele)
+	assert_true(hung.hand.y < hung.shoulder.y - 0.3, "arm hangs at the start of the telegraph")
+	assert_true(up.hand.y > hung.hand.y + 0.4, "arm raised by the end of the telegraph")
+	assert_true(up.hand.distance_to(g.strike[0]) < up.hand.distance_to(g.strike[1]), "wound up on the strike's starting side")
+	assert_true(up.heat > hung.heat, "hand heats up through the telegraph")
+	g.phase = "swing"
+	g.t = GhostWorld.SWING_S / 2.0
+	var mid := GhostView.arm_pose(g, tele)
+	assert_near(mid.heat, 1.0, 1e-6, "parry window: hand at full heat")
+	assert_true(mid.hand.distance_to((g.strike[0] + g.strike[1]) / 2.0) < GhostSim.PARRY_M, "mid-swing the hand is on the path")
+	g.t = GhostWorld.SWING_S
+	assert_true(GhostView.arm_pose(g, tele).hand.distance_to(g.strike[1]) < 0.01, "swing ends at the strike's end")
+
+
+func test_strike_outcome_from_the_phase_change() -> void:
+	for case in [["swing", "reel", "parry"], ["swing", "idle", "hit"], ["telegraph", "swing", ""], ["idle", "telegraph", ""]]:
+		assert_true(GhostView.strike_outcome(case[0], case[1]) == case[2], "%s -> %s" % [case[0], case[1]])

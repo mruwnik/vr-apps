@@ -1,0 +1,14 @@
+{
+	"format": "lull-campaign/1",
+	"name": "Ember Hour",
+	"scenes": [
+		{"level": "lift", "line": "Dusk has stopped. So has the lift."},
+		{"level": "tram", "line": "The last tram, toward the harbour."},
+		{"level": "glasshouse", "line": "Through the glasshouse."},
+		{"level": "rooftops", "line": "Over the roofs."},
+		{"level": "belltower", "line": "The bell tower. Nobody rings it."},
+		{"level": "press", "line": "The press, where the ink runs from."},
+		{"level": "beacon", "line": "The beacon. Light it."}
+	],
+	"outro": "Night falls, at last."
+}
